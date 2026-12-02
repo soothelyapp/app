@@ -69,16 +69,32 @@ function Sea({
 
   // Loop: 0 -> 1 slides the waves one screen width.
   const t = useState(() => new Animated.Value(0))[0];
-  const dur = Math.max(2000, ((Math.PI * 2 * f) / Math.max(0.2, speed)) * 1000);
+  // Speed is quantised so a calming sea only restarts its loop a few times, and each
+  // restart carries on from the current phase so the water never jumps.
+  const dur = Math.round(Math.max(2000, ((Math.PI * 2 * f) / Math.max(0.2, speed)) * 1000) / 250) * 250;
   useEffect(() => {
     if (still) {
       t.setValue(0);
       return undefined;
     }
-    t.setValue(0);
-    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: dur, easing: Easing.linear, useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
+    let alive = true;
+    let loop = null;
+    t.stopAnimation((v) => {
+      if (!alive) return;
+      const from = v >= 1 ? 0 : v;
+      t.setValue(from);
+      Animated.timing(t, { toValue: 1, duration: Math.max(1, (1 - from) * dur), easing: Easing.linear, useNativeDriver: true }).start(({ finished }) => {
+        if (!finished || !alive) return;
+        t.setValue(0);
+        loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: dur, easing: Easing.linear, useNativeDriver: true }));
+        loop.start();
+      });
+    });
+    return () => {
+      alive = false;
+      loop?.stop();
+      t.stopAnimation();
+    };
   }, [dur, still, t]);
 
   // Sea level: animates when `base` changes (the breathing tide, the check-in).

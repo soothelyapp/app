@@ -1,222 +1,353 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, LayoutAnimation, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import Turtle from '../components/Turtle';
+import Svg, { Path } from 'react-native-svg';
 import Press from '../components/Press';
-import { Badge, Button, Card, H, IconButton, Meta, P, Page, Steps, TopBar } from '../components/ui';
-import VoicePlayer from '../components/VoicePlayer';
+import { Squig } from '../components/Sea';
+import { useVoicePlayer } from '../components/VoicePlayer';
+import {
+  B, Body, GoButton, Header, LighthouseIcon, Lines, PAD, PauseIcon, PickList, PlayIcon, Poster, RoundButton, Scene, Small, TextButton,
+} from '../components/v11';
 import { useStore } from '../store';
-import { radius, shadow, type, useTheme } from '../theme';
+import { COLORS, FEELS, FONT, SCENES, feelScene } from '../theme';
 import { FEELINGS } from '../content';
+import { logReset, setFelt } from '../tides';
 
-const byKey = (k) => FEELINGS.find((f) => f.key === k);
+const byKey = (k) => FEELINGS.find((f) => f.key === k) || FEELINGS[0];
+const ORDER = ['anxious', 'sad', 'lonely', 'angry', 'overwhelmed']; // as in the design, calm to heavy
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 
-export function ComfortMe({ navigation }) {
-  const { c } = useTheme();
+// Wavy top edge of a feeling band (edge() in the design).
+function Edge({ color, amp, i }) {
+  let d = 'M0 10 ';
+  for (let x = 0; x <= 360; x += 6) d += `L${x} ${(5 + Math.min(4, amp / 6) * Math.sin((x / 360) * Math.PI * 2 * (2 + i * 0.4) + i)).toFixed(1)} `;
   return (
-    <Page>
-      <TopBar title="Comfort Me" />
-      <View style={{ alignItems: 'center', marginTop: 4 }}><Turtle size={120} /></View>
-      <H size="largeTitle" style={{ marginTop: 14 }}>How are you feeling right now?</H>
-      <P style={{ marginTop: 8, marginBottom: 22 }}>Choose the feeling that’s closest to you. I’ll guide you through a reset.</P>
-      {FEELINGS.map((f) => (
-        <Press key={f.key} haptic scaleTo={0.98} onPress={() => navigation.navigate('FeelingIntro', { k: f.key })} style={[styles.feeling, { backgroundColor: c.card }, { borderWidth: StyleSheet.hairlineWidth, borderColor: c.line }]}>
-          <Badge icon={f.icon} tint={f.tint} size={46} />
-          <View style={{ flex: 1 }}>
-            <Text style={[type.headline, { color: c.text }]}>{f.label}</Text>
-            <Text style={[type.footnote, { color: c.secondary }]}>{f.line}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={c.tertiary} />
-        </Press>
-      ))}
-    </Page>
+    <Svg width="100%" height={10} viewBox="0 0 360 10" preserveAspectRatio="none" style={styles.edge}>
+      <Path d={`${d}L360 10Z`} fill={color} />
+    </Svg>
   );
 }
 
-export function FeelingIntro({ navigation, route }) {
-  const f = byKey(route.params.k);
-  const { c } = useTheme();
+// F19. What's the water like right now? Five stacked bands of sea, one per feeling.
+// Tap one and it opens with "begin my 10-minute reset". Tap two of two.
+export function ComfortMe({ navigation }) {
+  const s = useStore();
+  const insets = useSafeAreaInsets();
+  const [open, setOpen] = useState(null);
+  const S = SCENES.mist;
+  const begin = (k, mode = s.mode) => navigation.navigate(mode === 'steps' ? 'StepJourney' : 'AudioJourney', { k });
   return (
-    <Page scroll={false} footer={<Button title="Start My Reset" onPress={() => navigation.navigate('ChooseMode', { k: f.key })} />}>
-      <TopBar right={<View style={[styles.chip, { backgroundColor: c.tints[f.tint].bg }]}><Ionicons name={f.icon} size={14} color={c.tints[f.tint].fg} /><Text style={[type.footnote, { color: c.tints[f.tint].fg, fontWeight: '700' }]}>{f.label}</Text></View>} />
-      <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 60 }}>
-        <View style={{ alignItems: 'center' }}><Turtle size={160} /></View>
-        <H size="largeTitle" style={{ marginTop: 18 }}>{f.title}</H>
-        <P style={{ marginTop: 10, marginBottom: 24 }}>{f.intro}</P>
-        <Meta items={[['time-outline', '~ 10 minutes'], ['headset-outline', 'Guided support']]} />
+    <Scene scene={S} sea={false} contentStyle={{ paddingHorizontal: 0 }}>
+      <View style={{ paddingHorizontal: PAD }}>
+        <Header scene={S} left={<RoundButton scene={S} label="Close" />} />
+        <Poster size="d2" color={S.fg} style={{ marginTop: 16, marginBottom: 28 }}>what’s the water <B>like right now?</B></Poster>
       </View>
-    </Page>
+      <View style={{ flex: 1 }} accessibilityRole="radiogroup">
+        {ORDER.map((k, i) => {
+          const f = byKey(k);
+          const look = FEELS[k];
+          const on = open === k;
+          const ink = look.lite ? COLORS.moon : COLORS.night;
+          return (
+            <Press
+              key={k}
+              onPress={() => {
+                Haptics.selectionAsync();
+                LayoutAnimation.configureNext(LayoutAnimation.create(420, 'easeInEaseOut', 'scaleY'));
+                setOpen(on ? null : k);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${f.label}. ${f.line}`}
+              style={[styles.band, { backgroundColor: look.sea, flex: on ? 2.4 : 1, paddingBottom: i === ORDER.length - 1 ? insets.bottom + 6 : 0 }]}
+            >
+              <Edge color={look.sea} amp={look.amp} i={i} />
+              <Text style={{ fontFamily: FONT.displaySemi, fontSize: 30, lineHeight: 32, letterSpacing: -1, color: ink }}>{f.label.toLowerCase()}</Text>
+              <Text style={{ fontFamily: FONT.sans, fontSize: 13, color: ink, opacity: 0.78, marginTop: 4 }}>{f.line}</Text>
+              {on ? (
+                <View style={{ marginTop: 14 }}>
+                  <Press haptic onPress={() => begin(k)} accessibilityRole="button" accessibilityLabel="Begin my 10-minute reset" style={styles.begin}>
+                    <View style={[styles.beginDot, { backgroundColor: look.lite ? COLORS.moon : COLORS.night }]}>
+                      <PlayIcon size={20} color={look.lite ? COLORS.night : COLORS.moon} />
+                    </View>
+                    <Text style={{ fontFamily: FONT.sansSemi, fontSize: 15, color: ink }}>begin my 10-minute reset</Text>
+                  </Press>
+                  <TextButton
+                    title={s.mode === 'steps' ? 'or listen instead' : 'or go step by step'}
+                    color={ink}
+                    size={13}
+                    underline
+                    onPress={() => begin(k, s.mode === 'steps' ? 'audio' : 'steps')}
+                    style={{ minHeight: 36 }}
+                  />
+                </View>
+              ) : null}
+            </Press>
+          );
+        })}
+      </View>
+    </Scene>
+  );
+}
+
+// Older links (chat, saved) still open these two. They lead into the same reset.
+export function FeelingIntro({ navigation, route }) {
+  const f = byKey(route.params?.k);
+  const S = feelScene(f.key);
+  return (
+    <Scene scene={S} sea={{ base: 560, amp: FEELS[f.key].amp, freq: FEELS[f.key].freq, speed: FEELS[f.key].speed, turtle: true, tx: 200 }}>
+      <Header scene={S} left={<RoundButton scene={S} label="Close" />} />
+      <Poster color={S.fg} style={{ marginTop: 30 }}>{lower(f.title.replace('?', ''))}<B>?</B></Poster>
+      <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 300 }}>{f.intro}</Body>
+      <View style={[styles.foot, { position: 'absolute', left: PAD, right: PAD, bottom: 40 }]}>
+        <Small color={S.fg}>about 10 minutes</Small>
+        <GoButton scene={S} label="Start my reset" onPress={() => navigation.navigate('ChooseMode', { k: f.key })} />
+      </View>
+    </Scene>
   );
 }
 
 export function ChooseMode({ navigation, route }) {
-  const f = byKey(route.params.k);
-  const { c } = useTheme();
+  const f = byKey(route.params?.k);
   const s = useStore();
   const [mode, setMode] = useState(s.mode);
-  const opts = [
-    ['audio', 'headset-outline', 'Audio Journey', '10 minutes · Recommended', 'A single, uninterrupted guided experience. Just press play, relax and follow along.'],
-    ['steps', 'layers-outline', 'Step-by-Step', '5 simple steps', 'Go at your own pace with short, focused activities.'],
-  ];
+  const S = SCENES.mist;
   return (
-    <Page footer={<Button title="Continue" onPress={() => navigation.navigate(mode === 'audio' ? 'AudioJourney' : 'StepJourney', { k: f.key })} />}>
-      <TopBar title="Choose Your Experience" />
-      <P style={{ marginTop: 6, marginBottom: 24 }}>How would you like to do your {f.reset} today?</P>
-      {opts.map(([k, icon, t, meta, d]) => {
-        const on = mode === k;
-        return (
-          <Press key={k} haptic scaleTo={0.98} onPress={() => setMode(k)} style={[styles.mode, { backgroundColor: on ? c.accentSoft : c.card, borderColor: on ? c.accent : c.separator }]}>
-            <View style={styles.modeTop}>
-              <Badge icon={icon} tint="lilac" size={48} />
-              <View style={{ flex: 1 }}>
-                <Text style={[type.title3, { color: c.text }]}>{t}</Text>
-                <Text style={[type.footnote, { color: c.accent, fontWeight: '600' }]}>{meta}</Text>
-              </View>
-              <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={24} color={on ? c.accent : c.tertiary} />
-            </View>
-            <Text style={[type.subhead, { color: c.secondary, marginTop: 12 }]}>{d}</Text>
-          </Press>
-        );
-      })}
-      <Card tint="lilac" style={{ marginTop: 8, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <Ionicons name="information-circle-outline" size={22} color={c.accent} />
-        <Text style={[type.footnote, { color: c.secondary, flex: 1 }]}>Both are the same reset. Audio flows on its own; Step-by-Step lets you pause between parts.</Text>
-      </Card>
-    </Page>
-  );
-}
-
-export function AudioJourney({ navigation, route }) {
-  const f = byKey(route.params.k);
-  const { c } = useTheme();
-  const s = useStore();
-  const [playing, setPlaying] = useState(false);
-  const voice = s.voice === 'male' ? 'male' : 'female';
-
-  return (
-    <Page>
-      <TopBar
-        title="Audio Journey"
-        right={<IconButton icon={s.isSaved(f.key) ? 'heart' : 'heart-outline'} tone="accent" size={38} label="Save journey" onPress={() => s.toggleSaved(f.key)} />}
+    <Scene scene={S} sea={{ base: 700, amp: 4, freq: 1.4, speed: 0.8 }}>
+      <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} />
+      <Poster size="d2" color={S.fg} style={{ marginTop: 18 }}>how would you like <B>to reset?</B></Poster>
+      <Small color={S.fg2} style={{ marginTop: 8, marginBottom: 20 }}>Both are the same reset. Audio flows on its own; step by step lets you pause between parts.</Small>
+      <PickList
+        scene={S}
+        sub
+        options={[['audio', 'listen', '10 minutes, one guided track'], ['steps', 'step by step', '5 short steps at your own pace']]}
+        value={mode}
+        onChange={setMode}
       />
-      <H size="title" style={{ marginTop: 4 }}>{f.reset}</H>
-      <P style={{ marginTop: 4, marginBottom: 18 }}>
-        {playing ? 'Listen, breathe and follow along.' : `Guided by a ${voice} voice. Press play when you are ready.`}
-      </P>
-      <VoicePlayer voice={voice} onPlayingChange={setPlaying} onFinish={() => navigation.replace('Complete', { k: f.key })} />
-      <Text style={[type.caption, { color: c.tertiary, textAlign: 'center', marginTop: 14 }]}>
-        Demo narration. The full 10 minute recordings will replace it.
-      </Text>
-      <Button variant="text" title="Finish session" onPress={() => navigation.replace('Complete', { k: f.key })} style={{ marginTop: 4 }} />
-    </Page>
+      <View style={[styles.foot, { position: 'absolute', left: PAD, right: PAD, bottom: 40, justifyContent: 'flex-end' }]}>
+        <GoButton scene={S} label="Continue" onPress={() => navigation.navigate(mode === 'audio' ? 'AudioJourney' : 'StepJourney', { k: f.key })} />
+      </View>
+    </Scene>
   );
 }
 
-export function StepJourney({ navigation, route }) {
-  const f = byKey(route.params.k);
-  const { c } = useTheme();
-  const [i, setI] = useState(0);
-  const fade = useRef(new Animated.Value(1)).current;
-  const st = f.steps[i];
-  const last = i === f.steps.length - 1;
-
-  const go = () => {
-    if (last) return navigation.replace('Complete', { k: f.key });
-    Animated.timing(fade, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => {
-      setI(i + 1);
-      Animated.timing(fade, { toValue: 1, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    });
-  };
-
+// Shared top of the reset: close, title, save, then timer / step marks.
+function ResetTop({ f, S, s, children }) {
+  const saved = s.isSaved(f.key);
   return (
-    <Page scroll={false} footer={<Button title={last ? 'Finish Reset' : 'Continue'} icon={last ? 'checkmark' : 'arrow-forward'} onPress={go} />}>
-      <TopBar title={f.reset} sub={`Step ${i + 1} of ${f.steps.length}`} />
-      <Steps total={f.steps.length} index={i} style={{ marginHorizontal: 30, marginTop: 4 }} />
-      <Animated.View style={{ flex: 1, justifyContent: 'center', paddingBottom: 70, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
-        <View style={{ alignItems: 'center' }}>
-          {i === 0 ? (
-            <Turtle size={140} />
-          ) : (
-            <View style={[styles.stepArt, { backgroundColor: c.tints[f.tint].bg }]}>
-              <Ionicons name={st.icon} size={72} color={c.tints[f.tint].fg} />
-            </View>
-          )}
-        </View>
-        <H size="largeTitle" style={{ marginTop: 22 }}>{st.title}</H>
-        <P style={{ marginTop: 10, paddingHorizontal: 6 }}>{st.body}</P>
-        <View style={[styles.chip, { alignSelf: 'center', marginTop: 18, backgroundColor: c.card }]}>
-          <Ionicons name="time-outline" size={14} color={c.secondary} />
-          <Text style={[type.footnote, { color: c.secondary }]}>~ {st.mins} {st.mins === 1 ? 'minute' : 'minutes'}</Text>
-        </View>
-      </Animated.View>
-    </Page>
+    <>
+      <Header
+        scene={S}
+        left={<RoundButton scene={S} label="End the reset" />}
+        middle={FEELS[f.key].title}
+        right={
+          <Press haptic onPress={() => s.toggleSaved(f.key)} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save this reset'} accessibilityState={{ selected: saved }} style={[styles.round, { backgroundColor: 'rgba(18,24,38,0.07)' }]}>
+            <Svg width={18} height={18} viewBox="0 0 24 24">
+              <Path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={saved ? S.fg : 'none'} stroke={S.fg} strokeWidth={1.8} />
+            </Svg>
+          </Press>
+        }
+      />
+      {children}
+    </>
   );
 }
 
-export function Complete({ navigation, route }) {
-  const f = route.params.k ? byKey(route.params.k) : null;
-  const { c } = useTheme();
+function Marks({ index, color }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 6, marginTop: 20 }} accessibilityLabel={`Step ${index + 1} of 5`}>
+      {[0, 1, 2, 3, 4].map((i) => <View key={i} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: color, opacity: i <= index ? 1 : 0.22 }} />)}
+    </View>
+  );
+}
+
+// F20 to F22, the signature screen. The sea takes the feeling's colour and calms as the
+// reset goes on. -10 / pause / +10, and a her / his voice switch.
+export function AudioJourney({ navigation, route }) {
+  const f = byKey(route.params?.k);
   const s = useStore();
-  const [felt, setFelt] = useState(null);
-  useEffect(() => { s.completeSession(); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); }, []);
-  const opts = [['happy-outline', 'Better'], ['remove-circle-outline', 'A little calmer'], ['sad-outline', 'Still struggling']];
+  const insets = useSafeAreaInsets();
+  const S = feelScene(f.key);
+  const look = FEELS[f.key];
+  const voice = s.voice === 'male' ? 'male' : 'female';
+  const p = useVoicePlayer(voice, { onFinish: () => navigation.replace('Complete', { k: f.key }) });
+  const prog = p.duration ? Math.min(1, p.current / p.duration) : 0;
+  const si = Math.min(4, Math.floor(prog * 5));
+  const st = f.steps[si];
+  const total = Math.max(1, Math.round(p.duration / 60));
+  const cap = useState(() => new Animated.Value(1))[0];
+  useEffect(() => {
+    cap.setValue(0);
+    Animated.timing(cap, { toValue: 1, duration: 800, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [si, cap]);
+
   return (
-    <Page hills footer={<Button title="Return to Home" onPress={() => navigation.popToTop()} />}>
-      <TopBar back={false} />
-      <View style={{ alignItems: 'center' }}><Turtle size={150} /></View>
-      <H size="largeTitle" style={{ marginTop: 14 }}>You did it!</H>
-      <P style={{ marginTop: 8 }}>You gave yourself a few precious minutes to pause, release and reset.</P>
-      <Card style={{ marginTop: 22 }}>
-        <Text style={[type.headline, { color: c.text, textAlign: 'center' }]}>How are you feeling now?</Text>
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-          {opts.map(([icon, label], i) => {
-            const on = felt === i;
+    <Scene
+      scene={S}
+      sea={{ base: 560, amp: look.amp * (1 - prog) + 1.5, freq: look.freq, speed: look.speed * (1 - prog * 0.7), turtle: true, tx: 180 }}
+    >
+      <ResetTop f={f} S={S} s={s}>
+        <View style={styles.jt}>
+          <Text style={[styles.clock, { color: S.fg }]} accessibilityLabel={`${fmt(p.duration - p.current)} left`}>{p.loaded ? fmt(p.duration - p.current) : '–:––'}</Text>
+          <Small color={S.fg2} style={{ textAlign: 'right' }}>{`left of\n${total} ${total === 1 ? 'minute' : 'minutes'}`}</Small>
+        </View>
+        <Marks index={si} color={S.fg} />
+        <Small color={S.fg2} style={{ marginTop: 26, fontFamily: FONT.sansMedium, fontSize: 13 }}>{`${si + 1} · ${st.title.toLowerCase()}`}</Small>
+        <Animated.Text style={[styles.cap, { color: S.fg, opacity: cap, transform: [{ translateY: cap.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
+          {st.body.toLowerCase()}
+        </Animated.Text>
+      </ResetTop>
+      <View style={[styles.ctrl, { bottom: insets.bottom + 24 }]}>
+        <View style={styles.rw}>
+          <Press onPress={() => p.skip(-1)} accessibilityRole="button" accessibilityLabel="Back 10 seconds" style={styles.sk}>
+            <Text style={styles.skt}>−10</Text>
+          </Press>
+          <Press scaleTo={0.92} onPress={p.toggle} disabled={!p.loaded} accessibilityRole="button" accessibilityLabel={p.playing ? 'Pause' : 'Play'} style={[styles.pp, { opacity: p.loaded ? 1 : 0.5 }]}>
+            {p.playing ? <PauseIcon size={26} color={COLORS.night} /> : <PlayIcon size={26} color={COLORS.night} />}
+          </Press>
+          <Press onPress={() => p.skip(1)} accessibilityRole="button" accessibilityLabel="Forward 10 seconds" style={styles.sk}>
+            <Text style={styles.skt}>+10</Text>
+          </Press>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 18, marginTop: 18 }} accessibilityRole="radiogroup">
+          {[['female', 'her voice'], ['male', 'his voice']].map(([k, l]) => {
+            const on = voice === k;
             return (
-              <Press key={label} haptic scaleTo={0.94} onPress={() => setFelt(i)} style={[styles.felt, { backgroundColor: on ? c.accentSoft : c.bg, borderColor: on ? c.accent : c.separator }]}>
-                <Ionicons name={icon} size={28} color={on ? c.accent : c.secondary} />
-                <Text style={[type.caption, { color: c.text, textAlign: 'center', marginTop: 4, fontWeight: '600' }]}>{label}</Text>
+              <Press key={k} onPress={() => s.setVoice(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} hitSlop={10} style={{ minHeight: 32, justifyContent: 'center' }}>
+                <Text style={{ fontFamily: FONT.sansMedium, fontSize: 14, color: on ? COLORS.moon : '#C9D0DA', borderBottomWidth: 1, borderBottomColor: on ? COLORS.moon : 'transparent', paddingBottom: 2 }}>{l}</Text>
               </Press>
             );
           })}
         </View>
-      </Card>
-      {felt === 2 ? (
-        <Card onPress={() => navigation.navigate('Support')} tint="rose" style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Ionicons name="call" size={22} color={c.tints.rose.fg} />
-          <View style={{ flex: 1 }}>
-            <Text style={[type.headline, { color: c.text }]}>That’s okay. Let’s get you support.</Text>
-            <Text style={[type.footnote, { color: c.secondary }]}>Talk to someone now, free and confidential.</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 }}>
+          <Small color="#E8E4DC" style={{ fontSize: 11.5 }}>demo narration</Small>
+          <TextButton title="finish now" color={COLORS.moon} size={12} underline onPress={() => navigation.replace('Complete', { k: f.key })} style={{ minHeight: 36 }} />
+        </View>
+        {p.error ? <Small color={COLORS.moon}>Audio could not play: {String(p.error)}</Small> : null}
+      </View>
+    </Scene>
+  );
+}
+
+// The same reset, one step at a time.
+export function StepJourney({ navigation, route }) {
+  const f = byKey(route.params?.k);
+  const s = useStore();
+  const insets = useSafeAreaInsets();
+  const S = feelScene(f.key);
+  const look = FEELS[f.key];
+  const [i, setI] = useState(0);
+  const st = f.steps[i];
+  const last = i === f.steps.length - 1;
+  const prog = i / (f.steps.length - 1);
+  return (
+    <Scene scene={S} sea={{ base: 560, amp: look.amp * (1 - prog) + 1.5, freq: look.freq, speed: look.speed * (1 - prog * 0.7), turtle: true, tx: 180 }}>
+      <ResetTop f={f} S={S} s={s}>
+        <Marks index={i} color={S.fg} />
+        <Small color={S.fg2} style={{ marginTop: 26, fontFamily: FONT.sansMedium, fontSize: 13 }}>{`${i + 1} · ${st.title.toLowerCase()} · about ${st.mins} min`}</Small>
+        <Text style={[styles.cap, { color: S.fg }]}>{st.body.toLowerCase()}</Text>
+      </ResetTop>
+      <View style={[styles.foot, { position: 'absolute', left: PAD, right: PAD, bottom: insets.bottom + 30 }]}>
+        <Lines total={f.steps.length} index={i} color={COLORS.moon} fill />
+        <GoButton
+          scene={S}
+          bg={COLORS.moon}
+          fg={COLORS.night}
+          label={last ? 'Finish the reset' : 'Next step'}
+          onPress={() => (last ? navigation.replace('Complete', { k: f.key }) : setI(i + 1))}
+        />
+      </View>
+    </Scene>
+  );
+}
+
+// F23. How's the water now? Three answers, stored as before (Better / A little calmer /
+// Still struggling), drawn as still / settling / rough. Rough offers the lighthouse.
+const MOODS = [
+  ['still', 'still', 1.5],
+  ['settling', 'settling', 6],
+  ['rough', 'rough', 24],
+];
+
+export function Complete({ navigation, route }) {
+  const f = route.params?.k ? byKey(route.params.k) : null;
+  const s = useStore();
+  const insets = useSafeAreaInsets();
+  const [felt, setFeltState] = useState(null);
+  const [entry, setEntry] = useState(null);
+  const S = SCENES.dusk;
+  useEffect(() => {
+    s.completeSession();
+    // A practice from the list counts a few minutes; a full reset counts ten.
+    logReset(f ? 10 : 3).then(setEntry);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const m = MOODS.find((x) => x[0] === felt);
+  const choose = (k) => {
+    Haptics.selectionAsync();
+    setFeltState(k);
+    if (entry) setFelt(entry, k);
+  };
+  return (
+    <Scene scene={S} sea={{ base: 430, amp: m ? m[2] : 12, freq: 1.7, speed: m ? (m[2] > 10 ? 2 : 1) : 1.4, turtle: true, tx: 200 }}>
+      <Header scene={S} left={<Small color={S.fg2}>{f ? 'reset done · 10 minutes' : 'practice done'}</Small>} help={false} />
+      <Poster color={S.fg} style={{ marginTop: 22 }}>how’s the <B>water now?</B></Poster>
+
+      <View style={[styles.scale, { bottom: insets.bottom + (m ? (m[0] === 'rough' ? 220 : 120) : 110) }]} accessibilityRole="radiogroup">
+        {MOODS.map(([k, l, a]) => {
+          const on = felt === k;
+          return (
+            <Press key={k} haptic={false} onPress={() => choose(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l} style={[styles.mood, on && { backgroundColor: 'rgba(244,239,230,0.1)' }]}>
+              <Squig amp={a} color={on ? COLORS.moon : '#B4BECC'} />
+              <Text style={{ fontFamily: FONT.sansMedium, fontSize: 13, color: on ? COLORS.moon : '#B4BECC' }}>{l}</Text>
+            </Press>
+          );
+        })}
+      </View>
+
+      <View style={{ position: 'absolute', left: PAD, right: PAD, bottom: insets.bottom + 24 }}>
+        {m && m[0] === 'rough' ? (
+          <View style={styles.lh}>
+            <Text style={{ fontFamily: FONT.light, fontSize: 20, lineHeight: 24, color: COLORS.moon }}>thank you for telling me. you don’t have to sit with this alone.</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12, flexWrap: 'wrap' }}>
+              <Press haptic onPress={() => navigation.navigate('Support')} accessibilityRole="button" accessibilityLabel="Go to the lighthouse" style={styles.callb}>
+                <LighthouseIcon size={18} />
+                <Text style={{ fontFamily: FONT.sansSemi, fontSize: 14, color: COLORS.night }}>go to the lighthouse</Text>
+              </Press>
+              <TextButton title="breathe first" color={COLORS.moon} underline onPress={() => navigation.navigate('Breathe')} />
+            </View>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={c.tertiary} />
-        </Card>
-      ) : null}
-      {f ? (
-        <Card tint="mint" style={{ marginTop: 12, flexDirection: 'row', gap: 12 }}>
-          <Ionicons name="leaf" size={22} color={c.tints.mint.fg} />
-          <View style={{ flex: 1 }}>
-            <Text style={[type.headline, { color: c.text }]}>One Tiny Reset</Text>
-            <Text style={[type.subhead, { color: c.secondary, marginTop: 2 }]}>{f.tiny}</Text>
-          </View>
-        </Card>
-      ) : null}
-    </Page>
+        ) : (
+          <>
+            {m ? <Small color="#B4BECC" style={{ fontSize: 13 }}>Saved to your tides for today.</Small> : null}
+            {f && !m ? <Small color="#B4BECC" style={{ fontSize: 13, marginBottom: 4 }}>{`One tiny reset: ${lower(f.tiny)}`}</Small> : null}
+            <TextButton title="back to now" color={COLORS.moon} size={17} arrow onPress={() => navigation.popToTop()} />
+          </>
+        )}
+      </View>
+    </Scene>
   );
 }
 
 const styles = StyleSheet.create({
-  feeling: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: radius.md, marginBottom: 10 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 30, borderRadius: radius.pill },
-  mode: { padding: 18, borderRadius: radius.lg, borderWidth: 1.5, marginBottom: 12 },
-  modeTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  halo: { position: 'absolute', width: 240, height: 240, borderRadius: 120 },
-  track: { height: 6, borderRadius: 3, justifyContent: 'center' },
-  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 3 },
-  knob: { position: 'absolute', width: 18, height: 18, borderRadius: 9, marginLeft: -9, borderWidth: 3 },
-  times: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 44, marginTop: 18 },
-  play: { width: 78, height: 78, borderRadius: 39, alignItems: 'center', justifyContent: 'center' },
-  stepArt: { width: 180, height: 180, borderRadius: 90, alignItems: 'center', justifyContent: 'center' },
-  felt: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: radius.md, borderWidth: 1.5 },
+  band: { justifyContent: 'center', paddingHorizontal: PAD, paddingTop: 6 },
+  edge: { position: 'absolute', left: 0, right: 0, top: -9 },
+  begin: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
+  beginDot: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  jt: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 22 },
+  clock: { fontFamily: FONT.light, fontSize: 76, lineHeight: 72, letterSpacing: -3.8, fontVariant: ['tabular-nums'] },
+  cap: { marginTop: 8, fontFamily: FONT.light, fontSize: 29, lineHeight: 31, letterSpacing: -0.9, minHeight: 130 },
+  ctrl: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  rw: { flexDirection: 'row', alignItems: 'center', gap: 34 },
+  sk: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center' },
+  skt: { fontFamily: FONT.sansMedium, fontSize: 15, color: '#F2EEE8' },
+  pp: { width: 78, height: 78, borderRadius: 39, backgroundColor: COLORS.moon, alignItems: 'center', justifyContent: 'center' },
+  scale: { position: 'absolute', left: PAD, right: PAD, flexDirection: 'row', justifyContent: 'space-around', gap: 4 },
+  mood: { flex: 1, alignItems: 'center', gap: 8, paddingVertical: 10, borderRadius: 14, minHeight: 64 },
+  lh: { padding: 16, borderRadius: 16, backgroundColor: 'rgba(14,22,38,0.86)' },
+  callb: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: COLORS.moon },
 });
