@@ -283,7 +283,7 @@ export function Toggle({ value, onChange, label }) {
 
 // --- bottom nav: a floating night pill with icons; the active tab sits in a moonlight
 // circle that slides between tabs. Screen readers get the tab names.
-export const NAV_H = 92; // pill (64) + gap above the home indicator
+export const NAV_H = 98; // pill (70) + gap above the home indicator
 const NAV_ICONS = { home: 'home-outline', breathe: 'leaf-outline', tides: 'water-outline', me: 'person-outline' };
 export function BottomNav({ scene, tabs, value, onChange }) {
   const insets = useSafeAreaInsets();
@@ -296,7 +296,8 @@ export function BottomNav({ scene, tabs, value, onChange }) {
     else Animated.spring(x, { toValue: idx, useNativeDriver: true, speed: 14, bounciness: 6 }).start();
   }, [idx, still, x]);
   const itemW = w ? (w - 12) / tabs.length : 0;
-  const dot = 52;
+  const dotW = Math.min(76, itemW - 4);
+  const dotH = 58;
   return (
     <View
       accessibilityRole="tablist"
@@ -306,14 +307,15 @@ export function BottomNav({ scene, tabs, value, onChange }) {
       {itemW ? (
         <Animated.View
           pointerEvents="none"
-          style={[s.navDot, { width: dot, height: dot, borderRadius: dot / 2, left: 6 + (itemW - dot) / 2, transform: [{ translateX: x.interpolate({ inputRange: [0, tabs.length - 1], outputRange: [0, itemW * (tabs.length - 1)] }) }] }]}
+          style={[s.navDot, { width: dotW, height: dotH, borderRadius: dotH / 2, left: 6 + (itemW - dotW) / 2, transform: [{ translateX: x.interpolate({ inputRange: [0, tabs.length - 1], outputRange: [0, itemW * (tabs.length - 1)] }) }] }]}
         />
       ) : null}
       {tabs.map(([k, l]) => {
         const on = k === value;
         return (
           <Press key={k} haptic onPress={() => onChange(k)} scaleTo={0.9} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={l} style={s.navItem}>
-            <Ionicons name={NAV_ICONS[k] || 'ellipse-outline'} size={22} color={on ? COLORS.night : 'rgba(247,241,229,0.72)'} />
+            <Ionicons name={NAV_ICONS[k] || 'ellipse-outline'} size={21} color={on ? COLORS.night : 'rgba(247,241,229,0.72)'} />
+            <Text style={{ fontFamily: on ? FONT.sansSemi : FONT.sansMedium, fontSize: 11, marginTop: 2, color: on ? COLORS.night : 'rgba(247,241,229,0.72)' }}>{l}</Text>
           </Press>
         );
       })}
@@ -369,7 +371,7 @@ const s = StyleSheet.create({
   help: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingLeft: 6, paddingRight: 13, borderRadius: 20 },
   helpDot: { width: 28, height: 28, borderRadius: 14, backgroundColor: COLORS.night, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8 },
-  nav: { position: 'absolute', left: PAD, right: PAD, height: 64, borderRadius: 32, padding: 6, flexDirection: 'row', backgroundColor: COLORS.night, borderWidth: StyleSheet.hairlineWidth, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
-  navItem: { flex: 1, height: 52, alignItems: 'center', justifyContent: 'center' },
+  nav: { position: 'absolute', left: PAD, right: PAD, height: 70, borderRadius: 35, padding: 6, flexDirection: 'row', backgroundColor: COLORS.night, borderWidth: StyleSheet.hairlineWidth, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  navItem: { flex: 1, height: 58, alignItems: 'center', justifyContent: 'center' },
   navDot: { position: 'absolute', top: 6, backgroundColor: COLORS.moon },
 });
