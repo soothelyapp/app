@@ -1,20 +1,158 @@
+import { useEffect, useRef, useState } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { ThemeProvider, useTheme } from './src/theme';
+import { StoreProvider, useStore } from './src/store';
+import BackgroundMusic from './src/components/BackgroundMusic';
+import Splash from './src/screens/Splash';
+import Onboarding from './src/screens/Onboarding';
+import Tabs from './src/screens/Tabs';
+import Chat from './src/screens/Chat';
+import { FEATURES } from './src/features';
+import * as Notifications from 'expo-notifications';
+// expo-notifications has no getLastNotificationResponse on web; use a no-op hook there.
+const useLastNotificationResponse = Platform.OS === 'web' ? () => null : Notifications.useLastNotificationResponse;
+import { cancelNudges, scheduleNudges } from './src/nudges';
+import { registerForPush } from './src/notify';
+import Walk from './src/screens/Walk';
+import { ReadList, Reader } from './src/screens/Read';
+import { ComfortMe, FeelingIntro, ChooseMode, AudioJourney, StepJourney, Complete } from './src/screens/Comfort';
+import { Morning, Affirmations, Evening, Reflection, Breathe, BreatheSession, TinyResets } from './src/screens/Practices';
+import { Support, Helplines, Grounding, MyDetails, MyJourney, Settings, About } from './src/screens/Account';
+import { SignIn, SignUp, VerifyEmail, LogIn, CodeLogin, ForgotPassword, ChangePassword } from './src/screens/Auth';
+import { Account, PrivacyChoices, YourData, DeleteAccount, Reminders, AgeBlocked } from './src/screens/Privacy';
+import { ErrorBoundary, NotFound, StatusScreen } from './src/screens/Status';
 
-export default function App() {
+const Stack = createNativeStackNavigator();
+const navRef = createNavigationContainerRef();
+
+const SCREENS = {
+  ComfortMe, FeelingIntro, ChooseMode, AudioJourney, StepJourney, Complete,
+  Morning, Affirmations, Evening, Reflection, Breathe, BreatheSession, TinyResets,
+  Support, Helplines, Grounding, MyDetails, MyJourney, Settings, About, Walk, ReadList, Reader,
+  SignIn, SignUp, VerifyEmail, LogIn, CodeLogin, ForgotPassword, ChangePassword,
+  Account, PrivacyChoices, YourData, DeleteAccount, Reminders, NotFound,
+  ...(FEATURES.sooth ? { Chat } : {}),
+};
+
+function Root() {
+  const { c } = useTheme();
+  const s = useStore();
+  const [splashDone, setSplashDone] = useState(false);
+  const [gaveUp, setGaveUp] = useState(false);
+  const [onboarded, setOnboarded] = useState(false);
+  const pending = useRef(null);
+
+  // Wait up to 3 s after the splash for the saved profile, so returning users skip onboarding.
+  useEffect(() => {
+    if (!splashDone) return undefined;
+    const t = setTimeout(() => setGaveUp(true), 3000);
+    return () => clearTimeout(t);
+  }, [splashDone]);
+
+  // Signing out or deleting the account makes this phone a fresh guest: show the welcome flow again.
+  useEffect(() => {
+    if (s.ready && !s.onboardingCompleted) setOnboarded(false);
+  }, [s.ready, s.onboardingCompleted]);
+
+  // splash -> onboarding (first launch only, with the 18+ gate) -> app. Under 18 -> blocked (F4).
+  const phase = !splashDone || (!s.ready && !gaveUp)
+    ? 'splash'
+    : s.ageBlocked ? 'blocked' : s.onboardingCompleted || onboarded ? 'app' : 'onboarding';
+
+  // Random nudges: reshuffle on every app open while reminders are on.
+  useEffect(() => {
+    if (!s.ready) return undefined;
+    // Short delay so typing a name doesn't reschedule on every keystroke.
+    const t = setTimeout(() => {
+      if (!s.reminders) return cancelNudges();
+      scheduleNudges(s.displayName, s.reminderTimes);
+      if (FEATURES.pushCampaigns) registerForPush(); // outside the PRD, off
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [s.ready, s.reminders, s.displayName, s.reminderTimes]);
+
+  // Tapping a notification opens the screen it points to.
+  const response = useLastNotificationResponse();
+  const handled = useRef(null);
+  const [navReady, setNavReady] = useState(false);
+  useEffect(() => {
+    const id = response?.notification?.request?.identifier;
+    const screen = response?.notification?.request?.content?.data?.screen;
+    if (!id || handled.current === id || phase !== 'app' || !navReady) return;
+    handled.current = id;
+    // A link to a screen this version doesn't have (old or removed) gets the planned page.
+    if (screen) navRef.navigate(SCREENS[screen] ? screen : 'NotFound');
+  }, [response, phase, navReady]);
+  const navTheme = {
+    ...(c.dark ? DarkTheme : DefaultTheme),
+    colors: { ...(c.dark ? DarkTheme : DefaultTheme).colors, background: c.bg, card: c.card, text: c.text, primary: c.accent, border: c.separator },
+  };
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.js to start working on your app!</Text>
-      <StatusBar style="auto" />
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <StatusBar style={c.dark ? 'light' : 'dark'} />
+      <BackgroundMusic enabled={phase === 'app' && s.music} />
+      {/* Hidden from screen readers while a status page covers it. */}
+      <View style={{ flex: 1 }} aria-hidden={!!s.appStatus && phase !== 'splash'} importantForAccessibility={s.appStatus && phase !== 'splash' ? 'no-hide-descendants' : 'auto'}>
+      {phase === 'onboarding' ? (
+        <Onboarding
+          onDone={(target) => {
+            pending.current = target;
+            setOnboarded(true);
+          }}
+        />
+      ) : null}
+      {phase === 'app' ? (
+        <NavigationContainer
+          ref={navRef}
+          theme={navTheme}
+          onReady={() => {
+            if (pending.current) navRef.navigate(pending.current);
+            pending.current = null;
+            setNavReady(true);
+          }}
+        >
+          <Stack.Navigator screenOptions={{ headerShown: false, animation: 'ios_from_right', contentStyle: { backgroundColor: c.bg }, gestureEnabled: true, fullScreenGestureEnabled: true }}>
+            <Stack.Screen name="Tabs" component={Tabs} />
+            {Object.entries(SCREENS).map(([name, comp]) => (
+              <Stack.Screen key={name} name={name} component={comp} options={name === 'Complete' ? { gestureEnabled: false, animation: 'fade' } : undefined} />
+            ))}
+          </Stack.Navigator>
+        </NavigationContainer>
+      ) : null}
+      {phase === 'blocked' ? <AgeBlocked /> : null}
+      </View>
+      {/* Planned status pages sit above everything except the splash. Update required can't be dismissed. */}
+      {s.appStatus && phase !== 'splash' ? (
+        <View style={StyleSheet.absoluteFill}>
+          <StatusScreen
+            kind={s.appStatus.kind}
+            until={s.appStatus.until}
+            onPrimary={s.appStatus.kind === 'update' && !s.appStatus.preview ? undefined : s.appStatus.preview ? s.dismissStatus : s.checkStatus}
+            onSecondary={s.appStatus.kind === 'update' ? undefined : s.dismissStatus}
+            extra={s.appStatus.preview ? <Text style={{ textAlign: 'center', color: c.tertiary, marginTop: 12 }}>Preview (demo mode). Buttons close it.</Text> : null}
+          />
+        </View>
+      ) : null}
+      {phase === 'splash' ? <Splash onDone={() => setSplashDone(true)} /> : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <ErrorBoundary>
+          <StoreProvider>
+            <Root />
+          </StoreProvider>
+        </ErrorBoundary>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}

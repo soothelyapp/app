@@ -1,0 +1,419 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Linking, Platform, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Turtle from '../components/Turtle';
+import Press from '../components/Press';
+import { Badge, Button, Card, Gradient, Group, H, Hills, ListRow, P, Page, TopBar } from '../components/ui';
+import { FormError, Notice, useAction } from '../components/Form';
+import { useStore } from '../store';
+import { api, isStatic } from '../api';
+import { resetStaticData } from '../mockApi';
+import { sendSampleNudge } from '../nudges';
+import { ensureNotifications, notificationsBlocked } from '../notify';
+import { radius, type, useTheme } from '../theme';
+
+const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+/* ---------- Account (signed in) ---------- */
+export function Account({ navigation, route }) {
+  const { c } = useTheme();
+  const s = useStore();
+  const out = useAction();
+  const [confirmOut, setConfirmOut] = useState(false);
+  const a = s.account;
+
+  // Signed out (or deleted) while this screen is open: go back to Settings.
+  useEffect(() => {
+    if (!a) navigation.goBack();
+  }, [a, navigation]);
+  if (!a) return null;
+
+  const methods = [a.hasPassword && 'Password', a.google && 'Google', 'Email code'].filter(Boolean).join(' · ');
+  return (
+    <Page>
+      <TopBar title="Account" />
+      {route.params?.welcome ? (
+        <Card tint="mint" style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 16 }}>
+          <Ionicons name="checkmark-circle" size={24} color={c.tints.mint.fg} />
+          <Text style={[type.subhead, { color: c.text, flex: 1 }]}>You’re signed in. Your progress is saved to your account.</Text>
+        </Card>
+      ) : null}
+      <View style={{ alignItems: 'center', marginBottom: 18 }}>
+        <View style={[styles.avatar, { backgroundColor: c.accentSoft }]}>
+          <Text style={[type.largeTitle, { color: c.accent }]}>{a.email[0].toUpperCase()}</Text>
+        </View>
+        <Text style={[type.title3, { color: c.text, marginTop: 10 }]}>{a.email}</Text>
+        <View style={[styles.pill, { backgroundColor: a.emailVerified ? c.accentSoft : c.warmSoft }]}>
+          <Ionicons name={a.emailVerified ? 'shield-checkmark' : 'alert-circle-outline'} size={13} color={a.emailVerified ? c.accent : c.warm} />
+          <Text style={[type.caption, { color: a.emailVerified ? c.accent : c.warm, fontWeight: '600' }]}>{a.emailVerified ? 'Email verified' : 'Email not verified'}</Text>
+        </View>
+      </View>
+      {!a.emailVerified ? (
+        <Card tint="sun" onPress={() => navigation.navigate('VerifyEmail', { email: a.email })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+          <Ionicons name="mail-unread-outline" size={22} color={c.warm} />
+          <View style={{ flex: 1 }}>
+            <Text style={[type.headline, { color: c.text }]}>Verify your email</Text>
+            <Text style={[type.footnote, { color: c.secondary }]}>So you can always get back into your account.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={c.text} />
+        </Card>
+      ) : null}
+      <Group title="Sign-in">
+        <ListRow icon="key-outline" title={a.hasPassword ? 'Change password' : 'Set a password'} sub={`Ways to sign in: ${methods}`} onPress={() => navigation.navigate('ChangePassword')} last />
+      </Group>
+      <Group title="Your privacy">
+        <ListRow icon="hand-left-outline" tint="mint" title="Privacy choices" sub="Analytics and emails" onPress={() => navigation.navigate('PrivacyChoices')} />
+        <ListRow icon="folder-open-outline" tint="sky" title="Your data" sub="Download or delete everything" onPress={() => navigation.navigate('YourData')} last />
+      </Group>
+      <FormError message={out.error} />
+      {confirmOut ? (
+        <Card style={{ marginBottom: 12 }}>
+          <Text style={[type.headline, { color: c.text }]}>Sign out of {a.email}?</Text>
+          <Text style={[type.footnote, { color: c.secondary, marginTop: 4 }]}>Your progress stays in your account. This phone starts fresh, from the welcome screens.</Text>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+            <Button variant="outline" title="Cancel" onPress={() => setConfirmOut(false)} style={{ flex: 1 }} />
+            <Button title={out.busy ? 'Signing out…' : 'Sign out'} disabled={out.busy} onPress={() => out.run(s.signOut)} style={{ flex: 1 }} />
+          </View>
+        </Card>
+      ) : (
+        <Button variant="outline" icon="log-out-outline" title="Sign out" onPress={() => setConfirmOut(true)} />
+      )}
+    </Page>
+  );
+}
+
+/* ---------- Privacy choices (F40 consent, F44 analytics, F46 emails) ---------- */
+export function PrivacyChoices({ navigation }) {
+  const { c } = useTheme();
+  const s = useStore();
+  const [view, setView] = useState(null);
+  const [history, setHistory] = useState(null);
+  const { busy, error, run } = useAction();
+
+  const load = useCallback(() => run(async () => setView(await api.consent())), [run]);
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const set = (purpose, granted) =>
+    run(async () => {
+      Haptics.selectionAsync();
+      setView(await api.setConsent(purpose, granted, view.policyVersion));
+      if (history) setHistory((await api.consentHistory()).history);
+    });
+
+  const sw = (v, onChange, disabled) => (
+    <Switch value={!!v} disabled={disabled || busy} onValueChange={onChange} trackColor={{ true: c.accent, false: c.line }} thumbColor={c.card} activeThumbColor={c.card} />
+  );
+  const cons = view?.consents;
+
+  return (
+    <Page>
+      <TopBar title="Privacy choices" />
+      <P style={{ marginBottom: 18, marginTop: 4 }}>You decide what Soothely may do with your data. Change these anytime.</P>
+      <FormError message={error} />
+      {view?.needsPrivacyConsent && s.isMember ? (
+        <Card tint="sun" style={{ marginBottom: 16 }}>
+          <Text style={[type.headline, { color: c.text }]}>Our privacy policy has changed</Text>
+          <Text style={[type.footnote, { color: c.secondary, marginTop: 4 }]}>Please read the new version and agree to keep using your account.</Text>
+          <Button title="Read and agree" onPress={() => set('privacy', true)} style={{ marginTop: 12 }} />
+        </Card>
+      ) : null}
+      {!view ? (
+        <Card><Text style={[type.subhead, { color: c.secondary }]}>Loading your choices…</Text></Card>
+      ) : (
+        <>
+          <Group title="Optional">
+            <ListRow
+              icon="analytics-outline"
+              tint="sky"
+              title="Help improve Soothely"
+              sub="Share anonymous usage stats (which screens are used). Never what you write or how you feel."
+              right={sw(cons.analytics.granted, (v) => set('analytics', v))}
+            />
+            <ListRow
+              icon="mail-outline"
+              tint="sun"
+              title="Tips and offers by email"
+              sub={s.isMember ? 'Occasional news and new practices. Unsubscribe from any email.' : 'Sign in to choose emails.'}
+              right={sw(cons.marketing_email.granted, (v) => set('marketing_email', v), !s.isMember)}
+              last
+            />
+          </Group>
+          <Group title="Required to use an account">
+            <ListRow
+              icon="document-text-outline"
+              tint="mint"
+              title="Privacy Policy and Terms"
+              sub={cons.privacy.granted ? `Agreed ${when(cons.privacy.at)} · version ${cons.privacy.version}` : 'Agreed when you create an account'}
+              right={<View />}
+              last
+            />
+          </Group>
+          <Notice icon="information-circle-outline">To withdraw your agreement to the privacy policy, delete your account in Your data. Your health answers are never used for ads.</Notice>
+          {history ? (
+            <Group title="History of your choices">
+              {history.length ? history.map((h, i) => (
+                <ListRow
+                  key={`${h.purpose}-${h.at}-${i}`}
+                  icon={h.granted ? 'checkmark-circle-outline' : 'close-circle-outline'}
+                  tint={h.granted ? 'mint' : 'rose'}
+                  title={`${{ privacy: 'Privacy policy', analytics: 'Usage stats', marketing_email: 'Emails' }[h.purpose]}: ${h.granted ? 'yes' : 'no'}`}
+                  sub={when(h.at)}
+                  right={<View />}
+                  last={i === history.length - 1}
+                />
+              )) : <ListRow title="No choices recorded yet" right={<View />} last />}
+            </Group>
+          ) : (
+            <Button variant="text" title="See the history of your choices" onPress={() => run(async () => setHistory((await api.consentHistory()).history))} />
+          )}
+        </>
+      )}
+    </Page>
+  );
+}
+
+/* ---------- Your data: download (F12) and delete (F11) ---------- */
+export function YourData({ navigation }) {
+  const { c } = useTheme();
+  const s = useStore();
+  const { busy, error, run } = useAction();
+  const [exported, setExported] = useState(null);
+
+  const download = () =>
+    run(async () => {
+      const data = await api.exportData();
+      const text = JSON.stringify(data, null, 2);
+      const name = `soothely-export-${new Date().toISOString().slice(0, 10)}.json`;
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+        const link = Object.assign(document.createElement('a'), { href: url, download: name });
+        link.click();
+        URL.revokeObjectURL(url);
+      } else {
+        await Share.share({ title: name, message: text });
+      }
+      setExported(name);
+    });
+
+  return (
+    <Page>
+      <TopBar title="Your data" />
+      <P style={{ marginBottom: 18, marginTop: 4 }}>It’s your data. Take a copy or delete it, whenever you like.</P>
+      <FormError message={error} />
+      <Card style={{ marginBottom: 14 }}>
+        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <Badge icon="download-outline" tint="sky" />
+          <View style={{ flex: 1 }}>
+            <Text style={[type.headline, { color: c.text }]}>Download your data</Text>
+            <Text style={[type.footnote, { color: c.secondary }]}>One file with your profile, favourites, history and privacy choices.</Text>
+          </View>
+        </View>
+        {s.isMember ? (
+          <Button variant="outline" title={busy ? 'Preparing…' : exported ? 'Download again' : 'Download my data'} disabled={busy} onPress={download} style={{ marginTop: 14 }} />
+        ) : (
+          <Text style={[type.footnote, { color: c.secondary, marginTop: 12 }]}>As a guest, your data stays on this phone. Create an account to download a copy.</Text>
+        )}
+        {exported ? <Text style={[type.footnote, { color: c.accent, marginTop: 10 }]}>Ready: {exported}</Text> : null}
+      </Card>
+      <Card>
+        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <Badge icon="trash-outline" tint="rose" />
+          <View style={{ flex: 1 }}>
+            <Text style={[type.headline, { color: c.text }]}>{s.isMember ? 'Delete your account' : 'Delete your data'}</Text>
+            <Text style={[type.footnote, { color: c.secondary }]}>Removes everything Soothely holds about you. This can’t be undone.</Text>
+          </View>
+        </View>
+        <Press onPress={() => navigation.navigate('DeleteAccount')} accessibilityRole="button" style={[styles.danger, { borderColor: c.danger }]}>
+          <Text style={[type.headline, { color: c.danger }]}>{s.isMember ? 'Delete account' : 'Delete my data'}</Text>
+        </Press>
+      </Card>
+      <Text style={[type.footnote, { color: c.tertiary, marginTop: 16, textAlign: 'center' }]}>You can also delete your account from the website, without the app.</Text>
+    </Page>
+  );
+}
+
+export function DeleteAccount() {
+  const { c } = useTheme();
+  const s = useStore();
+  const { busy, error, run } = useAction();
+  const [typed, setTyped] = useState('');
+  const ok = typed.trim().toUpperCase() === 'DELETE';
+  return (
+    <Page footer={
+      <Press onPress={() => ok && run(s.deleteAccount)} disabled={!ok || busy} accessibilityRole="button" style={[styles.deleteBtn, { backgroundColor: c.danger, opacity: ok && !busy ? 1 : 0.4 }]}>
+        <Text style={[type.headline, { color: '#FFFFFF' }]}>{busy ? 'Deleting…' : 'Delete permanently'}</Text>
+      </Press>
+    }>
+      <TopBar title={s.isMember ? 'Delete account' : 'Delete your data'} />
+      <View style={{ alignItems: 'center', marginTop: 6 }}><Badge icon="trash-outline" tint="rose" size={72} /></View>
+      <H style={{ marginTop: 14 }}>This can’t be undone</H>
+      <P style={{ marginTop: 6, marginBottom: 18 }}>We’ll delete straight away:</P>
+      <Card style={{ gap: 10, marginBottom: 18 }}>
+        {[
+          s.isMember ? `Your account (${s.account?.email})` : 'Your guest profile',
+          'Your answers, look and settings',
+          'Favourites, check-ins, sessions and walks',
+          'Your privacy choices',
+        ].map((t) => (
+          <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Ionicons name="close-circle" size={18} color={c.danger} />
+            <Text style={[type.subhead, { color: c.text, flex: 1 }]}>{t}</Text>
+          </View>
+        ))}
+      </Card>
+      <FormError message={error} />
+      <Text style={[type.footnote, { color: c.secondary, fontWeight: '600', marginBottom: 6, marginLeft: 2 }]}>Type DELETE to confirm</Text>
+      <TextInput
+        value={typed}
+        onChangeText={setTyped}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        placeholder="DELETE"
+        placeholderTextColor={c.tertiary}
+        selectionColor={c.danger}
+        style={[type.body, styles.input, { color: c.text, backgroundColor: c.card, borderColor: ok ? c.danger : c.separator }]}
+      />
+      <Text style={[type.footnote, { color: c.tertiary, marginTop: 10 }]}>We keep only an anonymous note that a deletion happened, as the law requires. If you need support right now, helplines stay free to call.</Text>
+    </Page>
+  );
+}
+
+/* ---------- Reminders (F39: times the person picks) ---------- */
+const TIMES = ['07:00', '08:00', '09:00', '10:30', '12:30', '14:00', '16:00', '18:00', '19:30', '20:30', '21:30', '22:00'];
+const MAX_TIMES = 3;
+const label12 = (t) => {
+  const [h, m] = t.split(':').map(Number);
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+};
+
+export function Reminders() {
+  const { c } = useTheme();
+  const s = useStore();
+  const [sent, setSent] = useState(null);
+  const picked = s.reminderTimes;
+  const toggle = (t) => {
+    Haptics.selectionAsync();
+    if (picked.includes(t)) return s.setReminderTimes(picked.filter((x) => x !== t));
+    if (picked.length >= MAX_TIMES) return undefined;
+    return s.setReminderTimes([...picked, t]);
+  };
+  return (
+    <Page>
+      <TopBar title="My Reminders" />
+      <P style={{ marginBottom: 18, marginTop: 4 }}>Gentle nudges at times that suit you: a check-in in the morning, a wind-down at night.</P>
+      <Group>
+        <ListRow
+          icon="notifications-outline"
+          tint="sun"
+          title="Reminders & tips"
+          sub={s.reminders ? `${picked.length} a day` : 'Off'}
+          right={<Switch value={s.reminders} onValueChange={async (v) => {
+            Haptics.selectionAsync();
+            if (!v) return s.setReminders(false);
+            // Turning on asks for permission now; if the phone blocks it, open the app's settings page.
+            const ok = await ensureNotifications();
+            s.setReminders(ok);
+            if (!ok && notificationsBlocked()) Linking.openSettings();
+            return undefined;
+          }} trackColor={{ true: c.accent, false: c.line }} thumbColor={c.card} activeThumbColor={c.card} />}
+          last
+        />
+      </Group>
+      {s.reminders ? (
+        <>
+          <Text style={[type.footnote, { color: c.secondary, fontWeight: '600', marginLeft: 4, marginBottom: 10 }]}>Pick up to {MAX_TIMES} times</Text>
+          <View style={styles.times}>
+            {TIMES.map((t) => {
+              const on = picked.includes(t);
+              const full = !on && picked.length >= MAX_TIMES;
+              return (
+                <Press key={t} onPress={() => toggle(t)} disabled={full} accessibilityRole="checkbox" accessibilityLabel={label12(t)} accessibilityState={{ checked: on, disabled: full }} style={[styles.time, { backgroundColor: on ? c.accent : c.card, borderColor: on ? c.accent : c.separator, opacity: full ? 0.45 : 1 }]}>
+                  <Text style={[type.subhead, { color: on ? c.onAccent : c.text, fontWeight: '600' }]}>{label12(t)}</Text>
+                </Press>
+              );
+            })}
+          </View>
+          {!picked.length ? <Notice icon="alert-circle-outline">Pick at least one time, or switch reminders off.</Notice> : null}
+          <Card tint="lilac" style={{ marginTop: 6, flexDirection: 'row', gap: 12 }}>
+            <Ionicons name="sparkles-outline" size={20} color={c.accent} />
+            <Text style={[type.subhead, { color: c.text, flex: 1 }]}>Morning reminders suggest a check-in or affirmation; evening ones suggest winding down.</Text>
+          </Card>
+          <Group>
+            <ListRow icon="paper-plane-outline" tint="lilac" title={sent === false ? 'Allow notifications first' : sent ? 'Sample sent' : 'Send a sample reminder'} sub="See how they look on your phone" onPress={async () => setSent(await sendSampleNudge(s.displayName))} last />
+          </Group>
+        </>
+      ) : null}
+    </Page>
+  );
+}
+
+/* ---------- F4: blocked for under-18s. The crisis path stays open. ---------- */
+export function AgeBlocked() {
+  const { c } = useTheme();
+  const s = useStore();
+  const insets = useSafeAreaInsets();
+  return (
+    <Gradient>
+      <Hills height={120} />
+      <View style={{ flex: 1, paddingHorizontal: 22, paddingTop: insets.top + 30, paddingBottom: insets.bottom + 16 }}>
+        <View style={{ alignItems: 'center' }}><Turtle size={130} /></View>
+        <H size="largeTitle" style={{ marginTop: 18 }}>Soothely is for adults</H>
+        <P style={{ marginTop: 8, marginBottom: 22 }}>Soothely is made for people aged 18 and over, so we can’t open the app for you. You still deserve support. If things feel hard, talk to someone you trust, or call a free helpline:</P>
+        <Group>
+          {s.helplines.map((h, k) => (
+            <ListRow key={h.number} icon="call-outline" tint={h.number === '112' ? 'rose' : 'lilac'} title={h.name} sub={`${h.display || h.number} · ${h.note}`} last={k === s.helplines.length - 1} onPress={() => Linking.openURL(`tel:${h.number}`)} />
+          ))}
+        </Group>
+        <View style={{ flex: 1 }} />
+        <Button variant="text" title="I chose the wrong answer" onPress={() => s.setAgeBlocked(false)} />
+      </View>
+    </Gradient>
+  );
+}
+
+/* ---------- Static mode only ---------- */
+export function DemoTools({ navigation }) {
+  const { c } = useTheme();
+  const s = useStore();
+  const [done, setDone] = useState(false);
+  if (!isStatic) return null;
+  const inHalfAnHour = new Date(Date.now() + 30 * 60 * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const preview = (kind, extra = {}) => s.setAppStatus({ kind, preview: true, ...extra });
+  return (
+    <>
+      <Group title="Demo mode: preview status pages">
+        <ListRow icon="construct-outline" title="Under maintenance" onPress={() => preview('maintenance', { until: inHalfAnHour })} />
+        <ListRow icon="cloud-offline-outline" title="No internet" onPress={() => preview('offline')} />
+        <ListRow icon="arrow-up-circle-outline" title="Update required" onPress={() => preview('update')} />
+        <ListRow icon="bandage-outline" title="Something went wrong" onPress={() => preview('error')} />
+        <ListRow icon="compass-outline" title="Page not found" onPress={() => navigation.navigate('NotFound')} last />
+      </Group>
+      <Group title="Demo mode (static app, no server)">
+        <ListRow
+          icon="refresh-outline"
+          tint="sun"
+          title={done ? 'Sample data reset' : 'Reset sample data'}
+          sub="Clears accounts made in demo mode. Sample login: demo@soothely.app / calm-password-1"
+          onPress={async () => { await resetStaticData(); setDone(true); }}
+          right={<Ionicons name="flask-outline" size={18} color={c.tertiary} />}
+          last
+        />
+      </Group>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  avatar: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, marginTop: 8 },
+  danger: { height: 48, borderRadius: radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginTop: 14 },
+  deleteBtn: { height: 50, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  input: { height: 52, borderRadius: radius.md, borderWidth: 1.5, paddingHorizontal: 16, letterSpacing: 2 },
+  times: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 },
+  time: { paddingHorizontal: 14, height: 42, borderRadius: radius.pill, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+});
