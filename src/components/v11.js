@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContext } from '@react-navigation/native';
 import Svg, { Path, Rect } from 'react-native-svg';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Press from './Press';
 import Sea, { squigPath } from './Sea';
 import Sooth from './Sooth';
@@ -280,20 +281,39 @@ export function Toggle({ value, onChange, label }) {
   );
 }
 
-// --- bottom nav: four text tabs, active one gets a small apricot wave under it.
-export const NAV_H = 64;
+// --- bottom nav: a floating night pill with icons; the active tab sits in a moonlight
+// circle that slides between tabs. Screen readers get the tab names.
+export const NAV_H = 92; // pill (64) + gap above the home indicator
+const NAV_ICONS = { home: 'home-outline', breathe: 'leaf-outline', tides: 'water-outline', me: 'person-outline' };
 export function BottomNav({ scene, tabs, value, onChange }) {
   const insets = useSafeAreaInsets();
+  const [w, setW] = useState(0);
+  const still = useReducedMotion();
+  const idx = Math.max(0, tabs.findIndex(([k]) => k === value));
+  const x = useState(() => new Animated.Value(idx))[0];
+  useEffect(() => {
+    if (still) x.setValue(idx);
+    else Animated.spring(x, { toValue: idx, useNativeDriver: true, speed: 14, bounciness: 6 }).start();
+  }, [idx, still, x]);
+  const itemW = w ? (w - 12) / tabs.length : 0;
+  const dot = 52;
   return (
-    <View accessibilityRole="tablist" style={[s.nav, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+    <View
+      accessibilityRole="tablist"
+      onLayout={(e) => setW(e.nativeEvent.layout.width)}
+      style={[s.nav, { bottom: Math.max(insets.bottom, 10) + 8, borderColor: scene.dark ? 'rgba(247,241,229,0.12)' : 'transparent' }]}
+    >
+      {itemW ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[s.navDot, { width: dot, height: dot, borderRadius: dot / 2, left: 6 + (itemW - dot) / 2, transform: [{ translateX: x.interpolate({ inputRange: [0, tabs.length - 1], outputRange: [0, itemW * (tabs.length - 1)] }) }] }]}
+        />
+      ) : null}
       {tabs.map(([k, l]) => {
         const on = k === value;
         return (
-          <Press key={k} onPress={() => onChange(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={l} style={s.navItem}>
-            <Text style={{ fontFamily: FONT.sansMedium, fontSize: 15, color: on ? scene.fg : scene.fg2 }}>{l}</Text>
-            <Svg width={18} height={6} viewBox="0 0 18 6" style={{ marginTop: 3, opacity: on ? 1 : 0 }}>
-              <Path d="M1 3q2-2.5 4 0t4 0 4 0 4 0" fill="none" stroke="#F2B58C" strokeWidth={1.6} strokeLinecap="round" />
-            </Svg>
+          <Press key={k} haptic onPress={() => onChange(k)} scaleTo={0.9} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={l} style={s.navItem}>
+            <Ionicons name={NAV_ICONS[k] || 'ellipse-outline'} size={22} color={on ? COLORS.night : 'rgba(247,241,229,0.72)'} />
           </Press>
         );
       })}
@@ -349,6 +369,7 @@ const s = StyleSheet.create({
   help: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingLeft: 6, paddingRight: 13, borderRadius: 20 },
   helpDot: { width: 28, height: 28, borderRadius: 14, backgroundColor: COLORS.night, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8 },
-  nav: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 26, paddingTop: 10 },
-  navItem: { minWidth: 56, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  nav: { position: 'absolute', left: PAD, right: PAD, height: 64, borderRadius: 32, padding: 6, flexDirection: 'row', backgroundColor: COLORS.night, borderWidth: StyleSheet.hairlineWidth, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  navItem: { flex: 1, height: 52, alignItems: 'center', justifyContent: 'center' },
+  navDot: { position: 'absolute', top: 6, backgroundColor: COLORS.moon },
 });
