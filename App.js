@@ -101,7 +101,7 @@ function Root() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <View style={{ flex: 1, backgroundColor: phase === 'splash' ? '#161E33' : c.bg }}>
       <StatusBar style={c.dark ? 'light' : 'dark'} />
       <BackgroundMusic enabled={phase === 'app' && s.music} />
       {/* Hidden from screen readers while a status page covers it. */}

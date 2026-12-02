@@ -79,9 +79,8 @@ export function Support({ navigation }) {
     <View style={{ flex: 1, backgroundColor: S.sky0 }}>
       <Sea scene={S} base={600} amp={5} freq={1.2} speed={0.7} stars />
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: PAD, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
-        <View style={{ position: 'absolute', top: insets.top + 70, right: 0, left: 0 }}><Lighthouse /></View>
         <Header scene={S} left={<RoundButton scene={S} label="Close" />} help={false} />
-        <Poster size="d2" color={S.fg} style={{ marginTop: 14, maxWidth: 230 }}>you’re not alone. <B>the lighthouse is always on.</B></Poster>
+        <Poster size="d2" color={S.fg} style={{ marginTop: 14, maxWidth: 200, fontSize: 24, lineHeight: 26, letterSpacing: -0.7 }}>you’re not alone. <B>the lighthouse is always on.</B></Poster>
         {s.helplines.slice(0, 2).map((h) => <HelpNumber key={h.number} h={h} />)}
         <View style={{ marginTop: 22, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: line }}>
           {alt.map(([t, sub, on]) => (
@@ -97,6 +96,8 @@ export function Support({ navigation }) {
         <Small color="#8D99AB" style={{ marginTop: 16, fontSize: 11.5, lineHeight: 17 }}>
           Soothely is not a medical device and does not replace professional care. The lighthouse is always free and works without internet. Outside India, call your local emergency number.
         </Small>
+        {/* Drawn last so the beam's light passes over the words rather than behind them. */}
+        <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 70, right: 0, left: 0 }}><Lighthouse /></View>
       </ScrollView>
     </View>
   );
@@ -413,7 +414,7 @@ export function Plus() {
 const styles = StyleSheet.create({
   lhWrap: { height: 240 },
   beam: { position: 'absolute', right: 56, top: -5, width: 420, height: 120 },
-  num: { fontFamily: FONT.bold, fontSize: 76, lineHeight: 72, letterSpacing: -4.5, color: COLORS.moon },
+  num: { fontFamily: FONT.bold, fontSize: 54, lineHeight: 54, letterSpacing: -2.6, color: COLORS.moon },
   callPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: COLORS.beacon },
   alt: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 56 },
   gnum: { fontFamily: FONT.light, fontSize: 260, lineHeight: 230, letterSpacing: -20, color: COLORS.night, marginTop: 30 },

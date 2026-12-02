@@ -207,7 +207,7 @@ function Sea({
                 ],
               }}
             >
-              <Sooth size={tw} />
+              <Sooth size={tw} swim />
             </Animated.View>
           </Animated.View>
         ) : null}
