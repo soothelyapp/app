@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Animated, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -84,7 +84,7 @@ export function Reader({ navigation, route }) {
   const [size, setSize] = useState(1);
   const [serif, setSerif] = useState(true);
   const [panel, setPanel] = useState(false);
-  const progress = useRef(new Animated.Value(0)).current;
+  const progress = useState(() => new Animated.Value(0))[0];
   const idx = READS.findIndex((x) => x.id === r.id);
   const next = READS[(idx + 1) % READS.length];
   const fs = SIZES[size];
