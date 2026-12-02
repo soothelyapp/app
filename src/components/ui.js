@@ -6,7 +6,9 @@ import { NavigationContext } from '@react-navigation/native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Path, G, Ellipse } from 'react-native-svg';
 import Press from './Press';
-import { radius, type, useTheme } from '../theme';
+import { FONT, SCENES, radius, type, useTheme } from '../theme';
+import Sea from './Sea';
+import { RoundButton } from './v11';
 
 // Page background: a faint tint at the top fading into the paper colour, so the
 // header area reads as a calm "sky" without a loud gradient.
@@ -55,12 +57,15 @@ export const Hills = memo(function Hills({ height = 120, sprigs = true }) {
   );
 });
 
+// v1.1: every page is a scene (mist in light mode, night in dark mode) with a low, quiet sea.
 export function Page({ children, scroll = true, hills = false, contentStyle, footer }) {
   const insets = useSafeAreaInsets();
-  const pad = { paddingTop: insets.top + 6, paddingHorizontal: 18, paddingBottom: footer ? 12 : insets.bottom + 24 };
+  const { c } = useTheme();
+  const S = SCENES[c.scene] || SCENES.mist;
+  const pad = { paddingTop: insets.top + 8, paddingHorizontal: 24, paddingBottom: footer ? 12 : insets.bottom + 24 };
   return (
-    <Gradient>
-      {hills ? <Hills /> : null}
+    <View style={{ flex: 1, backgroundColor: S.sky0 }}>
+      <Sea scene={S} base={hills ? 690 : 740} amp={hills ? 4 : 3} freq={1.3} speed={0.6} stars={S.dark} />
       {scroll ? (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={[pad, contentStyle]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {children}
@@ -68,8 +73,8 @@ export function Page({ children, scroll = true, hills = false, contentStyle, foo
       ) : (
         <View style={[{ flex: 1 }, pad, contentStyle]}>{children}</View>
       )}
-      {footer ? <View style={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 14 }}>{footer}</View> : null}
-    </Gradient>
+      {footer ? <View style={{ paddingHorizontal: 24, paddingBottom: insets.bottom + 14 }}>{footer}</View> : null}
+    </View>
   );
 }
 
@@ -99,14 +104,15 @@ export function IconButton({ icon, onPress, label, tone = 'neutral', size = 40 }
 export function TopBar({ title, sub, right, back = true, onBack }) {
   const nav = useContext(NavigationContext); // undefined during onboarding (outside the navigator)
   const { c } = useTheme();
+  const S = SCENES[c.scene] || SCENES.mist;
   return (
     <View style={styles.topbar}>
       <View style={styles.side}>
-        {back ? <IconButton icon="chevron-back" label="Back" size={38} onPress={onBack || (() => nav?.goBack())} /> : null}
+        {back ? <RoundButton scene={S} icon="back" label="Back" onPress={onBack || (() => nav?.goBack())} /> : null}
       </View>
       <View style={{ flex: 1, alignItems: 'center' }}>
-        {title ? <Text style={[type.headline, { color: c.text }]} numberOfLines={1}>{title}</Text> : null}
-        {sub ? <Text style={[type.caption, { color: c.secondary }]}>{sub}</Text> : null}
+        {title ? <Text style={{ fontFamily: FONT.sansMedium, fontSize: 13, color: c.secondary }} numberOfLines={1}>{title.toLowerCase()}</Text> : null}
+        {sub ? <Text style={[type.caption, { color: c.tertiary }]}>{sub}</Text> : null}
       </View>
       <View style={[styles.side, { alignItems: 'flex-end' }]}>{right}</View>
     </View>
@@ -143,7 +149,7 @@ export function Button({ title, onPress, icon, variant = 'primary', disabled, st
 export function Card({ children, style, onPress, tint }) {
   const { c } = useTheme();
   const bg = tint ? c.tints[tint].bg : c.card;
-  const s = [styles.card, { backgroundColor: bg }, !tint && { borderWidth: StyleSheet.hairlineWidth, borderColor: c.line }, style];
+  const s = [styles.card, { backgroundColor: bg }, style];
   return onPress ? <Press onPress={onPress} scaleTo={0.985} accessibilityRole="button" style={s}>{children}</Press> : <View style={s}>{children}</View>;
 }
 
@@ -151,8 +157,8 @@ export function Badge({ icon, tint = 'lilac', size = 40 }) {
   const { c } = useTheme();
   const t = c.tints[tint];
   return (
-    <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.32), backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={icon} size={Math.round(size * 0.48)} color={t.fg} />
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name={icon} size={Math.round(size * 0.52)} color={t.fg} />
     </View>
   );
 }
@@ -160,10 +166,10 @@ export function Badge({ icon, tint = 'lilac', size = 40 }) {
 export function ListRow({ icon, tint = 'lilac', title, sub, onPress, right, last }) {
   const { c } = useTheme();
   return (
-    <Press onPress={onPress} scaleTo={0.99} accessibilityRole="button" style={[styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.separator }]}>
+    <Press onPress={onPress} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={sub ? `${title}. ${sub}` : title} style={[styles.row, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.separator }]}>
       {icon ? <Badge icon={icon} tint={tint} size={34} /> : null}
       <View style={{ flex: 1 }}>
-        <Text style={[type.headline, { color: c.text }]}>{title}</Text>
+        <Text style={{ fontFamily: FONT.display, fontSize: 18, letterSpacing: -0.3, color: c.text }}>{title}</Text>
         {sub ? <Text style={[type.footnote, { color: c.secondary }]}>{sub}</Text> : null}
       </View>
       {right ?? <Ionicons name="chevron-forward" size={16} color={c.tertiary} />}
@@ -175,8 +181,8 @@ export function Group({ title, children }) {
   const { c } = useTheme();
   return (
     <View style={{ marginBottom: 20 }}>
-      {title ? <Text style={[type.footnote, { color: c.secondary, fontWeight: '600', marginLeft: 4, marginBottom: 7 }]}>{title}</Text> : null}
-      <View style={[styles.group, { backgroundColor: c.card, borderColor: c.line }]}>{children}</View>
+      {title ? <Text style={{ fontFamily: FONT.sansMedium, fontSize: 13, color: c.secondary, marginBottom: 6 }}>{title.toLowerCase()}</Text> : null}
+      <View style={[styles.group, { borderTopColor: c.separator }]}>{children}</View>
     </View>
   );
 }
@@ -190,14 +196,14 @@ export function Choice({ icon, title, sub, selected, onPress, tint = 'lilac' }) 
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      style={[styles.choice, { backgroundColor: selected ? c.accentSoft : c.card, borderColor: selected ? c.accent : c.line }]}
+      style={[styles.choice, { borderBottomColor: c.separator }]}
     >
-      {icon ? <Badge icon={icon} tint={tint} size={34} /> : null}
+      {icon ? <Badge icon={icon} tint={tint} size={30} /> : null}
       <View style={{ flex: 1 }}>
-        <Text style={[type.headline, { color: c.text }]}>{title}</Text>
+        <Text style={{ fontFamily: selected ? FONT.displaySemi : FONT.light, fontSize: 22, letterSpacing: -0.6, color: selected ? c.text : c.secondary }}>{title}</Text>
         {sub ? <Text style={[type.footnote, { color: c.secondary }]}>{sub}</Text> : null}
       </View>
-      <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={selected ? c.accent : c.tertiary} />
+      {selected ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: '#E4824F' }} /> : null}
     </Press>
   );
 }
@@ -240,10 +246,10 @@ export function Meta({ items }) {
 
 export function H({ children, style, size = 'title' }) {
   const { c } = useTheme();
-  return <Text style={[type[size], { color: c.text, textAlign: 'center' }, style]}>{children}</Text>;
+  return <Text style={[type[size], { color: c.text, textAlign: 'left' }, style]}>{children}</Text>;
 }
 
-export function P({ children, style, center = true }) {
+export function P({ children, style, center = false }) {
   const { c } = useTheme();
   return <Text style={[type.callout, { color: c.secondary, textAlign: center ? 'center' : 'left' }, style]}>{children}</Text>;
 }
@@ -252,12 +258,12 @@ const styles = StyleSheet.create({
   hills: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   topbar: { flexDirection: 'row', alignItems: 'center', height: 46, marginBottom: 6 },
   side: { width: 60 },
-  btn: { height: 50, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  btn: { height: 52, borderRadius: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   btnText: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: radius.lg, padding: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 14, minHeight: 56 },
-  group: { borderRadius: radius.md, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1, marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 56 },
+  group: { borderTopWidth: StyleSheet.hairlineWidth },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 52 },
   meta: { flexDirection: 'row', borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 11 },
   metaItem: { flex: 1, alignItems: 'center' },
 });
