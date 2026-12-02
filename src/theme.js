@@ -2,136 +2,138 @@ import { createContext, useContext, useMemo, useState } from 'react';
 import { Platform, StyleSheet, useColorScheme } from 'react-native';
 
 /*
-  Design read: a calm companion for people in a hard moment. Quiet, warm, editorial.
-  Dials: ENERGY 1 / RHYTHM 2 / MOTION 2.
-
-  Each look = warm paper neutrals + ONE accent + ONE warm secondary (morning / encouragement).
-  Red is reserved for crisis support only. Dark variants are "dusk", never pure black,
-  so late-night use stays gentle on the eyes.
+  v1.1 "the water inside". Every screen is a sky over a sea; the sea shows the feeling.
+  Night is the only designed look. Dark mode = night, light mode = mist.
+  Lighthouse red (#C8423A) is for Support only.
 */
 
+export const COLORS = {
+  night: '#161E33',
+  dusk: '#26243F',
+  moon: '#F7F1E5',
+  mist: '#E6E9EC',
+  fog: '#CDD5DD',
+  slate: '#5B6676',
+  apricot: '#FEA77A',
+  ember: '#E4824F',
+  beacon: '#C8423A',
+};
+
+// Fonts (loaded in App.js). Funnel Display for headlines and anything Sooth says, lowercase.
+// Funnel Sans for body, buttons and labels.
+export const FONT = {
+  light: 'FunnelDisplay_300Light',
+  display: 'FunnelDisplay_400Regular',
+  displayMedium: 'FunnelDisplay_500Medium',
+  displaySemi: 'FunnelDisplay_600SemiBold',
+  bold: 'FunnelDisplay_700Bold',
+  sans: 'FunnelSans_400Regular',
+  sansMedium: 'FunnelSans_500Medium',
+  sansSemi: 'FunnelSans_600SemiBold',
+  sansBold: 'FunnelSans_700Bold',
+};
+
+// Scenes from the design (SC in brand/app-v1.1/index.html).
+// sky: gradient stops, sea: [back, middle, front] layers, fg / fg2: text colours on it.
+export const SCENES = {
+  night: { sky: ['#0B1220', '#16213A', '#1E2B48'], loc: [0, 0.7, 1], sky0: '#161E33', sea: ['#1B2742', '#141B30', '#0E1424'], fg: '#F7F1E5', fg2: '#9AA6B8', dark: true },
+  dusk: { sky: ['#26243F', '#4E4466', '#9A7A8C', '#E2A889'], loc: [0, 0.38, 0.7, 1], sky0: '#26243F', sea: ['#3A3656', '#232845', '#141B30'], fg: '#F7F1E5', fg2: '#C4BBCB', dark: true },
+  dawn: { sky: ['#F6E3D6', '#F5D0B5', '#FEA77A'], loc: [0, 0.6, 1], sky0: '#F6E3D6', sea: ['#EBA683', '#DE916F', '#C97C5D'], fg: '#161E33', fg2: '#6A5348', dark: false },
+  mist: { sky: ['#EEF0F2', '#E3E7EB'], loc: [0, 1], sky0: '#E6E9EC', sea: ['#D3DAE1', '#BFC8D2', '#AEB8C4'], fg: '#161E33', fg2: '#5B6676', dark: false },
+  deep: { sky: ['#0B1220', '#121A2E'], loc: [0, 1], sky0: '#0B1220', sea: ['#1A2440', '#121A30', '#0A101E'], fg: '#F7F1E5', fg2: '#9AA6B8', dark: true },
+};
+
+// Feeling seas (FEELS in the design). Keys match content.js FEELINGS.
+export const FEELS = {
+  anxious: { sky: ['#F7DCC6', '#F0BE9C'], sea: '#E39B74', amp: 20, freq: 2.6, speed: 2.4, lite: false, title: 'settling anxious thoughts' },
+  sad: { sky: ['#C9D3E2', '#9EAECA'], sea: '#6F86A6', amp: 7, freq: 1.2, speed: 0.7, lite: true, title: 'sitting gently with sadness' },
+  lonely: { sky: ['#DCD5E8', '#B6A9CF'], sea: '#8E7FB0', amp: 9, freq: 1.5, speed: 0.9, lite: true, title: 'you are not alone out here' },
+  angry: { sky: ['#EDC6BC', '#D9998D'], sea: '#B4675F', amp: 22, freq: 3.2, speed: 2.8, lite: true, title: 'letting the heat cool' },
+  overwhelmed: { sky: ['#C2C8D3', '#8E98AA'], sea: '#46526A', amp: 28, freq: 1.9, speed: 1.8, lite: true, title: 'one wave at a time' },
+};
+
+export function shade(h, p) {
+  const n = parseInt(h.slice(1), 16);
+  let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const t = p < 0 ? 0 : 255, a = Math.abs(p);
+  r = Math.round((t - r) * a + r); g = Math.round((t - g) * a + g); b = Math.round((t - b) * a + b);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+}
+
+export function feelScene(key) {
+  const f = FEELS[key] || FEELS.anxious;
+  return { sky: f.sky, loc: [0, 1], sky0: f.sky[0], sea: [shade(f.sea, 0.12), f.sea, shade(f.sea, -0.18)], fg: '#161E33', fg2: 'rgba(18,24,38,0.62)', dark: false };
+}
+
+// Semantic tokens for screens that are not drawn in v1.1 (forms, reading, account).
 function build(t) {
-  // Semantic tints collapse onto the small palette so screens never drift into a rainbow.
   const accent = { bg: t.accentSoft, fg: t.accent };
   const warm = { bg: t.warmSoft, fg: t.warm };
   const help = { bg: t.dangerSoft, fg: t.danger };
   return { ...t, tints: { lilac: accent, mint: accent, sky: accent, sun: warm, rose: help } };
 }
 
-export const PALETTES = {
-  lavender: {
-    name: 'Lavender', sub: 'Soft and soothing', swatch: ['#D9CCF2', '#6B4FBF'],
-    light: build({
-      dark: false,
-      bg: '#F7F4FA', top: '#EFE9F7', card: '#FFFFFF', cardAlt: '#F0EBF6', line: '#E6E0EE',
-      text: '#221A33', secondary: '#635B73', tertiary: '#8E879C', separator: '#E6E0EE',
-      accent: '#6B4FBF', accentSoft: '#ECE5F8', onAccent: '#FFFFFF',
-      warm: '#B5672F', warmSoft: '#F8EBDF', danger: '#C2413D', dangerSoft: '#F9E6E4',
-      hill: '#ECE4F7', hill2: '#E2D7F3', leaf: '#CDBDEB',
-    }),
-    dark: build({
-      dark: true,
-      bg: '#26222F', top: '#2F2A3B', card: '#302B3B', cardAlt: '#383246', line: '#3F3850',
-      text: '#F1EDF7', secondary: '#BDB5CC', tertiary: '#8F879F', separator: '#3F3850',
-      accent: '#BBA6EE', accentSoft: '#3E3654', onAccent: '#1E1830',
-      warm: '#EDB07E', warmSoft: '#423629', danger: '#F08A84', dangerSoft: '#4A2E33',
-      hill: '#2F2A3B', hill2: '#363046', leaf: '#4F4566',
-    }),
-  },
-  ocean: {
-    name: 'Ocean', sub: 'Muted navy and mist', swatch: ['#C9D7E6', '#2B557D'],
-    light: build({
-      dark: false,
-      bg: '#F4F6F8', top: '#E8EEF4', card: '#FFFFFF', cardAlt: '#EBF0F5', line: '#DFE5EC',
-      text: '#16202B', secondary: '#56616E', tertiary: '#86909C', separator: '#DFE5EC',
-      accent: '#2B557D', accentSoft: '#E1E9F2', onAccent: '#FFFFFF',
-      warm: '#A86A34', warmSoft: '#F4EADF', danger: '#BF403B', dangerSoft: '#F8E5E3',
-      hill: '#E3EAF2', hill2: '#D6E0EB', leaf: '#B7C8DA',
-    }),
-    dark: build({
-      dark: true,
-      bg: '#1D242D', top: '#252E39', card: '#26303B', cardAlt: '#2E3946', line: '#36424F',
-      text: '#E9EEF4', secondary: '#AAB5C2', tertiary: '#7D8896', separator: '#36424F',
-      accent: '#93B6D8', accentSoft: '#2F3E50', onAccent: '#121A23',
-      warm: '#E3AE7C', warmSoft: '#3A3229', danger: '#EE8A84', dangerSoft: '#46303A',
-      hill: '#252E39', hill2: '#2C3744', leaf: '#41505F',
-    }),
-  },
-  paper: {
-    name: 'Paper & Ink', sub: 'Warm black and white', swatch: ['#EAE5DC', '#1C1B19'],
-    light: build({
-      dark: false,
-      bg: '#F6F3EE', top: '#EFEAE2', card: '#FFFFFF', cardAlt: '#EFEAE2', line: '#E3DDD3',
-      text: '#1C1B19', secondary: '#5C5850', tertiary: '#8B867C', separator: '#E3DDD3',
-      accent: '#1C1B19', accentSoft: '#EAE5DC', onAccent: '#FAF8F4',
-      warm: '#9C5F2C', warmSoft: '#F3E8DC', danger: '#B83D38', dangerSoft: '#F6E4E1',
-      hill: '#EDE8E0', hill2: '#E4DED4', leaf: '#CFC7BA',
-    }),
-    dark: build({
-      dark: true,
-      bg: '#211F1C', top: '#2A2824', card: '#2B2925', cardAlt: '#34312C', line: '#3D3A34',
-      text: '#F2EEE7', secondary: '#B9B3A8', tertiary: '#8A847A', separator: '#3D3A34',
-      accent: '#F2EEE7', accentSoft: '#3A3732', onAccent: '#1C1B19',
-      warm: '#E2AE7E', warmSoft: '#3D3429', danger: '#EC8983', dangerSoft: '#452F2E',
-      hill: '#2A2824', hill2: '#312E29', leaf: '#4A463F',
-    }),
-  },
-  sage: {
-    name: 'Sage', sub: 'Earthy and grounding', swatch: ['#CFDDD2', '#3B6A54'],
-    light: build({
-      dark: false,
-      bg: '#F4F6F2', top: '#E9EFE7', card: '#FFFFFF', cardAlt: '#EBF0E9', line: '#DFE6DD',
-      text: '#1A241E', secondary: '#58655C', tertiary: '#87928A', separator: '#DFE6DD',
-      accent: '#3B6A54', accentSoft: '#E1EBE3', onAccent: '#FFFFFF',
-      warm: '#A5672F', warmSoft: '#F4EADD', danger: '#BE413B', dangerSoft: '#F7E5E2',
-      hill: '#E4ECE2', hill2: '#D7E3D5', leaf: '#B8CCB9',
-    }),
-    dark: build({
-      dark: true,
-      bg: '#1E2420', top: '#262E29', card: '#27302B', cardAlt: '#2F3933', line: '#37423B',
-      text: '#EAF0EB', secondary: '#AEBBB1', tertiary: '#808C83', separator: '#37423B',
-      accent: '#9CC6AF', accentSoft: '#2F4137', onAccent: '#14201A',
-      warm: '#E2AD7B', warmSoft: '#3A3328', danger: '#EC8A84', dangerSoft: '#44302F',
-      hill: '#262E29', hill2: '#2D3630', leaf: '#435047',
-    }),
-  },
+const NIGHT = {
+  name: 'Night', sub: 'The default', swatch: ['#1E2B48', '#FEA77A'],
+  // light mode = the mist scene
+  light: build({
+    dark: false, scene: 'mist',
+    bg: '#E6E9EC', top: '#EEF0F2', card: '#EEF1F4', cardAlt: '#DDE2E7', line: '#CDD5DD',
+    text: '#161E33', secondary: '#5B6676', tertiary: '#7F8A99', separator: '#D3DAE1',
+    accent: '#161E33', accentSoft: '#D3DAE1', onAccent: '#F7F1E5',
+    warm: '#B4602E', warmSoft: '#F3E1D5', danger: '#C8423A', dangerSoft: '#F2DEDB',
+    hill: '#D3DAE1', hill2: '#BFC8D2', leaf: '#AEB8C4',
+  }),
+  // dark mode = the night scene
+  dark: build({
+    dark: true, scene: 'night',
+    bg: '#161E33', top: '#0B1220', card: '#1B2742', cardAlt: '#222E4C', line: '#2A3554',
+    text: '#F7F1E5', secondary: '#9AA6B8', tertiary: '#76839A', separator: '#263150',
+    accent: '#FEA77A', accentSoft: '#3A3442', onAccent: '#161E33',
+    warm: '#FEA77A', warmSoft: '#3A3442', danger: '#E8776F', dangerSoft: '#3A2430',
+    hill: '#1B2742', hill2: '#141B30', leaf: '#0E1424',
+  }),
 };
 
-// Suggested look per gender answer in onboarding (always changeable).
-export const GENDER_PALETTE = { female: 'lavender', male: 'ocean', nonbinary: 'sage', none: 'paper' };
+// Only night is designed for v1.1. Saved palettes from older versions (lavender, ocean,
+// paper, sage) still load and show night; the picker is hidden until the others exist.
+export const PALETTES = { night: NIGHT };
+export const GENDER_PALETTE = { female: 'night', male: 'night', nonbinary: 'night', none: 'night' };
 
 export const radius = { xs: 8, sm: 12, md: 16, lg: 20, xl: 28, pill: 999 };
 
-// Compact scale tuned for Android and iPhone widths (360 to 430pt).
+// Type scale. Display styles are Funnel Display (lowercase headlines), the rest Funnel Sans.
 export const type = StyleSheet.create({
-  hero: { fontSize: 38, fontWeight: '800', letterSpacing: -0.8 },
-  largeTitle: { fontSize: 27, fontWeight: '700', letterSpacing: -0.5, lineHeight: 33 },
-  title: { fontSize: 21, fontWeight: '700', letterSpacing: -0.3, lineHeight: 27 },
-  title3: { fontSize: 18, fontWeight: '700', letterSpacing: -0.2, lineHeight: 23 },
-  headline: { fontSize: 15.5, fontWeight: '600', letterSpacing: -0.2, lineHeight: 21 },
-  body: { fontSize: 16, letterSpacing: -0.2, lineHeight: 23 },
-  callout: { fontSize: 15, letterSpacing: -0.15, lineHeight: 21 },
-  subhead: { fontSize: 14, letterSpacing: -0.1, lineHeight: 19 },
-  footnote: { fontSize: 12.5, letterSpacing: 0, lineHeight: 17 },
-  caption: { fontSize: 11.5, lineHeight: 15 },
+  hero: { fontFamily: FONT.light, fontSize: 44, lineHeight: 44, letterSpacing: -2 },
+  largeTitle: { fontFamily: FONT.light, fontSize: 32, lineHeight: 34, letterSpacing: -1.1 },
+  title: { fontFamily: FONT.display, fontSize: 24, lineHeight: 27, letterSpacing: -0.7 },
+  title3: { fontFamily: FONT.display, fontSize: 19, lineHeight: 23, letterSpacing: -0.3 },
+  headline: { fontFamily: FONT.sansSemi, fontSize: 15.5, letterSpacing: -0.1, lineHeight: 21 },
+  body: { fontFamily: FONT.sans, fontSize: 16, letterSpacing: -0.1, lineHeight: 23 },
+  callout: { fontFamily: FONT.sans, fontSize: 15, letterSpacing: -0.1, lineHeight: 21 },
+  subhead: { fontFamily: FONT.sans, fontSize: 14, lineHeight: 19 },
+  footnote: { fontFamily: FONT.sans, fontSize: 12.5, lineHeight: 17 },
+  caption: { fontFamily: FONT.sans, fontSize: 11.5, lineHeight: 15 },
+  // v1.1 poster styles
+  d1: { fontFamily: FONT.light, fontSize: 44, lineHeight: 43, letterSpacing: -2 },
+  d2: { fontFamily: FONT.light, fontSize: 32, lineHeight: 33, letterSpacing: -1.1 },
 });
 
-// One elevation level, used only for things that sit above the page (tab bar, raised CTA).
 export const shadow = (c) =>
   Platform.select({
     ios: { shadowColor: '#000', shadowOpacity: c.dark ? 0.3 : 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
-    default: { elevation: c.dark ? 0 : 3, shadowColor: '#000' },
+    default: { elevation: 0, shadowColor: '#000' },
   });
 
 const ThemeCtx = createContext(null);
 
 export function ThemeProvider({ children }) {
   const system = useColorScheme();
-  const [mode, setMode] = useState('light'); // 'light' | 'dark' | 'system'
-  const [palette, setPalette] = useState('lavender');
+  const [mode, setMode] = useState('system'); // 'light' | 'dark' | 'system' ("auto")
+  const [palette, setPalette] = useState('night');
   const value = useMemo(() => {
-    const isDark = mode === 'system' ? system === 'dark' : mode === 'dark';
-    const p = PALETTES[palette];
+    const isDark = mode === 'system' ? system !== 'light' : mode === 'dark';
+    const p = PALETTES[palette] || NIGHT;
     const c = isDark ? p.dark : p.light;
     return {
       c: { ...c, gradient: [c.top, c.bg, c.bg], splash: [c.top, c.bg, c.bg] },

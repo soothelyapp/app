@@ -1,338 +1,293 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, TextInput, View, Linking, KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, Linking, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Turtle from '../components/Turtle';
-import Press from '../components/Press';
-import { LookGrid, ModeSwitch } from '../components/ThemePicker';
-import { Badge, Button, Choice, Dots, Gradient, Group, H, Hills, ListRow, P, Steps, TopBar } from '../components/ui';
+import { StatusBar } from 'expo-status-bar';
+import Sea from '../components/Sea';
+import { B, Body, GoButton, Header, Lines, PAD, Pill, PickList, Poster, RoundButton, Small, TextButton } from '../components/v11';
 import { useStore } from '../store';
-import { GENDER_PALETTE, PALETTES, radius, type, useTheme } from '../theme';
-import { AGES, GENDERS, GOALS, goalLabel } from '../options';
-import { FEATURES } from '../features';
+import { COLORS, FONT, SCENES } from '../theme';
+import { AGES, GENDERS, GOALS } from '../options';
 import { ensureNotifications, notificationsBlocked, notifyNow } from '../notify';
 
+// F2 to F7: three welcome pages (night, dusk, dawn), the 18+ gate (F4, BR-02), then the
+// optional questions. Look only changed in v1.1; flow and saved answers are the same.
 const INTRO = [
-  {
-    title: 'Hi there!', body: 'A little support to help you pause, find calm and take your next small step.',
-    points: [['heart-outline', 'rose', 'Quick emotional support', 'for tough moments'], ['flower-outline', 'lilac', 'Guided practices', 'that calm and comfort you'], ['footsteps-outline', 'sun', 'Simple, doable steps', 'to feel better']],
-  },
-  {
-    title: 'Calm in 10 minutes', body: 'Tell us how you feel. We’ll guide you through a short reset, by audio or step by step.',
-    points: [['flame-outline', 'rose', 'Angry, anxious, sad…', '5 feelings, 25 gentle steps'], ['headset-outline', 'sky', 'Listen or go at your pace', 'two ways to reset'], ['leaf-outline', 'mint', 'Breathing & grounding', 'whenever you need it']],
-  },
-  {
-    sooth: true,
-    title: 'Talk it out, privately', body: 'Chat with Sooth, your comforting companion, any time of day.',
-    points: [['chatbubbles-outline', 'lilac', 'A kind listener', 'no judgement, ever'], ['lock-closed-outline', 'mint', 'Private by design', 'your words stay on your phone'], ['call-outline', 'rose', 'Real help, one tap away', 'helplines when it’s too much']],
-  },
-].filter((p) => !p.sooth || FEATURES.sooth);
-
-const TONES = [
-  ['gentle', 'leaf-outline', 'Gentle & Supportive', 'Calm, warm and reassuring', 'lilac'],
-  ['direct', 'flash-outline', 'Direct & Practical', 'Straightforward and action-focused', 'sun'],
-  ['balance', 'options-outline', 'A Balance of Both', 'A mix of comfort and clear steps', 'mint'],
+  { scene: 'dusk', title: ['some days the water ', 'gets rough.'], body: 'Soothely helps you settle it, in about ten minutes. No account, no searching.', amp: 16, tx: 120 },
+  { scene: 'dawn', title: ['tell sooth what it’s ', 'like in there.'], body: 'Pick a feeling. Sooth guides you through five small steps. Stop whenever you like.', amp: 8, tx: 200 },
+  { scene: 'night', title: ['and if it’s too much, ', 'there’s a lighthouse.'], body: 'Real people, free, any time of day or night.', amp: 5, tx: 250, stars: true, helplines: true },
 ];
 
-// Step ids in order. 'adult' is the F4 18+ gate: no Skip, and every later Skip comes after it.
-// Questions (with progress bar) sit between 'personalise' and 'done'.
-const FLOW = ['intro', 'adult', 'personalise', 'name', 'gender', 'age', 'goal', 'look', 'tone', 'voice', 'notify', 'support', 'done'];
+const TONES = [
+  ['gentle', 'gentle and supportive', 'Calm, warm and reassuring'],
+  ['direct', 'direct and practical', 'Straightforward and action-focused'],
+  ['balance', 'a bit of both', 'A mix of comfort and clear steps'],
+];
+
+// Step ids in order. 'adult' is the F4 18+ gate (asks the age band): no skip, and every later
+// skip comes after it. The colour picker is hidden in v1.1 (only night is designed).
+const FLOW = ['intro', 'adult', 'personalise', 'name', 'gender', 'goal', 'tone', 'voice', 'notify', 'support', 'done'];
 const QUESTIONS = FLOW.slice(3, -1);
 
 export default function Onboarding({ onDone }) {
-  const { c, palette, setPalette } = useTheme();
   const s = useStore();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const [i, setI] = useState(0);
   const [page, setPage] = useState(0);
-  const pager = useRef(null);
-  const fade = useRef(new Animated.Value(1)).current;
-  const dir = useRef(1);
+  const fade = useState(() => new Animated.Value(1))[0];
   const step = FLOW[i];
 
   const go = (n) => {
-    dir.current = n > i ? 1 : -1;
     Animated.timing(fade, { toValue: 0, duration: 130, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => setI(n));
   };
-  // Fade in only after the new step has mounted. Starting it earlier breaks when the step
-  // swaps in a different Animated.View (intro <-> questions): unmounting the old view
-  // detaches `fade`, which stops the running animation and leaves the screen invisible.
   useEffect(() => {
     Animated.timing(fade, { toValue: 1, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [i, fade]);
+  }, [i, page, fade]);
   const next = () => go(i + 1);
   const to = (id) => go(FLOW.indexOf(id));
-  // Saves every answer to the server (or queues it offline), then leaves onboarding.
   const finish = (target) => {
     s.completeOnboarding();
     onDone(target);
   };
+  const pad = { paddingTop: insets.top + 8, paddingHorizontal: PAD };
+  const anim = { flex: 1, opacity: fade };
 
-  const anim = { flex: 1, opacity: fade, transform: [{ translateX: fade.interpolate({ inputRange: [0, 1], outputRange: [24 * dir.current, 0] }) }] };
-  const skip = <Press onPress={() => to('done')}><Text style={[type.headline, { color: c.accent, fontWeight: '600' }]}>Skip</Text></Press>;
-  const pad = { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 };
-
-  // ---------- Swipeable intro ----------
+  // ---------- Welcome: three pages ----------
   if (step === 'intro') {
-    const pageW = width;
+    const p = INTRO[page];
+    const S = SCENES[p.scene];
+    const nextPage = () => {
+      if (page < INTRO.length - 1) {
+        fade.setValue(0);
+        setPage(page + 1);
+      } else next();
+    };
     return (
-      <Gradient>
-        <Hills height={130} />
-        <Animated.View style={[{ flex: 1 }, pad, { opacity: fade }]}>
-          <ScrollView
-            ref={pager}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / pageW))}
-            onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / pageW))}
-            scrollEventThrottle={64}
-            style={{ flex: 1 }}
-            contentContainerStyle={{ alignItems: 'stretch', flexGrow: 1 }}
-          >
-            {INTRO.map((p, k) => (
-              <View key={p.title} style={{ width: pageW, paddingHorizontal: 22, paddingTop: 20, justifyContent: 'center' }}>
-                <View style={{ alignItems: 'center' }}><Turtle size={120} /></View>
-                <H size="largeTitle" style={{ marginTop: 18 }}>{p.title}</H>
-                <P style={{ marginTop: 8, paddingHorizontal: 8 }}>{p.body}</P>
-                <View style={{ marginTop: 18, gap: 10 }}>
-                  {p.points.map(([icon, tint, t, d]) => (
-                    <View key={t} style={[styles.benefit, { backgroundColor: c.card }]}>
-                      <Badge icon={icon} tint={tint} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={[type.headline, { color: c.text, fontSize: 16 }]}>{t}</Text>
-                        <Text style={[type.footnote, { color: c.secondary }]}>{d}</Text>
-                      </View>
-                    </View>
-                  ))}
+      <View style={{ flex: 1, backgroundColor: S.sky0 }}>
+        <StatusBar style={S.dark ? 'light' : 'dark'} />
+        <Sea key={p.scene} scene={S} base={540} amp={p.amp} freq={1.6} speed={1.2} turtle tx={p.tx} stars={p.stars} />
+        <Animated.View style={[anim, pad]}>
+          <Header
+            scene={S}
+            left={<Small color={S.fg2} style={{ fontFamily: FONT.sansMedium, fontSize: 13 }}>{`${page + 1} of ${INTRO.length}`}</Small>}
+            right={page < INTRO.length - 1 ? <TextButton title="skip" color={S.fg} onPress={next} label="Skip the welcome" /> : <View />}
+          />
+          <Poster color={S.fg} style={{ marginTop: 28 }}>{p.title[0]}<B>{p.title[1]}</B></Poster>
+          <Body color={S.fg2} style={{ marginTop: 16, maxWidth: 290 }}>{p.body}</Body>
+          {p.helplines ? (
+            <View style={{ flexDirection: 'row', gap: 26, marginTop: 22 }}>
+              {s.helplines.slice(0, 2).map((h) => (
+                <View key={h.number}>
+                  <Text style={{ fontFamily: FONT.bold, fontSize: 34, letterSpacing: -1, color: S.fg }}>{h.display || h.number}</Text>
+                  <Small color={S.fg2}>{h.number === '112' ? 'Emergency' : h.name}</Small>
                 </View>
-              </View>
-            ))}
-          </ScrollView>
-          <View style={{ paddingHorizontal: 22 }}>
-            <Dots total={INTRO.length} index={page} />
-            <Button
-              title={page < INTRO.length - 1 ? 'Next' : 'Get Started'}
-             
-              onPress={() => (page < INTRO.length - 1 ? (pager.current?.scrollTo({ x: (page + 1) * pageW, animated: true }), setPage(page + 1)) : next())}
-              style={{ marginTop: 18 }}
-            />
-            <P style={[type.footnote, { marginTop: 12 }]}>
-              By continuing, you agree to our <Text style={{ color: c.accent }}>Terms & Conditions</Text> and <Text style={{ color: c.accent }}>Privacy Policy</Text>.
-            </P>
-          </View>
+              ))}
+            </View>
+          ) : null}
+          {p.helplines ? (
+            <Small color={S.fg2} style={{ marginTop: 22, maxWidth: 260 }}>
+              By continuing, you agree to our <Text style={{ textDecorationLine: 'underline' }}>Terms</Text> and <Text style={{ textDecorationLine: 'underline' }}>Privacy Policy</Text>.
+            </Small>
+          ) : null}
         </Animated.View>
-      </Gradient>
+        <View style={[styles.foot, { bottom: insets.bottom + 30 }]}>
+          <Lines total={INTRO.length} index={page} color={S.fg} />
+          <GoButton scene={S} onPress={nextPage} label={page < INTRO.length - 1 ? 'Next' : 'Get started'} />
+        </View>
+      </View>
     );
   }
 
-  let body;
+  // ---------- F4: 18+ gate ----------
   if (step === 'adult') {
+    const S = SCENES.mist;
+    const pick = (k) => {
+      if (k === 'u18') return s.setAgeBlocked(true); // BR-02: blocks, and AgeBlocked offers Tele-MANAS
+      s.setAge(k);
+    };
+    const chosen = AGES.some(([k]) => k === s.age) ? s.age : null;
+    return (
+      <View style={{ flex: 1, backgroundColor: S.sky0 }}>
+        <StatusBar style="dark" />
+        <Sea scene={S} base={700} amp={4} freq={1.4} speed={0.8} />
+        <Animated.View style={[anim, pad]}>
+          <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" onPress={() => go(0)} />} help={false} />
+          <ScrollView contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
+            <Poster size="d2" color={S.fg} style={{ marginTop: 18 }}>first, <B>how old are you?</B></Poster>
+            <Small color={S.fg2} style={{ marginTop: 8 }}>Soothely is made for adults. This only keeps the app safe.</Small>
+            <View style={{ marginTop: 22 }}>
+              <PickList scene={S} options={[['u18', 'under 18'], ...AGES]} value={chosen} onChange={pick} />
+            </View>
+          </ScrollView>
+        </Animated.View>
+        <View style={[styles.foot, { bottom: insets.bottom + 30 }]}>
+          <Small color={S.fg2} style={{ maxWidth: 170 }}>No sign-up. You can save your progress later.</Small>
+          <GoButton
+            scene={S}
+            disabled={!chosen}
+            label="Continue as guest"
+            onPress={() => {
+              s.confirmAdult();
+              next();
+            }}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  // ---------- Optional questions and the end ----------
+  const S = SCENES.mist;
+  let body;
+  let foot;
+  if (step === 'personalise') {
     body = (
       <>
-        <TopBar onBack={() => go(0)} />
-        <View style={{ flex: 1, justifyContent: 'center' }}>
-          <View style={{ alignItems: 'center' }}>
-            <View style={[styles.bigIcon, { backgroundColor: c.accentSoft }]}>
-              <Ionicons name="shield-checkmark-outline" size={54} color={c.accent} />
-            </View>
-          </View>
-          <H size="largeTitle" style={{ marginTop: 20 }}>Soothely is for adults</H>
-          <P style={{ marginTop: 10 }}>To keep everyone safe, Soothely is made for people aged 18 and over. Please confirm your age to continue.</P>
-        </View>
-        <Button title="I’m 18 or over" onPress={() => { s.confirmAdult(); next(); }} />
-        <Button variant="outline" title="I’m under 18" onPress={() => s.setAgeBlocked(true)} style={{ marginTop: 10 }} />
+        <Poster color={S.fg} style={{ marginTop: 40 }}>let’s make it <B>feel like yours.</B></Poster>
+        <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 300 }}>A few quick questions: your name and how you’d like to be guided. Less than a minute.</Body>
       </>
     );
-  } else if (step === 'personalise') {
-    body = (
+    foot = (
       <>
-        <TopBar onBack={() => go(FLOW.indexOf('adult'))} />
-        <View style={{ flex: 1, justifyContent: 'center' }}>
-          <View style={{ alignItems: 'center' }}><Turtle size={140} /></View>
-          <H size="largeTitle" style={{ marginTop: 20 }}>Let’s make Soothely feel like yours</H>
-          <P style={{ marginTop: 10 }}>A few quick questions: your name, how you’d like to be guided, and a look that feels calm to you. Less than a minute.</P>
-        </View>
-        <Button title="Yes, personalise" onPress={next} />
-        <Button variant="text" title="Skip and go to Comfort Me" onPress={() => finish('ComfortMe')} />
+        <Pill scene={S} title="Yes, personalise" onPress={next} />
+        <TextButton title="Skip and go to Comfort Me" color={S.fg} onPress={() => finish('ComfortMe')} style={{ alignSelf: 'center', marginTop: 4 }} />
         {/* After the 18+ gate, so it can't be used to get round it. The account's own answers win at log-in. */}
-        <Button variant="text" title="I already have an account" onPress={() => finish('LogIn')} />
+        <TextButton title="I already have an account" color={S.fg2} onPress={() => finish('LogIn')} style={{ alignSelf: 'center' }} />
       </>
     );
   } else if (step === 'done') {
-    const look = PALETTES[palette];
     body = (
       <>
-        <View style={{ flex: 1, justifyContent: 'center' }}>
-          <View style={{ alignItems: 'center' }}><Turtle size={160} /></View>
-          <H size="largeTitle" style={{ marginTop: 22 }}>You’re all set!</H>
-          <P style={{ marginTop: 10, paddingHorizontal: 10 }}>
-            {s.name.trim() ? `${s.name.trim()}, your` : 'Your'} Soothely space is ready. Start with instant support or explore more anytime.
-          </P>
-          <View style={[styles.summary, { backgroundColor: c.card }]}>
-            {[
-              ['color-palette-outline', `${look?.name || 'Lavender'} look`],
-              ['chatbubble-ellipses-outline', TONES.find((t) => t[0] === s.tone)?.[2]],
-              ['flag-outline', goalLabel(s.goal)],
-            ].map(([icon, label]) => (
-              <View key={icon} style={styles.summaryRow}>
-                <Ionicons name={icon} size={18} color={c.accent} />
-                <Text style={[type.subhead, { color: c.text }]}>{label}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-        <Button title="Go to Comfort Me" onPress={() => finish('ComfortMe')} />
-        <Button variant="text" title="Explore Home" onPress={() => finish(null)} style={{ marginTop: 6 }} />
+        <Poster color={S.fg} style={{ marginTop: 40 }}>you’re <B>all set{s.name.trim() ? `, ${s.name.trim().toLowerCase()}` : ''}.</B></Poster>
+        <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 300 }}>Your Soothely space is ready. Start with a reset now, or look around first.</Body>
+      </>
+    );
+    foot = (
+      <>
+        <Pill scene={S} title="Begin my 10-minute reset" onPress={() => finish('ComfortMe')} />
+        <TextButton title="Explore home" color={S.fg} onPress={() => finish(null)} style={{ alignSelf: 'center', marginTop: 4 }} />
       </>
     );
   } else {
     const q = {
       name: {
-        title: 'What should we call you?', sub: 'Choose a name or nickname you’re comfortable with.',
+        title: ['what should we ', 'call you?'], sub: 'A name or nickname you’re comfortable with.',
         ui: (
-          <View style={[styles.input, { backgroundColor: c.card, borderColor: c.separator }]}>
-            <Ionicons name="person-outline" size={20} color={c.tertiary} />
-            <TextInput value={s.name} onChangeText={s.setName} placeholder="Your preferred name" placeholderTextColor={c.tertiary} selectionColor={c.accent} returnKeyType="done" onSubmitEditing={next} style={[type.body, { flex: 1, color: c.text }]} />
-          </View>
+          <TextInput
+            value={s.name}
+            onChangeText={s.setName}
+            placeholder="your name"
+            placeholderTextColor="#9AA3AF"
+            selectionColor={COLORS.ember}
+            returnKeyType="done"
+            onSubmitEditing={next}
+            accessibilityLabel="Your preferred name"
+            style={[styles.input, { color: S.fg }]}
+          />
         ),
       },
       gender: {
-        title: 'How do you identify?', sub: 'Optional. It helps us suggest a look and voice. You can change both later.',
-        ui: GENDERS.map(([k, icon, t]) => (
-          <Choice
-            key={k}
-            icon={icon}
-            title={t}
-            sub={`Suggested look: ${PALETTES[GENDER_PALETTE[k]].name}`}
-            selected={s.gender === k}
-            onPress={() => {
+        title: ['how do you ', 'identify?'], sub: 'Optional. It helps us suggest a voice. You can change it later.',
+        ui: (
+          <PickList
+            scene={S}
+            size={26}
+            options={GENDERS.map(([k, , t]) => [k, t.toLowerCase()])}
+            value={s.gender}
+            onChange={(k) => {
               s.setGender(k);
-              setPalette(GENDER_PALETTE[k]);
               if (k === 'male') s.setVoice('male');
               if (k === 'female') s.setVoice('female');
             }}
           />
-        )),
-      },
-      age: {
-        title: 'What is your age range?', sub: 'Optional. It helps us keep the experience relevant. Soothely is for adults 18 and over.',
-        ui: AGES.map(([k, a]) => <Choice key={k} title={a} selected={s.age === k} onPress={() => s.setAge(k)} />),
+        ),
       },
       goal: {
-        title: 'What brings you here?', sub: 'Pick what matters most right now.',
-        ui: GOALS.map(([k, icon, g]) => <Choice key={k} icon={icon} title={g} selected={s.goal === k} onPress={() => s.setGoal(k)} />),
-      },
-      look: {
-        title: 'Pick a look that feels calm', sub: 'Tap to preview. The whole app changes instantly.',
-        noArt: true,
-        ui: (
-          <>
-            <LookGrid />
-            <View style={{ height: 14 }} />
-            <ModeSwitch />
-          </>
-        ),
+        title: ['what brings ', 'you here?'], sub: 'Pick what matters most right now.',
+        ui: <PickList scene={S} size={24} options={GOALS.map(([k, , g]) => [k, g.toLowerCase()])} value={s.goal} onChange={s.setGoal} />,
       },
       tone: {
-        title: 'How would you like us to guide you?', sub: 'Choose a style that feels right for you.',
-        ui: TONES.map(([k, icon, t, d, tint]) => <Choice key={k} icon={icon} tint={tint} title={t} sub={d} selected={s.tone === k} onPress={() => s.setTone(k)} />),
+        title: ['how should we ', 'guide you?'], sub: 'Choose a style that feels right.',
+        ui: <PickList scene={S} size={26} sub options={TONES} value={s.tone} onChange={s.setTone} />,
       },
       voice: {
-        title: 'Which voice do you prefer?', sub: 'For guided audio. You can change this later in Settings.',
-        ui: (
-          <>
-            <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
-              {[['female', 'Female', 'Calm & soothing'], ['male', 'Male', 'Warm & reassuring']].map(([k, t, d]) => {
-                const on = s.voice === k;
-                return (
-                  <Press key={k} haptic onPress={() => s.setVoice(k)} style={[styles.voice, { backgroundColor: on ? c.accentSoft : c.card, borderColor: on ? c.accent : c.separator }]}>
-                    <Badge icon={k === 'female' ? 'woman-outline' : 'man-outline'} tint={k === 'female' ? 'rose' : 'sky'} size={52} />
-                    <Text style={[type.headline, { color: c.text, marginTop: 10 }]}>{t}</Text>
-                    <Text style={[type.footnote, { color: c.secondary }]}>{d}</Text>
-                    <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? c.accent : c.tertiary} style={{ marginTop: 10 }} />
-                  </Press>
-                );
-              })}
-            </View>
-            <Choice icon="pulse-outline" title="No preference" selected={s.voice === 'any'} onPress={() => s.setVoice('any')} />
-          </>
-        ),
+        title: ['which voice do ', 'you prefer?'], sub: 'For guided audio. You can change this later in me.',
+        ui: <PickList scene={S} options={[['female', 'her voice'], ['male', 'his voice'], ['any', 'no preference']]} value={s.voice} onChange={s.setVoice} />,
       },
-      notify: { title: 'Stay gently supported', sub: 'Mindful reminders, calming tips and new practices. Only when you want them.', icon: 'notifications', ui: null },
+      notify: { title: ['stay ', 'gently supported.'], sub: 'Mindful reminders, calming tips and new practices. Only when you want them.', ui: null },
       support: {
-        title: 'Need immediate support?', sub: 'If you’re in crisis or feel unsafe, please reach out to a trusted person or a helpline in India.', icon: 'medkit',
-        ui: (
-          <Group>
-            {s.helplines.map((h, k) => (
-              <ListRow key={h.number} icon="call-outline" tint={h.number === '112' ? 'rose' : 'lilac'} title={h.name} sub={`${h.display || h.number} · ${h.note}`} last={k === s.helplines.length - 1} onPress={() => Linking.openURL(`tel:${h.number}`)} />
-            ))}
-          </Group>
-        ),
+        title: ['if it’s ever too much, ', 'call.'], sub: 'If you’re in crisis or feel unsafe, reach out to someone you trust or a free helpline in India.',
+        ui: null,
       },
     }[step];
-
+    if (step === 'support') {
+      q.ui = (
+        <View style={{ gap: 14 }}>
+          {s.helplines.map((h) => (
+            <View key={h.number} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: FONT.bold, fontSize: 40, letterSpacing: -1.6, color: S.fg }}>{h.display || h.number}</Text>
+                <Small color={S.fg2}>{`${h.name} · ${h.note}`}</Small>
+              </View>
+              <Pill scene={S} title="call" onPress={() => Linking.openURL(`tel:${h.number}`)} style={{ height: 44, paddingHorizontal: 18 }} />
+            </View>
+          ))}
+        </View>
+      );
+    }
     const qi = QUESTIONS.indexOf(step);
     body = (
       <>
-        <TopBar onBack={() => go(i - 1)} right={skip} />
-        <Steps total={QUESTIONS.length} index={qi} style={{ marginBottom: 18, marginHorizontal: 30 }} />
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {q.noArt ? null : (
-            <View style={{ alignItems: 'center', marginBottom: 12 }}>
-              {q.icon ? (
-                <View style={[styles.bigIcon, { backgroundColor: c.accentSoft }]}>
-                  <Ionicons name={q.icon} size={54} color={c.accent} />
-                </View>
-              ) : (
-                <Turtle size={100} />
-              )}
-            </View>
-          )}
-          <H size="title">{q.title}</H>
-          <P style={{ marginTop: 8, marginBottom: 20 }}>{q.sub}</P>
-          {q.ui}
-        </ScrollView>
-        {step === 'notify' ? (
-          <>
-            <Button
-              title="Enable notifications"
-              onPress={async () => {
-                // Ask right away, so the system prompt appears on this tap, then confirm with one notification.
-                const ok = await ensureNotifications();
-                s.setReminders(ok);
-                if (ok) notifyNow('Reminders are on', 'We’ll check in gently, a couple of times a day.');
-                else if (notificationsBlocked()) Linking.openSettings();
-                next();
-              }}
-            />
-            <Button variant="text" title="Not now" onPress={next} style={{ marginTop: 6 }} />
-          </>
-        ) : (
-          <Button title="Continue" onPress={next} style={{ marginTop: 10 }} />
-        )}
+        <Poster size="d2" color={S.fg} style={{ marginTop: 18 }}>{q.title[0]}<B>{q.title[1]}</B></Poster>
+        <Small color={S.fg2} style={{ marginTop: 8, marginBottom: 20, fontSize: 13.5, lineHeight: 19 }}>{q.sub}</Small>
+        {q.ui}
+        <View style={{ marginTop: 26 }}><Lines total={QUESTIONS.length} index={qi} color={S.fg} fill /></View>
       </>
     );
+    foot =
+      step === 'notify' ? (
+        <>
+          <Pill
+            scene={S}
+            title="Turn on reminders"
+            onPress={async () => {
+              // Ask right away, so the system prompt appears on this tap, then confirm with one notification.
+              const ok = await ensureNotifications();
+              s.setReminders(ok);
+              if (ok) notifyNow('Reminders are on', 'We’ll check in gently, a couple of times a day.');
+              else if (notificationsBlocked()) Linking.openSettings();
+              next();
+            }}
+          />
+          <TextButton title="Not now" color={S.fg} onPress={next} style={{ alignSelf: 'center', marginTop: 4 }} />
+        </>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <TextButton title="skip" color={S.fg2} onPress={() => to('done')} label="Skip the questions" />
+          <GoButton scene={S} onPress={next} label="Continue" />
+        </View>
+      );
   }
 
   return (
-    <Gradient>
-      <Hills height={130} />
+    <View style={{ flex: 1, backgroundColor: S.sky0 }}>
+      <StatusBar style="dark" />
+      <Sea scene={S} base={step === 'done' ? 540 : 720} amp={step === 'done' ? 3 : 4} freq={1.4} speed={0.8} turtle={step === 'done'} tx={250} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={[{ flex: 1, paddingHorizontal: 22 }, pad]}>
-          <Animated.View style={anim}>{body}</Animated.View>
+        <View style={[{ flex: 1 }, pad, { paddingBottom: insets.bottom + 24 }]}>
+          <Header scene={S} left={step === 'done' ? <View /> : <RoundButton scene={S} icon="back" label="Back" onPress={() => go(i - 1)} />} help={false} />
+          <Animated.View style={anim}>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              {body}
+            </ScrollView>
+            {foot}
+          </Animated.View>
         </View>
       </KeyboardAvoidingView>
-    </Gradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  benefit: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: radius.md },
-  input: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 56, borderRadius: radius.md, borderWidth: 1.5, paddingHorizontal: 16 },
-  voice: { flex: 1, alignItems: 'center', padding: 16, borderRadius: radius.lg, borderWidth: 1.5 },
-  bigIcon: { width: 110, height: 110, borderRadius: 55, alignItems: 'center', justifyContent: 'center' },
-  summary: { marginTop: 22, borderRadius: radius.md, padding: 14, gap: 10 },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  foot: { position: 'absolute', left: PAD, right: PAD, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  input: { fontFamily: FONT.light, fontSize: 32, letterSpacing: -1, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(18,24,38,0.2)' },
 });

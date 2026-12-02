@@ -1,19 +1,16 @@
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Animated, Easing } from 'react-native';
+import Sooth from './Sooth';
+import { useReducedMotion } from './motion';
 
-// The original Soothely turtle, cut from the brand mockup. It is the brand mark,
-// so it stays the same in every theme. To use a sharper master later, replace
-// assets/turtle.png with the same aspect ratio.
-const SRC = require('../../assets/turtle.png');
-const RATIO = 348 / 567;
-
-// `animate` runs a slow 4.4s breathing scale. Used only where breathing is the
-// point of the screen (splash, audio journey, affirmations), never as decoration.
+// Kept for older screens: now draws the v1.1 Sooth mark (replaces assets/turtle.png).
+// `animate` runs a slow 4.4 s breathing scale, off when the OS asks for reduced motion.
 function Turtle({ size = 140, animate = false }) {
-  const breathe = useRef(new Animated.Value(0)).current;
+  const breathe = useState(() => new Animated.Value(0))[0];
+  const still = useReducedMotion();
 
   useEffect(() => {
-    if (!animate) return;
+    if (!animate || still) return undefined;
     const ease = Easing.inOut(Easing.sin);
     const loop = Animated.loop(
       Animated.sequence([
@@ -26,18 +23,13 @@ function Turtle({ size = 140, animate = false }) {
       loop.stop();
       breathe.setValue(0);
     };
-  }, [animate]);
+  }, [animate, still, breathe]);
 
   const scale = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.035] });
-
   return (
-    <Animated.Image
-      source={SRC}
-      resizeMode="contain"
-      accessibilityRole="image"
-      accessibilityLabel="Soothely turtle"
-      style={{ width: size, height: size * RATIO, transform: [{ scale }], transformOrigin: '50% 85%' }}
-    />
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Sooth size={size} />
+    </Animated.View>
   );
 }
 

@@ -1,98 +1,61 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Turtle from '../components/Turtle';
-import { Hills } from '../components/ui';
-import { type, useTheme } from '../theme';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import Sea from '../components/Sea';
+import Sooth from '../components/Sooth';
+import { FONT, SCENES } from '../theme';
 
-const WORDS = ['Pause.', 'Breathe.', 'Restore.'];
-
-// Calm, slow splash: a breathing halo behind the sleepy turtle, the wordmark rises,
-// then "Pause. Breathe. Restore." fades in word by word before handing off.
+// F1. Night sky with stars over a flat sea. Sooth rises out of the water, then the
+// wordmark and "your instant guide to calm". Moves on after about two and a half seconds.
 export default function Splash({ onDone }) {
-  const { c } = useTheme();
-  const { width } = useWindowDimensions();
-  const halo = useRef(new Animated.Value(0)).current;
-  const turtle = useRef(new Animated.Value(0)).current;
-  const title = useRef(new Animated.Value(0)).current;
-  const words = useRef(WORDS.map(() => new Animated.Value(0))).current;
-  const out = useRef(new Animated.Value(1)).current;
+  const { height } = useWindowDimensions();
+  const rise = useState(() => new Animated.Value(0))[0];
+  const name = useState(() => new Animated.Value(0))[0];
+  const tag = useState(() => new Animated.Value(0))[0];
+  const out = useState(() => new Animated.Value(1))[0];
+  const S = SCENES.night;
 
   useEffect(() => {
-    const ease = Easing.out(Easing.cubic);
-    const haloLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(halo, { toValue: 1, duration: 2000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(halo, { toValue: 0, duration: 2000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    haloLoop.start();
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
-      haloLoop.stop();
       onDone();
     };
+    const ease = Easing.bezier(0.2, 0.8, 0.2, 1);
     Animated.sequence([
-      Animated.spring(turtle, { toValue: 1, speed: 6, bounciness: 7, useNativeDriver: true }),
-      Animated.timing(title, { toValue: 1, duration: 600, easing: ease, useNativeDriver: true }),
-      Animated.stagger(260, words.map((w) => Animated.timing(w, { toValue: 1, duration: 500, easing: ease, useNativeDriver: true }))),
-      Animated.delay(900),
-      Animated.timing(out, { toValue: 0, duration: 450, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      Animated.timing(rise, { toValue: 1, duration: 1400, easing: ease, useNativeDriver: true }),
+      Animated.parallel([
+        Animated.timing(name, { toValue: 1, duration: 700, easing: ease, useNativeDriver: true }),
+        Animated.sequence([Animated.delay(250), Animated.timing(tag, { toValue: 1, duration: 700, easing: ease, useNativeDriver: true })]),
+      ]),
+      Animated.delay(700),
+      Animated.timing(out, { toValue: 0, duration: 400, easing: Easing.in(Easing.quad), useNativeDriver: true }),
     ]).start(() => finish());
-    // Safety net: if the animation stalls (app hidden while it plays), never trap anyone on the splash.
-    const fallback = setTimeout(() => finish(), 6000);
-    return () => {
-      clearTimeout(fallback);
-      haloLoop.stop();
-    };
+    // Never trap anyone on the splash if the animation stalls (app hidden while it plays).
+    const fallback = setTimeout(finish, 6000);
+    return () => clearTimeout(fallback);
   }, []);
 
-  const ring = (k) => ({
-    opacity: halo.interpolate({ inputRange: [0, 1], outputRange: [0.35 / k, 0.75 / k] }),
-    transform: [{ scale: halo.interpolate({ inputRange: [0, 1], outputRange: [0.9 + k * 0.08, 1 + k * 0.12] }) }],
-  });
-  const rise = (v, d = 16) => ({ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [d, 0] }) }] });
-  const t = Math.min(width * 0.62, 260);
+  const fade = (v, d) => ({ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [d, 0] }) }] });
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, { opacity: out }]}>
-      <LinearGradient colors={c.splash} style={styles.fill}>
-        <Hills height={170} />
-        <View style={styles.center}>
-          <View style={{ alignItems: 'center', justifyContent: 'center', width: t * 1.5, height: t * 1.1 }}>
-            {[1, 2, 3].map((k) => (
-              <Animated.View
-                key={k}
-                style={[styles.halo, { width: t * (0.7 + k * 0.25), height: t * (0.7 + k * 0.25), borderRadius: t, backgroundColor: c.accentSoft }, ring(k)]}
-              />
-            ))}
-            <Animated.View style={{ opacity: turtle, transform: [{ scale: turtle.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }}>
-              <Turtle size={t} animate />
-            </Animated.View>
-          </View>
-
-          <Animated.Text style={[type.hero, { color: c.text, marginTop: 8 }, rise(title)]}>Soothely</Animated.Text>
-          <Animated.Text style={[type.title3, { color: c.secondary, fontWeight: '500', marginTop: 6 }, rise(title, 10)]}>
-            Your instant guide to calm.
-          </Animated.Text>
-          <View style={styles.words}>
-            {WORDS.map((w, i) => (
-              <Animated.Text key={w} style={[type.callout, { color: c.accent, fontWeight: '600' }, rise(words[i], 8)]}>
-                {w}
-              </Animated.Text>
-            ))}
-          </View>
-        </View>
-      </LinearGradient>
+    <Animated.View style={[StyleSheet.absoluteFill, { opacity: out, backgroundColor: S.sky0 }]}>
+      <StatusBar style="light" />
+      <Sea scene={S} base={560} amp={6} freq={1.3} speed={0.8} stars />
+      <View style={[styles.center, { paddingTop: height * (250 / 780) }]}>
+        <Animated.View style={fade(rise, 60)}>
+          <Sooth size={150} />
+        </Animated.View>
+        <Animated.Text style={[styles.name, fade(name, 12)]}>soothely</Animated.Text>
+        <Animated.Text style={[styles.tag, fade(tag, 8)]}>your instant guide to calm</Animated.Text>
+      </View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 80 },
-  halo: { position: 'absolute' },
-  words: { flexDirection: 'row', gap: 8, marginTop: 22 },
+  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center' },
+  name: { fontFamily: FONT.bold, fontSize: 56, lineHeight: 60, letterSpacing: -2.8, color: '#F7F1E5', marginTop: 18 },
+  tag: { fontFamily: FONT.light, fontSize: 18, color: '#B4BECC', marginTop: 6 },
 });

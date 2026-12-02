@@ -13,6 +13,9 @@ import Tabs from './src/screens/Tabs';
 import Chat from './src/screens/Chat';
 import { FEATURES } from './src/features';
 import * as Notifications from 'expo-notifications';
+import { useFonts } from 'expo-font';
+import { FunnelDisplay_300Light, FunnelDisplay_400Regular, FunnelDisplay_500Medium, FunnelDisplay_600SemiBold, FunnelDisplay_700Bold } from '@expo-google-fonts/funnel-display';
+import { FunnelSans_400Regular, FunnelSans_500Medium, FunnelSans_600SemiBold, FunnelSans_700Bold } from '@expo-google-fonts/funnel-sans';
 // expo-notifications has no getLastNotificationResponse on web; use a no-op hook there.
 const useLastNotificationResponse = Platform.OS === 'web' ? () => null : Notifications.useLastNotificationResponse;
 import { cancelNudges, scheduleNudges } from './src/nudges';
@@ -45,6 +48,11 @@ function Root() {
   const [gaveUp, setGaveUp] = useState(false);
   const [onboarded, setOnboarded] = useState(false);
   const pending = useRef(null);
+  const [fontsLoaded, fontError] = useFonts({
+    FunnelDisplay_300Light, FunnelDisplay_400Regular, FunnelDisplay_500Medium, FunnelDisplay_600SemiBold, FunnelDisplay_700Bold,
+    FunnelSans_400Regular, FunnelSans_500Medium, FunnelSans_600SemiBold, FunnelSans_700Bold,
+  });
+  const fontsReady = fontsLoaded || !!fontError;
 
   // Wait up to 3 s after the splash for the saved profile, so returning users skip onboarding.
   useEffect(() => {
@@ -59,7 +67,7 @@ function Root() {
   }, [s.ready, s.onboardingCompleted]);
 
   // splash -> onboarding (first launch only, with the 18+ gate) -> app. Under 18 -> blocked (F4).
-  const phase = !splashDone || (!s.ready && !gaveUp)
+  const phase = !splashDone || !fontsReady || (!s.ready && !gaveUp)
     ? 'splash'
     : s.ageBlocked ? 'blocked' : s.onboardingCompleted || onboarded ? 'app' : 'onboarding';
 

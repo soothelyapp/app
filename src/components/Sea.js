@@ -1,0 +1,169 @@
+import { memo, useEffect, useMemo, useState } from 'react';
+import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Path } from 'react-native-svg';
+import Sooth from './Sooth';
+import { useReducedMotion } from './motion';
+
+/*
+  The sea engine from brand/app-v1.1/index.html, ported without Reanimated.
+  Everything is in the design's 360 x 780 frame and scaled to the screen.
+  Waves are drawn once over two screen widths with a whole number of cycles per width,
+  then slid left with the native driver and looped, so nothing is recomputed per frame.
+  Sooth rides the crest: its bob and tilt are interpolations of the same loop value.
+*/
+const W = 360;
+const H = 780;
+const DEEP = 1.7; // paths reach below the screen so the sea can rise (breathe)
+const LAYERS = [[0, 0, 1], [-12, 1.3, 0.5], [18, 2.4, 0.45]]; // [base offset, phase, amp factor]
+
+function waveY(x, c, k) {
+  const [o, ph, a] = LAYERS[k];
+  const w = (Math.PI * 2 * x) / W;
+  return c.base + o + c.amp * a * Math.sin(w * c.f + ph) + c.amp * a * 0.3 * Math.sin(w * c.f * 2 + ph * 2);
+}
+function seaPath(c, k) {
+  let d = `M0 ${H * DEEP} `;
+  for (let x = 0; x <= 2 * W; x += 6) d += `L${x} ${waveY(x, c, k).toFixed(1)} `;
+  return `${d}L${2 * W} ${H * DEEP}Z`;
+}
+function crestPath(c) {
+  let d = '';
+  for (let x = 0; x <= 2 * W; x += 6) d += `${x ? 'L' : 'M'}${x} ${waveY(x, c, 0).toFixed(1)} `;
+  return d;
+}
+
+// Deterministic star field (same seed maths as the design).
+function makeStars(n, maxY) {
+  let s = 7;
+  const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  return Array.from({ length: n }, () => ({ left: r() * 100, top: r() * Math.max(60, maxY), o: 0.3 + r() * 0.7 }));
+}
+
+function Sea({
+  scene,
+  base = 560,
+  amp = 6,
+  freq = 1.3,
+  speed = 0.8,
+  stars = false,
+  turtle = false,
+  tx = 180,
+  front = 0.92,
+  baseMs = 1200,
+  behind = null,
+  sky = true,
+}) {
+  const win = useWindowDimensions();
+  const [size, setSize] = useState({ w: win.width, h: win.height });
+  const still = useReducedMotion();
+  const sx = size.w / W;
+  const sy = size.h / H;
+
+  // Whole cycles per width so the slide loops without a seam.
+  const f = Math.max(1, Math.round(freq));
+  const a = Math.round(amp * 2) / 2;
+  const base0 = useState(base)[0];
+  const c = useMemo(() => ({ base: base0, amp: a, f }), [base0, a, f]);
+  const paths = useMemo(() => [seaPath(c, 0), seaPath(c, 1), seaPath(c, 2), crestPath(c)], [c]);
+
+  // Loop: 0 -> 1 slides the waves one screen width.
+  const t = useState(() => new Animated.Value(0))[0];
+  const dur = Math.max(2000, ((Math.PI * 2 * f) / Math.max(0.2, speed)) * 1000);
+  useEffect(() => {
+    if (still) {
+      t.setValue(0);
+      return undefined;
+    }
+    t.setValue(0);
+    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: dur, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [dur, still, t]);
+
+  // Sea level: animates when `base` changes (the breathing tide, the check-in).
+  const lift = useState(() => new Animated.Value(0))[0];
+  useEffect(() => {
+    Animated.timing(lift, { toValue: (base - base0) * sy, duration: still ? 0 : baseMs, easing: Easing.inOut(Easing.sin), useNativeDriver: true }).start();
+  }, [base, base0, sy, baseMs, still, lift]);
+
+  const slide = t.interpolate({ inputRange: [0, 1], outputRange: [0, -size.w] });
+
+  // Sooth on the crest at x = tx: the wave under it is the function at tx + p * W.
+  const ride = useMemo(() => {
+    if (!turtle) return null;
+    const N = 24;
+    const inputRange = [], ys = [], rot = [];
+    for (let i = 0; i <= N; i++) {
+      const p = i / N;
+      const x = tx + p * W;
+      const y = waveY(x, c, 0);
+      const y2 = waveY(x + 8, c, 0);
+      inputRange.push(p);
+      ys.push((y - 58) * sy);
+      rot.push(`${((Math.atan2(y2 - y, 8) * 180) / Math.PI * 0.6).toFixed(1)}deg`);
+    }
+    return {
+      y: t.interpolate({ inputRange, outputRange: ys }),
+      r: t.interpolate({ inputRange, outputRange: rot }),
+    };
+  }, [turtle, tx, c, sy, t]);
+
+  const starList = useMemo(() => (stars ? makeStars(26, base0 - 40) : []), [stars, base0]);
+  const svgStyle = { position: 'absolute', left: 0, top: 0, width: size.w * 2, height: size.h * DEEP };
+  const vb = `0 0 ${2 * W} ${H * DEEP}`;
+  const tw = 120 * sx;
+
+  return (
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        if (width && height && (width !== size.w || height !== size.h)) setSize({ w: width, h: height });
+      }}
+    >
+      {sky ? <LinearGradient colors={scene.sky} locations={scene.loc} style={StyleSheet.absoluteFill} /> : null}
+      {starList.map((s, i) => (
+        <View key={i} style={{ position: 'absolute', left: `${s.left}%`, top: s.top * sy, width: 2, height: 2, borderRadius: 1, backgroundColor: '#FFFFFF', opacity: s.o }} />
+      ))}
+      {behind}
+      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateY: lift }] }]}>
+        <Animated.View style={{ ...svgStyle, transform: [{ translateX: slide }] }}>
+          <Svg width={size.w * 2} height={size.h * DEEP} viewBox={vb} preserveAspectRatio="none">
+            <Path d={paths[1]} fill={scene.sea[0]} />
+            <Path d={paths[0]} fill={scene.sea[1]} />
+            <Path d={paths[3]} fill="none" stroke={scene.dark ? '#F7F1E5' : '#FFFFFF'} strokeOpacity={scene.dark ? 0.28 : 0.55} strokeWidth={1.4} />
+          </Svg>
+        </Animated.View>
+        {ride ? (
+          <Animated.View style={{ position: 'absolute', left: (tx - 60) * sx, top: 0, width: tw, transform: [{ translateY: ride.y }, { rotate: ride.r }] }}>
+            <Sooth size={tw} />
+          </Animated.View>
+        ) : null}
+        <Animated.View style={{ ...svgStyle, transform: [{ translateX: slide }] }}>
+          <Svg width={size.w * 2} height={size.h * DEEP} viewBox={vb} preserveAspectRatio="none">
+            <Path d={paths[2]} fill={scene.sea[2]} fillOpacity={front} />
+          </Svg>
+        </Animated.View>
+      </Animated.View>
+    </View>
+  );
+}
+
+export default memo(Sea);
+
+// Small squiggle used for check-in moods, the week as water, and the active nav tab.
+export function squigPath(amp, w = 54, h = 20, f = 2) {
+  let d = '';
+  for (let x = 0; x <= w; x += 2) d += `${x ? 'L' : 'M'}${x} ${(h / 2 + Math.min(amp / 3, h / 2 - 2) * Math.sin((x / w) * Math.PI * 2 * f)).toFixed(2)} `;
+  return d;
+}
+
+export function Squig({ amp, color, w = 54, h = 20, f = 2, width, height, opacity = 1, strokeWidth = 1.6 }) {
+  return (
+    <Svg width={width ?? w} height={height ?? h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ opacity }}>
+      <Path d={squigPath(amp, w, h, f)} fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}

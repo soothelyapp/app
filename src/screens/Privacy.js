@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +12,9 @@ import { api, isStatic } from '../api';
 import { resetStaticData } from '../mockApi';
 import { sendSampleNudge } from '../nudges';
 import { ensureNotifications, notificationsBlocked } from '../notify';
-import { radius, type, useTheme } from '../theme';
+import { COLORS, FONT, SCENES, radius, type, useTheme } from '../theme';
+import Sea from '../components/Sea';
+import { B, Icon, PAD, PickList, Poster, Small, TextButton } from '../components/v11';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
@@ -354,25 +356,31 @@ export function Reminders() {
 
 /* ---------- F4: blocked for under-18s. The crisis path stays open. ---------- */
 export function AgeBlocked() {
-  const { c } = useTheme();
   const s = useStore();
   const insets = useSafeAreaInsets();
+  const S = SCENES.mist;
+  const tele = s.helplines.find((h) => h.number === '14416') || s.helplines[0];
+  // F4 / BR-02: the 18+ gate with "under 18" chosen. Blocks entry but still offers Tele-MANAS.
   return (
-    <Gradient>
-      <Hills height={120} />
-      <View style={{ flex: 1, paddingHorizontal: 22, paddingTop: insets.top + 30, paddingBottom: insets.bottom + 16 }}>
-        <View style={{ alignItems: 'center' }}><Turtle size={130} /></View>
-        <H size="largeTitle" style={{ marginTop: 18 }}>Soothely is for adults</H>
-        <P style={{ marginTop: 8, marginBottom: 22 }}>Soothely is made for people aged 18 and over, so we can’t open the app for you. You still deserve support. If things feel hard, talk to someone you trust, or call a free helpline:</P>
-        <Group>
-          {s.helplines.map((h, k) => (
-            <ListRow key={h.number} icon="call-outline" tint={h.number === '112' ? 'rose' : 'lilac'} title={h.name} sub={`${h.display || h.number} · ${h.note}`} last={k === s.helplines.length - 1} onPress={() => Linking.openURL(`tel:${h.number}`)} />
-          ))}
-        </Group>
-        <View style={{ flex: 1 }} />
-        <Button variant="text" title="I chose the wrong answer" onPress={() => s.setAgeBlocked(false)} />
-      </View>
-    </Gradient>
+    <View style={{ flex: 1, backgroundColor: S.sky0 }}>
+      <Sea scene={S} base={700} amp={4} freq={1.4} speed={0.8} />
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 60, paddingHorizontal: PAD, paddingBottom: insets.bottom + 30 }}>
+        <Poster size="d2" color={S.fg}>first, <B>how old are you?</B></Poster>
+        <Small color={S.fg2} style={{ marginTop: 8, marginBottom: 22 }}>Soothely is made for adults. This only keeps the app safe.</Small>
+        <PickList scene={S} options={[['u18', 'under 18']]} value="u18" onChange={() => {}} />
+        <View style={styles.block}>
+          <Text style={{ fontFamily: FONT.sansSemi, fontSize: 16, color: COLORS.moon }}>Soothely is for people 18 and over.</Text>
+          <Text style={{ fontFamily: FONT.sans, fontSize: 13, lineHeight: 18, color: '#B4BECC', marginTop: 4 }}>
+            If you need to talk to someone now, {tele.name} is free and always open.
+          </Text>
+          <Press haptic onPress={() => Linking.openURL(`tel:${tele.number}`)} accessibilityRole="button" accessibilityLabel={`Call ${tele.name}, ${tele.number}`} style={styles.callb}>
+            <Icon name="phone" size={16} color="#FFFFFF" strokeWidth={1.9} />
+            <Text style={{ fontFamily: FONT.sansSemi, fontSize: 14, color: '#FFFFFF' }}>{`call ${tele.display || tele.number}`}</Text>
+          </Press>
+        </View>
+        <TextButton title="I chose the wrong answer" color={S.fg} underline onPress={() => s.setAgeBlocked(false)} style={{ marginTop: 18 }} />
+      </ScrollView>
+    </View>
   );
 }
 
@@ -409,6 +417,8 @@ export function DemoTools({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  block: { marginTop: 16, padding: 16, borderRadius: 14, backgroundColor: COLORS.night },
+  callb: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8, marginTop: 12, height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: COLORS.beacon },
   avatar: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, marginTop: 8 },
   danger: { height: 48, borderRadius: radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginTop: 14 },
