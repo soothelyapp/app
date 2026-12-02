@@ -124,7 +124,7 @@ function Root() {
             setNavReady(true);
           }}
         >
-          <Stack.Navigator screenOptions={{ headerShown: false, animation: 'ios_from_right', contentStyle: { backgroundColor: c.bg }, gestureEnabled: true, fullScreenGestureEnabled: true }}>
+          <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade', animationDuration: 320, contentStyle: { backgroundColor: c.bg }, gestureEnabled: true, fullScreenGestureEnabled: true }}>
             <Stack.Screen name="Tabs" component={Tabs} />
             {Object.entries(SCREENS).map(([name, comp]) => (
               <Stack.Screen key={name} name={name} component={comp} options={name === 'Complete' ? { gestureEnabled: false, animation: 'fade' } : undefined} />

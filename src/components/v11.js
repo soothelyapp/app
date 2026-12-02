@@ -1,5 +1,6 @@
-import { useContext } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useContext, useEffect, useState } from 'react';
+import { Animated, Easing, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useReducedMotion } from './motion';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContext } from '@react-navigation/native';
@@ -29,10 +30,10 @@ export function Scene({ scene = SCENES.mist, sea = {}, children, scroll, footer,
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {children}
+          <Rise>{children}</Rise>
         </ScrollView>
       ) : (
-        <View style={[{ flex: 1 }, pad, contentStyle]}>{children}</View>
+        <View style={[{ flex: 1 }, pad, contentStyle]}><Rise style={{ flex: 1 }}>{children}</Rise></View>
       )}
       {footer ? <View style={{ position: 'absolute', left: PAD, right: PAD, bottom: insets.bottom + 28 + bottomInset }}>{footer}</View> : null}
     </View>
@@ -156,19 +157,53 @@ export function Header({ scene, left, title, middle, right, help = true, onHelp 
 export function GoButton({ scene, onPress, label = 'Next', icon = 'arrow', size = 76, bg, fg, disabled }) {
   const B0 = bg ?? scene.fg;
   const F0 = fg ?? scene.sky0;
+  const ring = useState(() => new Animated.Value(1))[0];
+  const still = useReducedMotion();
+  const tap = () => {
+    if (!still) {
+      ring.setValue(0);
+      Animated.timing(ring, { toValue: 1, duration: 650, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    }
+    onPress?.();
+  };
   return (
-    <Press
-      haptic
-      scaleTo={0.94}
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: B0, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.25 : 1 }}
-    >
-      {icon === 'play' ? <PlayIcon size={size * 0.32} color={F0} /> : icon === 'pause' ? <PauseIcon size={size * 0.32} color={F0} /> : <Icon name={icon} size={28} color={F0} />}
-    </Press>
+    <View style={{ width: size, height: size }}>
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: B0,
+          opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] }),
+          transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 1.55] }) }],
+        }}
+      />
+      <Press
+        haptic
+        scaleTo={0.94}
+        onPress={tap}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: !!disabled }}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: B0, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.25 : 1 }}
+      >
+        {icon === 'play' ? <PlayIcon size={size * 0.32} color={F0} /> : icon === 'pause' ? <PauseIcon size={size * 0.32} color={F0} /> : <Icon name={icon} size={28} color={F0} />}
+      </Press>
+    </View>
+  );
+}
+
+// Fades and lifts its children in once, on mount (skipped for reduced motion).
+export function Rise({ children, delay = 0, style }) {
+  const v = useState(() => new Animated.Value(0))[0];
+  const still = useReducedMotion();
+  useEffect(() => {
+    if (still) return v.setValue(1);
+    Animated.timing(v, { toValue: 1, duration: 520, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [v, delay, still]);
+  return (
+    <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }]}>
+      {children}
+    </Animated.View>
   );
 }
 

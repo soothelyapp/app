@@ -97,6 +97,36 @@ function Sea({
     };
   }, [dur, still, t]);
 
+  // Sooth's own life: a slow breath (4.4 s), a small paddle, and a ripple at the waterline.
+  const life = useState(() => new Animated.Value(0))[0];
+  const ripple = useState(() => new Animated.Value(0))[0];
+  useEffect(() => {
+    if (!turtle || still) {
+      life.setValue(0);
+      ripple.setValue(0);
+      return undefined;
+    }
+    const ease = Easing.inOut(Easing.sin);
+    const a = Animated.loop(
+      Animated.sequence([
+        Animated.timing(life, { toValue: 1, duration: 2200, easing: ease, useNativeDriver: true }),
+        Animated.timing(life, { toValue: 0, duration: 2200, easing: ease, useNativeDriver: true }),
+      ]),
+    );
+    const b = Animated.loop(
+      Animated.sequence([
+        Animated.timing(ripple, { toValue: 1, duration: 2600, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.delay(1200),
+      ]),
+    );
+    a.start();
+    b.start();
+    return () => {
+      a.stop();
+      b.stop();
+    };
+  }, [turtle, still, life, ripple]);
+
   // Sea level: animates when `base` changes (the breathing tide, the check-in).
   const lift = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
@@ -154,7 +184,31 @@ function Sea({
         </Animated.View>
         {ride ? (
           <Animated.View style={{ position: 'absolute', left: (tx - 60) * sx, top: 0, width: tw, transform: [{ translateY: ride.y }, { rotate: ride.r }] }}>
-            <Sooth size={tw} />
+            <Animated.View
+              style={{
+                position: 'absolute',
+                left: tw * 0.05,
+                top: 58 * sx - 5,
+                width: tw * 0.9,
+                height: 10,
+                borderRadius: tw,
+                borderWidth: 1.2,
+                borderColor: scene.dark ? 'rgba(247,241,229,0.5)' : 'rgba(255,255,255,0.8)',
+                opacity: ripple.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.6, 0] }),
+                transform: [{ scaleX: ripple.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.5] }) }, { scaleY: ripple.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.8] }) }],
+              }}
+            />
+            <Animated.View
+              style={{
+                transformOrigin: '50% 82%',
+                transform: [
+                  { scale: life.interpolate({ inputRange: [0, 1], outputRange: [1, 1.035] }) },
+                  { rotate: life.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-1.5deg', '1deg', '-1.5deg'] }) },
+                ],
+              }}
+            >
+              <Sooth size={tw} />
+            </Animated.View>
           </Animated.View>
         ) : null}
         <Animated.View style={{ ...svgStyle, transform: [{ translateX: slide }] }}>
