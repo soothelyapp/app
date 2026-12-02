@@ -1,29 +1,27 @@
-import { useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { Page } from '../components/ui';
-import Home from './Home';
-import { Profile, Saved } from './Account';
-import { type, useTheme } from '../theme';
+import { BottomNav } from '../components/v11';
+import Home, { homeScene } from './Home';
+import { Breathe } from './Practices';
+import { MyJourney, Profile } from './Account';
+import { SCENES } from '../theme';
 
+// v1.1 bottom nav: four text tabs, now · breathe · tides · me. No icons, no bar background;
+// a soft fade into the screen's own water keeps the labels readable.
+// Decision (user, 2 Dec 2026): now = Home, breathe = Breathe, tides = My Journey (with Saved
+// inside it), me = profile and settings. Read, Walk and Tiny resets stay on Home.
 const TABS = [
-  ['home', 'Home', 'home'],
-  ['saved', 'Saved', 'bookmark'],
-  ['profile', 'Profile', 'person'],
+  ['home', 'now'],
+  ['breathe', 'breathe'],
+  ['tides', 'tides'],
+  ['me', 'me'],
 ];
-const BAR = 54; // compact, close to the Android and iOS system bar heights
 
-// Docked tab bar: flat surface with a hairline top edge, so it reads as part of the
-// device chrome. Active state = filled glyph + accent + a short indicator line.
-export default function Tabs({ navigation }) {
-  const { c } = useTheme();
-  const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState('home');
-  const fade = useRef(new Animated.Value(1)).current;
-  const bottom = Math.max(insets.bottom, 6);
-
+export default function Tabs({ navigation, route }) {
+  const [tab, setTab] = useState(route?.params?.tab || 'home');
+  const fade = useState(() => new Animated.Value(1))[0];
   const change = (t) => {
     if (t === tab) return;
     Haptics.selectionAsync();
@@ -32,41 +30,20 @@ export default function Tabs({ navigation }) {
     Animated.timing(fade, { toValue: 1, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
   };
   const nav = { navigate: (...a) => navigation.navigate(...a), setTab: change };
+  const scene = tab === 'home' ? homeScene() : tab === 'breathe' ? SCENES.night : SCENES.mist;
+  const bottom = scene.dark ? scene.sea[2] : scene.sky0;
 
   return (
-    <View style={{ flex: 1 }}>
-      <Page contentStyle={{ paddingBottom: BAR + bottom + 24 }}>
-        <Animated.View style={{ opacity: fade }}>
-          {tab === 'home' ? <Home nav={nav} /> : tab === 'saved' ? <Saved nav={nav} /> : <Profile nav={nav} />}
-        </Animated.View>
-      </Page>
-
-      <View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: bottom, backgroundColor: c.card, borderTopColor: c.line }]}>
-        {TABS.map(([k, label, icon]) => {
-          const on = tab === k;
-          return (
-            <Pressable
-              key={k}
-              onPress={() => change(k)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={label}
-              android_ripple={{ color: c.accentSoft, borderless: true, radius: 36 }}
-              style={styles.item}
-            >
-              <View style={[styles.indicator, { backgroundColor: on ? c.accent : 'transparent' }]} />
-              <Ionicons name={on ? icon : `${icon}-outline`} size={21} color={on ? c.accent : c.tertiary} />
-              <Text style={[type.caption, { fontSize: 11, marginTop: 2, color: on ? c.accent : c.secondary, fontWeight: on ? '600' : '500' }]}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+    <View style={{ flex: 1, backgroundColor: scene.sky0 }}>
+      <Animated.View style={{ flex: 1, opacity: fade }}>
+        {tab === 'home' ? <Home nav={nav} /> : tab === 'breathe' ? <Breathe nav={nav} tab /> : tab === 'tides' ? <MyJourney nav={nav} tab /> : <Profile nav={nav} />}
+      </Animated.View>
+      <LinearGradient pointerEvents="none" colors={[`${bottom}00`, bottom, bottom]} locations={[0, 0.4, 1]} style={styles.fade} />
+      <BottomNav scene={scene} tabs={TABS} value={tab} onChange={change} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
-  item: { flex: 1, height: BAR, alignItems: 'center', justifyContent: 'center' },
-  indicator: { position: 'absolute', top: 0, width: 22, height: 2.5, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 96 },
 });

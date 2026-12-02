@@ -1,129 +1,124 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Linking, StyleSheet, Text, TextInput, View, KeyboardAvoidingView, Platform } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Animated, Easing, KeyboardAvoidingView, Linking, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import Turtle from '../components/Turtle';
+import Svg, { Circle, Defs, RadialGradient, Stop, Path } from 'react-native-svg';
 import Press from '../components/Press';
-import { Badge, Button, Card, Group, H, ListRow, Meta, P, Page, Steps, TopBar } from '../components/ui';
+import { Squig } from '../components/Sea';
+import {
+  B, Body, Choices, GoButton, Header, Lines, NAV_H, PAD, Poster, RoundButton, Row, Scene, Small, TextButton,
+} from '../components/v11';
 import { useStore } from '../store';
-import { radius, shadow, type, useTheme } from '../theme';
+import { COLORS, FONT, SCENES } from '../theme';
 import { AFFIRMATIONS, BREATHS, REFLECTIONS, TINY_RESETS, isCrisis } from '../content';
 
-/* ---------- Intro used by Morning Glow and Evening Unwind ---------- */
-function Intro({ title, icon, tint, desc, bullets, onStart }) {
-  const { c } = useTheme();
+const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+
+function HeartButton({ scene, on, onPress, size = 44 }) {
   return (
-    <Page footer={<Button title="Start" icon="play" onPress={onStart} />}>
-      <TopBar title={title} />
-      <View style={[styles.scene, { backgroundColor: c.tints[tint].bg }]}>
-        <Ionicons name={icon} size={46} color={c.tints[tint].fg} style={styles.sceneIcon} />
-        <Turtle size={150} />
-      </View>
-      <H size="largeTitle" style={{ marginTop: 18 }}>{title}</H>
-      <P style={{ marginTop: 8, marginBottom: 20 }}>{desc}</P>
-      <Meta items={[['time-outline', '~ 5 minutes'], ['headset-outline', 'Audio guided']]} />
-      <Card style={{ marginTop: 14 }}>
-        <Text style={[type.headline, { color: c.text, marginBottom: 10 }]}>What you’ll experience</Text>
-        {bullets.map((b) => (
-          <View key={b} style={styles.bullet}>
-            <Ionicons name="checkmark-circle" size={20} color={c.accent} />
-            <Text style={[type.subhead, { color: c.secondary, flex: 1 }]}>{b}</Text>
-          </View>
-        ))}
-      </Card>
-    </Page>
+    <Press
+      haptic
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={on ? 'Remove from saved' : 'Save'}
+      accessibilityState={{ selected: on }}
+      style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: scene.dark ? 'rgba(255,255,255,0.12)' : 'rgba(18,24,38,0.08)' }}
+    >
+      <Svg width={20} height={20} viewBox="0 0 24 24">
+        <Path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={on ? scene.fg : 'none'} stroke={scene.fg} strokeWidth={1.8} />
+      </Svg>
+    </Press>
   );
 }
 
-/* ---------- Morning Glow ---------- */
+/* ---------- Intro used by Morning Glow and Evening Unwind ---------- */
+function Intro({ scene, title, desc, bullets, onStart, sun }) {
+  const S = SCENES[scene];
+  const insets = useSafeAreaInsets();
+  return (
+    <Scene scene={S} sea={{ base: 540, amp: 4, freq: 1.2, speed: 0.6, behind: sun ? <Sun /> : null }}>
+      <Header scene={S} left={<RoundButton scene={S} label="Close" />} middle="about 5 minutes" help={false} right={<View style={{ width: 40 }} />} />
+      <Poster color={S.fg} style={{ marginTop: 34 }}>{title[0]}<B>{title[1]}</B></Poster>
+      <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 300 }}>{desc}</Body>
+      <View style={{ marginTop: 18, gap: 6 }}>
+        {bullets.map((b) => (
+          <View key={b} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ width: 10, height: 2, borderRadius: 1, backgroundColor: COLORS.ember }} />
+            <Small color={S.fg} style={{ fontSize: 14 }}>{b}</Small>
+          </View>
+        ))}
+      </View>
+      <View style={[styles.footRow, { bottom: insets.bottom + 34 }]}>
+        <View />
+        <GoButton scene={S} label="Start" onPress={onStart} />
+      </View>
+    </Scene>
+  );
+}
+
+// Rising sun behind the dawn sea (morning glow).
+function Sun() {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '52%', marginLeft: -140 }}>
+      <Svg width={280} height={280} viewBox="0 0 280 280">
+        <Defs>
+          <RadialGradient id={`glow${id}`} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#FFE8D2" stopOpacity="0.55" />
+            <Stop offset="1" stopColor="#FFE8D2" stopOpacity="0" />
+          </RadialGradient>
+          <RadialGradient id={`sun${id}`} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#FFE8D2" />
+            <Stop offset="0.55" stopColor="#F7C9A3" />
+            <Stop offset="1" stopColor="#FEA77A" />
+          </RadialGradient>
+        </Defs>
+        <Circle cx="140" cy="140" r="140" fill={`url(#glow${id})`} />
+        <Circle cx="140" cy="140" r="100" fill={`url(#sun${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+/* ---------- Morning Glow (F24) ---------- */
 export function Morning({ navigation }) {
   return (
     <Intro
-      title="Morning Glow"
-      icon="sunny"
-      tint="sun"
-      desc="A few minutes of positive affirmations to set a calm, confident and happy tone for your day."
-      bullets={['Calm and centred start', 'Positive affirmations', 'A clear and kind intention for your day']}
+      scene="dawn"
+      sun
+      title={['morning ', 'glow.']}
+      desc="A few minutes of affirmations to set a calm, kind tone for your day."
+      bullets={['A calm, centred start', 'Five affirmations, one at a time', 'A kind intention for your day']}
       onStart={() => navigation.navigate('Affirmations')}
     />
   );
 }
 
-function Wave({ playing }) {
-  const { c } = useTheme();
-  const bars = useRef(Array.from({ length: 21 }, () => new Animated.Value(0.3))).current;
-  useEffect(() => {
-    if (!playing) {
-      bars.forEach((b) => Animated.timing(b, { toValue: 0.3, duration: 300, useNativeDriver: true }).start());
-      return;
-    }
-    const loops = bars.map((b, i) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(b, { toValue: 0.4 + ((i * 37) % 60) / 100, duration: 380 + ((i * 53) % 300), easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-          Animated.timing(b, { toValue: 0.25, duration: 380 + ((i * 29) % 300), easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        ]),
-      ),
-    );
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [playing]);
-  return (
-    <View style={styles.wave}>
-      {bars.map((b, i) => (
-        <Animated.View key={i} style={[styles.bar, { backgroundColor: c.accent, opacity: 0.35 + (1 - Math.abs(i - 10) / 10) * 0.65, transform: [{ scaleY: b }] }]} />
-      ))}
-    </View>
-  );
-}
-
+// Dawn sky, a rising sun over an apricot sea. One affirmation per page, lowercase.
 export function Affirmations({ navigation }) {
-  const { c } = useTheme();
   const s = useStore();
+  const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const fade = useRef(new Animated.Value(1)).current;
-
+  const fade = useState(() => new Animated.Value(1))[0];
+  const S = SCENES.dawn;
   const show = (n) => {
     if (n >= AFFIRMATIONS.length) return navigation.replace('Complete', {});
-    if (n < 0) return;
     Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => {
       setI(n);
-      Animated.timing(fade, { toValue: 1, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+      Animated.timing(fade, { toValue: 1, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     });
   };
-
-  useEffect(() => {
-    if (!playing) return;
-    const id = setTimeout(() => show(i + 1), 7000);
-    return () => clearTimeout(id);
-  }, [playing, i]);
-
   const id = `aff-${i}`;
   return (
-    <Page scroll={false}>
-      <TopBar
-        title="Morning Affirmation"
-        sub={`${i + 1} of ${AFFIRMATIONS.length}`}
-        right={<Press haptic onPress={() => s.toggleSaved(id)}><Ionicons name={s.isSaved(id) ? 'heart' : 'heart-outline'} size={26} color={c.accent} /></Press>}
-      />
-      <Steps total={AFFIRMATIONS.length} index={i} style={{ marginHorizontal: 30, marginTop: 4 }} />
-      <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 110 }}>
-        <View style={{ alignItems: 'center' }}><Turtle size={120} animate={playing} /></View>
-        <Card style={{ marginTop: 18, paddingVertical: 30 }}>
-          <Animated.Text style={[styles.quote, { color: c.text, opacity: fade }]}>{AFFIRMATIONS[i]}</Animated.Text>
-        </Card>
-        <P style={[type.footnote, { marginTop: 10 }]}>Say it slowly, out loud or in your mind.</P>
-        <Wave playing={playing} />
-        <View style={styles.controls}>
-          <Press haptic scaleTo={0.88} onPress={() => show(i - 1)} accessibilityLabel="Previous"><Ionicons name="play-skip-back-outline" size={28} color={c.text} /></Press>
-          <Press scaleTo={0.92} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setPlaying((p) => !p); }} style={[styles.play, { backgroundColor: c.accent }, { borderWidth: StyleSheet.hairlineWidth, borderColor: c.line }]}>
-            <Ionicons name={playing ? 'pause' : 'play'} size={30} color={c.onAccent} style={!playing && { marginLeft: 3 }} />
-          </Press>
-          <Press haptic scaleTo={0.88} onPress={() => show(i + 1)} accessibilityLabel="Next"><Ionicons name="play-skip-forward-outline" size={28} color={c.text} /></Press>
-        </View>
+    <Scene scene={S} sea={{ base: 540, amp: 4, freq: 1.2, speed: 0.6, behind: <Sun /> }}>
+      <Header scene={S} left={<RoundButton scene={S} label="Close" />} right={<Small color={S.fg2}>{`morning glow · ${i + 1} of ${AFFIRMATIONS.length}`}</Small>} />
+      <Animated.Text style={[styles.aff, { color: S.fg, opacity: fade }]} accessibilityLiveRegion="polite">{AFFIRMATIONS[i].toLowerCase()}</Animated.Text>
+      <View style={[styles.footRow, { bottom: insets.bottom + 34 }]}>
+        <HeartButton scene={S} on={s.isSaved(id)} onPress={() => s.toggleSaved(id)} />
+        <Small color="#6A5348">say it slowly</Small>
+        <GoButton scene={S} size={64} bg={COLORS.night} fg={COLORS.moon} label={i === AFFIRMATIONS.length - 1 ? 'Finish' : 'Next affirmation'} onPress={() => show(i + 1)} />
       </View>
-    </Page>
+    </Scene>
   );
 }
 
@@ -131,11 +126,10 @@ export function Affirmations({ navigation }) {
 export function Evening({ navigation }) {
   return (
     <Intro
-      title="Evening Unwind"
-      icon="moon"
-      tint="lilac"
-      desc="A short, soothing practice to reflect, let go and end your day with calm and gratitude."
-      bullets={['Reflect on your day', 'Release what felt heavy', 'Gratitude and a positive mindset for tomorrow']}
+      scene="dusk"
+      title={['evening ', 'unwind.']}
+      desc="A short practice to reflect, let go and end the day kindly."
+      bullets={['Reflect on your day', 'Set down what felt heavy', 'A little gratitude for tomorrow']}
       onStart={() => navigation.navigate('Reflection')}
     />
   );
@@ -143,218 +137,218 @@ export function Evening({ navigation }) {
 
 // FR-04: shown inside Evening Unwind as soon as an answer contains crisis words.
 function CrisisCard({ navigation }) {
-  const { c } = useTheme();
   const s = useStore();
   return (
-    <Card tint="rose" style={{ marginTop: 16 }}>
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-        <Ionicons name="heart" size={22} color={c.danger} />
-        <Text style={[type.headline, { color: c.text, flex: 1 }]}>It sounds like things are really hard right now.</Text>
-      </View>
-      <Text style={[type.subhead, { color: c.secondary, marginTop: 6 }]}>You don’t have to carry this alone. Talking to someone can help, right now, for free.</Text>
+    <View style={styles.crisis}>
+      <Text style={{ fontFamily: FONT.light, fontSize: 20, lineHeight: 24, color: COLORS.moon }}>it sounds like things are really hard right now.</Text>
+      <Small color="#C4BBCB" style={{ marginTop: 6, fontSize: 13.5, lineHeight: 19 }}>You don’t have to carry this alone. Talking to someone can help, right now, for free.</Small>
       <View style={{ gap: 8, marginTop: 12 }}>
         {s.helplines.map((h) => (
-          <Press key={h.number} haptic onPress={() => Linking.openURL(`tel:${h.number}`)} accessibilityRole="button" accessibilityLabel={`Call ${h.name}`} style={[styles.crisisCall, { backgroundColor: c.card }]}>
-            <Ionicons name="call" size={18} color={c.danger} />
-            <Text style={[type.headline, { color: c.text, flex: 1 }]}>{h.name}</Text>
-            <Text style={[type.headline, { color: c.danger }]}>{h.display || h.number}</Text>
+          <Press key={h.number} haptic onPress={() => Linking.openURL(`tel:${h.number}`)} accessibilityRole="button" accessibilityLabel={`Call ${h.name}, ${h.number}`} style={styles.crisisCall}>
+            <Text style={{ fontFamily: FONT.sansSemi, fontSize: 15, color: COLORS.night, flex: 1 }}>{h.name}</Text>
+            <Text style={{ fontFamily: FONT.bold, fontSize: 18, color: COLORS.night }}>{h.display || h.number}</Text>
           </Press>
         ))}
       </View>
-      <Button variant="text" title="More ways to get support" onPress={() => navigation.navigate('Support')} style={{ marginTop: 4 }} />
-    </Card>
+      <TextButton title="more ways to get support" color={COLORS.moon} underline onPress={() => navigation.navigate('Support')} />
+    </View>
   );
 }
 
 export function Reflection({ navigation }) {
-  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState(REFLECTIONS.map(() => ''));
   const last = i === REFLECTIONS.length - 1;
   const crisis = answers.some(isCrisis);
+  const S = SCENES.dusk;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Page footer={<Button title={last ? 'Finish' : 'Continue'} icon={last ? 'checkmark' : 'arrow-forward'} onPress={() => (last ? navigation.replace('Complete', {}) : setI(i + 1))} />}>
-        <TopBar title="Night Reflection" sub={`${i + 1} of ${REFLECTIONS.length}`} onBack={() => (i ? setI(i - 1) : navigation.goBack())} />
-        <Steps total={REFLECTIONS.length} index={i} style={{ marginHorizontal: 30, marginTop: 4, marginBottom: 18 }} />
-        <View style={[styles.scene, { backgroundColor: c.tints.lilac.bg, height: 170 }]}>
-          <Ionicons name="moon" size={36} color={c.tints.lilac.fg} style={styles.sceneIcon} />
-          <Ionicons name="star" size={14} color={c.tints.lilac.fg} style={{ position: 'absolute', left: 30, top: 34, opacity: 0.6 }} />
-          <Ionicons name="star" size={10} color={c.tints.lilac.fg} style={{ position: 'absolute', left: 70, top: 20, opacity: 0.5 }} />
-          <Turtle size={120} />
-        </View>
-        <Card style={{ marginTop: 16 }}>
-          <Text style={[styles.prompt, { color: c.text }]}>{REFLECTIONS[i]}</Text>
-          <TextInput
-            key={i}
-            multiline
-            value={answers[i]}
-            onChangeText={(t) => setAnswers((a) => a.map((x, j) => (j === i ? t : x)))}
-            placeholder="Write a few words, or simply reflect in your mind."
-            placeholderTextColor={c.tertiary}
-            selectionColor={c.accent}
-            style={[type.body, styles.area, { color: c.text, backgroundColor: c.bg, borderColor: c.separator }]}
-          />
-        </Card>
+      <Scene scene={S} scroll sea={{ base: 640, amp: 5, freq: 1.4, speed: 0.7 }} bottomInset={110}>
+        <Header
+          scene={S}
+          left={<RoundButton scene={S} icon={i ? 'back' : 'x'} label={i ? 'Previous question' : 'Close'} onPress={() => (i ? setI(i - 1) : navigation.goBack())} />}
+          right={<Small color={S.fg2}>{`evening unwind · ${i + 1} of ${REFLECTIONS.length}`}</Small>}
+        />
+        <Poster size="d2" color={S.fg} style={{ marginTop: 26 }}>{REFLECTIONS[i].toLowerCase()}</Poster>
+        <TextInput
+          key={i}
+          multiline
+          value={answers[i]}
+          onChangeText={(t) => setAnswers((a) => a.map((x, j) => (j === i ? t : x)))}
+          placeholder="Write a few words, or simply reflect in your mind."
+          placeholderTextColor="#A69BB0"
+          selectionColor={COLORS.apricot}
+          accessibilityLabel={REFLECTIONS[i]}
+          style={styles.area}
+        />
         {crisis ? <CrisisCard navigation={navigation} /> : null}
-        <View style={{ alignItems: 'center', marginTop: 16 }}>
-          <Press haptic scaleTo={0.92} style={[styles.mic, { backgroundColor: c.accentSoft }]} accessibilityLabel="Speak">
-            <Ionicons name="mic-outline" size={30} color={c.accent} />
-          </Press>
-          <Text style={[type.footnote, { color: c.secondary, marginTop: 8 }]}>You can speak, or simply reflect in your mind.</Text>
-        </View>
-      </Page>
+      </Scene>
+      <View style={[styles.footRow, { bottom: insets.bottom + 30 }]}>
+        <Lines total={REFLECTIONS.length} index={i} color={COLORS.moon} fill />
+        <GoButton scene={S} label={last ? 'Finish' : 'Next question'} onPress={() => (last ? navigation.replace('Complete', {}) : setI(i + 1))} />
+      </View>
     </KeyboardAvoidingView>
   );
 }
 
-/* ---------- Breathe ---------- */
-export function Breathe({ navigation }) {
-  const { c } = useTheme();
-  return (
-    <Page>
-      <TopBar title="Breathe" />
-      <View style={[styles.scene, { backgroundColor: c.tints.mint.bg }]}>
-        <Ionicons name="leaf" size={34} color={c.tints.mint.fg} style={styles.sceneIcon} />
-        <Turtle size={150} />
-      </View>
-      <H size="largeTitle" style={{ marginTop: 18 }}>Take a Breath</H>
-      <P style={{ marginTop: 8, marginBottom: 22 }}>Simple, guided breathing exercises to help you relax, reset and feel calmer.</P>
-      <Group>
-        {BREATHS.map((b, i) => (
-          <ListRow
-            key={b.key}
-            icon={b.icon}
-            tint={b.tint}
-            title={b.name}
-            sub={`${b.desc} · ${b.steps.map((x) => x[1]).join('-')}`}
-            last={i === BREATHS.length - 1}
-            onPress={() => navigation.navigate('BreatheSession', { k: b.key })}
-          />
-        ))}
-      </Group>
-    </Page>
-  );
-}
+/* ---------- Breathe (F25) ---------- */
+// The tide comes in as you breathe in, holds, and goes out as you breathe out.
+// Patterns are the app's own four (box, calm, 4-7-8, sleep); no new timings.
+const PAT_LABEL = { box: 'box', calm: 'calm', relax: '4-7-8', sleep: 'sleep' };
+const LOW = 640; // sea level at rest (design px)
+const HIGH = 250; // sea level at the top of a breath in
 
-const MIN = 0.6;
-export function BreatheSession({ navigation, route }) {
-  const b = BREATHS.find((x) => x.key === route.params.k);
-  const { c } = useTheme();
+export function Breathe({ navigation, route, nav, tab }) {
+  const go = nav || navigation;
   const s = useStore();
+  const insets = useSafeAreaInsets();
+  const [k, setK] = useState(route?.params?.k || 'box');
+  const b = BREATHS.find((x) => x.key === k) || BREATHS[0];
   const [running, setRunning] = useState(false);
   const [phase, setPhase] = useState(0);
   const [left, setLeft] = useState(b.steps[0][1]);
   const [cycles, setCycles] = useState(0);
-  const scale = useRef(new Animated.Value(MIN)).current;
+  const [level, setLevel] = useState({ base: LOW, ms: 1200 });
   const timers = useRef([]);
+  const S = SCENES.night;
 
-  const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
-
+  const clear = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  };
   const run = (i) => {
     const [label, secs] = b.steps[i];
     setPhase(i);
     setLeft(secs);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
-    const target = label === 'Inhale' ? 1 : label === 'Exhale' ? MIN : null;
-    if (target !== null) Animated.timing(scale, { toValue: target, duration: secs * 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }).start();
-    for (let k = 1; k < secs; k++) timers.current.push(setTimeout(() => setLeft(secs - k), k * 1000));
-    timers.current.push(setTimeout(() => {
-      const n = (i + 1) % b.steps.length;
-      if (n === 0) setCycles((x) => x + 1);
-      run(n);
-    }, secs * 1000));
+    if (label === 'Inhale') setLevel({ base: HIGH, ms: secs * 1000 });
+    if (label === 'Exhale') setLevel({ base: LOW, ms: secs * 1000 });
+    for (let n = 1; n < secs; n++) timers.current.push(setTimeout(() => setLeft(secs - n), n * 1000));
+    timers.current.push(
+      setTimeout(() => {
+        const n = (i + 1) % b.steps.length;
+        if (n === 0) setCycles((x) => x + 1);
+        run(n);
+      }, secs * 1000),
+    );
   };
-
+  const stop = () => {
+    clear();
+    setRunning(false);
+    setPhase(0);
+    setLevel({ base: LOW, ms: 1600 });
+  };
   const toggle = () => {
-    if (running) {
-      clear();
-      scale.stopAnimation();
-      setRunning(false);
-    } else {
+    if (running) stop();
+    else {
       setRunning(true);
-      run(phase);
+      run(0);
     }
   };
-
   useEffect(() => clear, []);
-  const [label, secs, hint] = b.steps[phase];
+  const pick = (key) => {
+    stop();
+    setCycles(0);
+    setK(key);
+  };
+  const [label] = b.steps[phase];
+  const word = { Inhale: 'in', Exhale: 'out', Hold: 'hold' }[label] || lower(label);
+  const navH = tab ? NAV_H + Math.max(insets.bottom, 10) : 0;
 
   return (
-    <Page scroll={false}>
-      <TopBar
-        title={b.name}
-        right={<Press haptic onPress={() => s.toggleSaved(b.key)}><Ionicons name={s.isSaved(b.key) ? 'heart' : 'heart-outline'} size={26} color={c.accent} /></Press>}
+    <Scene scene={S} sea={{ base: level.base, baseMs: level.ms, amp: 5, freq: 1.4, speed: 1, turtle: true, tx: 240, stars: true }}>
+      <Header
+        scene={S}
+        left={tab ? <Text style={styles.mini}>breathe</Text> : <RoundButton scene={S} label="Close" />}
       />
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 }}>
-        <View style={styles.stage}>
-          <Animated.View style={[styles.circle, { backgroundColor: c.accentSoft, transform: [{ scale }] }]} />
-          <Animated.View style={[styles.circle, styles.ring, { borderColor: c.accent, transform: [{ scale: scale.interpolate({ inputRange: [MIN, 1], outputRange: [MIN * 1.12, 1.12] }) }] }]} />
-          <Text style={[styles.count, { color: c.accent }]}>{running ? left : secs}</Text>
-          <Text style={[type.footnote, { color: c.secondary }]}>of {secs}</Text>
-        </View>
-        <H size="largeTitle" style={{ marginTop: 34 }}>{running ? label : 'Ready?'}</H>
-        <P style={{ marginTop: 6 }}>{running ? hint : `Follow the circle. ${b.steps.map((x) => `${x[0]} ${x[1]}`).join(' · ')}`}</P>
-        <Text style={[type.footnote, { color: c.tertiary, marginTop: 10 }]}>{cycles ? `${cycles} ${cycles === 1 ? 'cycle' : 'cycles'} complete` : ' '}</Text>
-        <View style={[styles.controls, { marginTop: 22 }]}>
-          <Press scaleTo={0.92} onPress={toggle} style={[styles.play, { backgroundColor: c.accent }, { borderWidth: StyleSheet.hairlineWidth, borderColor: c.line }]} accessibilityLabel={running ? 'Pause' : 'Start'}>
-            <Ionicons name={running ? 'pause' : 'play'} size={30} color={c.onAccent} style={!running && { marginLeft: 3 }} />
-          </Press>
-        </View>
-        {cycles >= 2 ? <Button variant="text" title="I feel calmer, finish" onPress={() => { clear(); navigation.replace('Complete', {}); }} /> : null}
+      <Poster size="d2" color={S.fg} style={{ marginTop: 14 }}>follow <B>the tide.</B></Poster>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
+        <Choices scene={S} size={14} gap={18} options={BREATHS.map((x) => [x.key, PAT_LABEL[x.key] || x.key])} value={k} onChange={pick} />
+        <HeartButton scene={S} size={40} on={s.isSaved(b.key)} onPress={() => s.toggleSaved(b.key)} />
       </View>
-    </Page>
+
+      <View pointerEvents="none" style={styles.bw} accessibilityLiveRegion="polite">
+        {running ? (
+          <>
+            <Text style={styles.bwB}>{word}</Text>
+            <Text style={styles.bwS}>{left}</Text>
+          </>
+        ) : (
+          <>
+            <Text style={[styles.bwB, { fontSize: 40, lineHeight: 44 }]}>ready?</Text>
+            <Text style={[styles.bwS, { fontSize: 16 }]}>{`${b.steps.map((x) => x[1]).join('·')} · in as the water rises`}</Text>
+          </>
+        )}
+      </View>
+
+      <View style={[styles.bstart, { bottom: navH + 40 }]}>
+        <GoButton scene={S} bg={COLORS.moon} fg={COLORS.night} icon={running ? 'pause' : 'play'} label={running ? 'Stop' : 'Start'} onPress={toggle} />
+        {cycles >= 2 ? (
+          <TextButton
+            title="i feel calmer, finish"
+            color={COLORS.moon}
+            underline
+            onPress={() => {
+              stop();
+              go.navigate('Complete', {});
+            }}
+          />
+        ) : (
+          <Small color={S.fg2} style={{ marginTop: 10, minHeight: 20 }}>{cycles ? `${cycles} ${cycles === 1 ? 'breath' : 'breaths'} so far` : ' '}</Small>
+        )}
+      </View>
+    </Scene>
   );
+}
+
+// Older links open a pattern directly.
+export function BreatheSession(props) {
+  return <Breathe {...props} />;
 }
 
 /* ---------- Tiny Resets ---------- */
 export function TinyResets() {
-  const { c } = useTheme();
   const [done, setDone] = useState([]);
+  const S = SCENES.mist;
   return (
-    <Page>
-      <TopBar title="Tiny Resets" />
-      <H size="largeTitle" style={{ marginTop: 6 }}>Small things, big relief</H>
-      <P style={{ marginTop: 8, marginBottom: 22 }}>Pick one. Tap it when you’re done. No pressure to do them all.</P>
-      {TINY_RESETS.map((t) => {
+    <Scene scene={S} scroll sea={{ base: 730, amp: 3, freq: 1.3, speed: 0.6 }}>
+      <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} />
+      <Poster size="d2" color={S.fg} style={{ marginTop: 16 }}>small things, <B>big relief.</B></Poster>
+      <Small color={S.fg2} style={{ marginTop: 8, marginBottom: 18, fontSize: 13.5 }}>Pick one. Tap it when you’re done. No pressure to do them all.</Small>
+      {TINY_RESETS.map((t, i) => {
         const on = done.includes(t.title);
         return (
-          <Press
+          <Row
             key={t.title}
-            scaleTo={0.98}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setDone((d) => (on ? d.filter((x) => x !== t.title) : [...d, t.title])); }}
-            style={[styles.reset, { backgroundColor: c.card }, { borderWidth: StyleSheet.hairlineWidth, borderColor: c.line }]}
-          >
-            <Badge icon={t.icon} tint={t.tint} />
-            <View style={{ flex: 1 }}>
-              <Text style={[type.headline, { color: on ? c.secondary : c.text, textDecorationLine: on ? 'line-through' : 'none' }]}>{t.title}</Text>
-              <Text style={[type.footnote, { color: c.secondary }]}>~ {t.mins} min</Text>
-            </View>
-            <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={28} color={on ? c.accent : c.tertiary} />
-          </Press>
+            scene={S}
+            title={lower(t.title)}
+            sub={`about ${t.mins} min`}
+            titleStyle={on ? { textDecorationLine: 'line-through', color: S.fg2 } : null}
+            label={`${t.title}${on ? ', done' : ''}`}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setDone((d) => (on ? d.filter((x) => x !== t.title) : [...d, t.title]));
+            }}
+            right={<Squig amp={on ? 1 : 3 + i * 2} color={on ? COLORS.ember : S.fg2} w={34} h={20} f={1.5} />}
+          />
         );
       })}
-      {done.length ? <P style={{ marginTop: 10, color: c.accent }}>{done.length} done. That’s real care for yourself.</P> : null}
-    </Page>
+      {done.length ? <Small color={S.fg} style={{ marginTop: 14, fontSize: 14 }}>{`${done.length} done. That’s real care for yourself.`}</Small> : null}
+    </Scene>
   );
 }
 
 const styles = StyleSheet.create({
-  crisisCall: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, height: 48, borderRadius: radius.md },
-  scene: { height: 200, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 18, overflow: 'hidden' },
-  sceneIcon: { position: 'absolute', top: 22, right: 30 },
-  bullet: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
-  quote: { fontSize: 26, lineHeight: 34, fontWeight: '600', fontStyle: 'italic', textAlign: 'center', letterSpacing: -0.3 },
-  wave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, height: 44, marginTop: 18 },
-  bar: { width: 4, height: 40, borderRadius: 2 },
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 44, marginTop: 14 },
-  play: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
-  prompt: { fontSize: 22, lineHeight: 29, fontWeight: '600', fontStyle: 'italic', textAlign: 'center' },
-  area: { marginTop: 14, minHeight: 110, borderRadius: radius.md, borderWidth: 1, padding: 14, textAlignVertical: 'top' },
-  mic: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
-  stage: { width: 260, height: 260, alignItems: 'center', justifyContent: 'center' },
-  circle: { position: 'absolute', width: 240, height: 240, borderRadius: 120 },
-  ring: { backgroundColor: 'transparent', borderWidth: 1.5, opacity: 0.6 },
-  count: { fontSize: 72, fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -2 },
-  reset: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: radius.md, marginBottom: 10 },
+  footRow: { position: 'absolute', left: PAD, right: PAD, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  aff: { marginTop: 40, fontFamily: FONT.light, fontSize: 42, lineHeight: 42, letterSpacing: -1.9, minHeight: 180 },
+  crisis: { marginTop: 16, padding: 16, borderRadius: 16, backgroundColor: 'rgba(14,22,38,0.86)' },
+  crisisCall: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, height: 48, borderRadius: 24, backgroundColor: COLORS.moon },
+  area: { marginTop: 18, minHeight: 120, fontFamily: FONT.sans, fontSize: 16, lineHeight: 23, color: COLORS.moon, borderBottomWidth: 1, borderBottomColor: 'rgba(244,239,230,0.25)', paddingVertical: 10, textAlignVertical: 'top' },
+  mini: { fontFamily: FONT.bold, fontSize: 19, letterSpacing: -0.6, color: COLORS.moon },
+  bw: { position: 'absolute', left: 0, right: 0, top: '32%', alignItems: 'center' },
+  bwB: { fontFamily: FONT.light, fontSize: 64, lineHeight: 66, letterSpacing: -3, color: COLORS.moon },
+  bwS: { fontFamily: FONT.light, fontSize: 30, color: COLORS.moon, opacity: 0.85, fontVariant: ['tabular-nums'] },
+  bstart: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });
+
