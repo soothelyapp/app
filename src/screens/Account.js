@@ -1,417 +1,430 @@
-import { useState } from 'react';
-import { Linking, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import Turtle from '../components/Turtle';
-import { LookGrid, ModeSwitch } from '../components/ThemePicker';
+import Svg, { Path, Rect } from 'react-native-svg';
 import Press from '../components/Press';
-import { Badge, Button, Card, Group, H, ListRow, P, Page, Steps, TopBar } from '../components/ui';
+import Sea, { Squig } from '../components/Sea';
+import {
+  B, Body, Choices, GoButton, Header, Icon, Lines, NAV_H, PAD, Pill, PickList, Poster, RoundButton, Row, Scene, Small, TextButton, Toggle,
+} from '../components/v11';
 import { useStore } from '../store';
-import { radius, shadow, type, useTheme } from '../theme';
+import { COLORS, FONT, SCENES, useTheme } from '../theme';
 import { AFFIRMATIONS, BREATHS, FEELINGS, GROUNDING } from '../content';
-import { GOALS, HELPS, goalLabel } from '../options';
+import { GOALS, HELPS } from '../options';
+import { tideStats, useTides } from '../tides';
 import { DemoTools } from './Privacy';
 
-/* ---------- Get Support ---------- */
+const call = (n) => Linking.openURL(`tel:${n}`);
+
+/* ---------- The lighthouse (F32 to F34, BR-03) ---------- */
+// Deep night with a lighthouse beam. Free, offline, never gated. Lighthouse red lives here.
+function Lighthouse() {
+  const sweep = useState(() => new Animated.Value(0))[0];
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(sweep, { toValue: 1, duration: 3500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(sweep, { toValue: 0, duration: 3500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [sweep]);
+  const rotate = sweep.interpolate({ inputRange: [0, 1], outputRange: ['-7deg', '9deg'] });
+  return (
+    <View pointerEvents="none" style={styles.lhWrap}>
+      <Animated.View style={[styles.beam, { transform: [{ translateX: 210 }, { rotate }, { translateX: -210 }] }]}>
+        <Svg width={420} height={120} viewBox="0 0 420 120">
+          <Path d="M420 54 0 0v120l420-54z" fill="#FFECC8" opacity={0.32} />
+        </Svg>
+      </Animated.View>
+      <Svg width={104} height={228} viewBox="0 0 150 330" style={{ position: 'absolute', right: 4, top: 0 }}>
+        <Path d="M52 330 60 112h30l8 218z" fill="#E9E2D6" />
+        <Path d="M57.4 190h35.2l1.7 44H55.7zM55.2 260h39.6l1.6 44H53.6zM59.6 130h30.8l1.4 30H58.2z" fill={COLORS.beacon} />
+        <Rect x="58" y="80" width="34" height="32" rx="3" fill="#FFE7C2" />
+        <Path d="M52 82 75 58l23 24z" fill={COLORS.beacon} />
+        <Rect x="50" y="110" width="50" height="6" rx="2" fill="#2B3550" />
+      </Svg>
+    </View>
+  );
+}
+
+function HelpNumber({ h }) {
+  return (
+    <Press haptic onPress={() => call(h.number)} accessibilityRole="button" accessibilityLabel={`Call ${h.name}, ${h.number}. ${h.note}`} style={{ marginTop: 16 }}>
+      <Text style={styles.num}>{h.display || h.number}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, maxWidth: 260 }}>
+        <View style={styles.callPill}>
+          <Icon name="phone" size={14} color="#FFFFFF" strokeWidth={2} />
+          <Text style={{ fontFamily: FONT.sansSemi, fontSize: 13, color: '#FFFFFF' }}>call</Text>
+        </View>
+        <Small color="#B4BECC" style={{ flex: 1, fontSize: 13 }}>{`${h.name} · ${h.note}`}</Small>
+      </View>
+    </Press>
+  );
+}
+
 export function Support({ navigation }) {
-  const { c } = useTheme();
-  const call = (n) => Linking.openURL(`tel:${n}`);
-  const rows = [
-    { icon: 'call', tint: 'rose', title: 'Call Emergency Services (112)', sub: 'For any urgent safety concern or immediate help in India.', on: () => call('112') },
-    { icon: 'headset', tint: 'lilac', title: 'Mental Health Helplines', sub: 'Talk to a trained professional, anytime.', on: () => navigation.navigate('Helplines') },
-    { icon: 'people', tint: 'mint', title: 'Reach Out to Someone You Trust', sub: 'A friend, family member or colleague can support you right now.', on: () => Linking.openURL('sms:') },
-    { icon: 'flower', tint: 'sun', title: 'Try a Grounding Exercise', sub: 'A simple, quick exercise to feel calmer in the moment.', on: () => navigation.navigate('Grounding') },
+  const s = useStore();
+  const S = SCENES.night;
+  const insets = useSafeAreaInsets();
+  const line = 'rgba(244,239,230,0.14)';
+  const alt = [
+    ['text someone you trust', 'a message is written for you', () => Linking.openURL(`sms:?body=${encodeURIComponent('I’m having a hard time. Can you talk?')}`)],
+    ['5-4-3-2-1 grounding', 'come back to the room, one sense at a time', () => navigation.navigate('Grounding')],
+    ...(s.helplines.length > 2 ? [['more helplines', 'free and confidential, in India', () => navigation.navigate('Helplines')]] : []),
   ];
   return (
-    <Page>
-      <TopBar title="Get Support" />
-      <View style={styles.supportHead}>
-        <View style={{ flex: 1 }}>
-          <Text style={[type.largeTitle, { color: c.text, fontSize: 28 }]}>You don’t have to face this alone.</Text>
-          <Text style={[type.subhead, { color: c.secondary, marginTop: 8 }]}>Here are some ways to get immediate support and feel safer.</Text>
+    <View style={{ flex: 1, backgroundColor: S.sky0 }}>
+      <Sea scene={S} base={600} amp={5} freq={1.2} speed={0.7} stars />
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: PAD, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+        <View style={{ position: 'absolute', top: insets.top + 70, right: 0, left: 0 }}><Lighthouse /></View>
+        <Header scene={S} left={<RoundButton scene={S} label="Close" />} help={false} />
+        <Poster size="d2" color={S.fg} style={{ marginTop: 14, maxWidth: 230 }}>you’re not alone. <B>the lighthouse is always on.</B></Poster>
+        {s.helplines.slice(0, 2).map((h) => <HelpNumber key={h.number} h={h} />)}
+        <View style={{ marginTop: 22, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: line }}>
+          {alt.map(([t, sub, on]) => (
+            <Press key={t} onPress={on} accessibilityRole="button" accessibilityLabel={`${t}. ${sub}`} style={[styles.alt, { borderBottomColor: line }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: FONT.display, fontSize: 19, letterSpacing: -0.4, color: COLORS.moon }}>{t}</Text>
+                <Small color="#8D99AB" style={{ fontSize: 12 }}>{sub}</Small>
+              </View>
+              <Icon name="chev" size={18} color={COLORS.moon} />
+            </Press>
+          ))}
         </View>
-        <Turtle size={100} />
-      </View>
-      {rows.map((r) => (
-        <Card key={r.title} tint={r.tint} onPress={r.on} style={styles.supportRow}>
-          <View style={[styles.supportIcon, { backgroundColor: c.card }]}>
-            <Ionicons name={r.icon} size={24} color={c.tints[r.tint].fg} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[type.headline, { color: c.text }]}>{r.title}</Text>
-            <Text style={[type.footnote, { color: c.secondary, marginTop: 2 }]}>{r.sub}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={c.text} />
-        </Card>
-      ))}
-      <View style={{ height: 80 }} />
-    </Page>
+        <Small color="#8D99AB" style={{ marginTop: 16, fontSize: 11.5, lineHeight: 17 }}>
+          Soothely is not a medical device and does not replace professional care. The lighthouse is always free and works without internet. Outside India, call your local emergency number.
+        </Small>
+      </ScrollView>
+    </View>
   );
 }
 
 export function Helplines() {
-  const { c } = useTheme();
   const s = useStore();
+  const S = SCENES.night;
+  const insets = useSafeAreaInsets();
   return (
-    <Page>
-      <TopBar title="Helplines" />
-      <P style={{ marginBottom: 20, marginTop: 6 }}>Free, confidential and available in India. Tap to call.</P>
-      {s.helplines.map((h) => (
-        <Card key={h.number} onPress={() => Linking.openURL(`tel:${h.number}`)} style={[styles.supportRow, { marginBottom: 12 }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={[type.headline, { color: c.text }]}>{h.name}</Text>
-            <Text style={[type.title3, { color: c.accent, marginTop: 2 }]}>{h.display || h.number}</Text>
-            <Text style={[type.footnote, { color: c.secondary }]}>{h.note}</Text>
-          </View>
-          <View style={[styles.callBtn, { backgroundColor: c.accent }]}>
-            <Ionicons name="call" size={22} color={c.onAccent} />
-          </View>
-        </Card>
-      ))}
-      <Card tint="lilac" style={{ marginTop: 8 }}>
-        <Text style={[type.footnote, { color: c.secondary }]}>Outside India? Contact your local emergency number, or search “crisis helpline” with your country name.</Text>
-      </Card>
-    </Page>
+    <View style={{ flex: 1, backgroundColor: S.sky0 }}>
+      <Sea scene={S} base={680} amp={4} freq={1.2} speed={0.7} stars />
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: PAD, paddingBottom: insets.bottom + 30 }}>
+        <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} help={false} />
+        <Poster size="d2" color={S.fg} style={{ marginTop: 14 }}>free, confidential, <B>one tap away.</B></Poster>
+        {s.helplines.map((h) => <HelpNumber key={h.number} h={h} />)}
+        <Small color="#8D99AB" style={{ marginTop: 20, fontSize: 12.5 }}>Outside India? Call your local emergency number, or search “crisis helpline” with your country name.</Small>
+      </ScrollView>
+    </View>
   );
 }
 
+/* ---------- 5-4-3-2-1 (F34) ---------- */
+const HINTS = [
+  'Look around slowly. Name them in your head.',
+  'Your sleeve, the chair, the floor under your feet.',
+  'Near sounds first, then far ones.',
+  'Or two smells you like, if nothing is near.',
+  'Or take one slow sip of water.',
+];
 export function Grounding({ navigation }) {
-  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
-  const [taps, setTaps] = useState(0);
   const g = GROUNDING[i];
   const last = i === GROUNDING.length - 1;
-  const ready = taps >= g.n;
-  const next = () => {
-    if (last) return navigation.replace('Complete', {});
-    setI(i + 1);
-    setTaps(0);
-  };
+  const S = SCENES.mist;
   return (
-    <Page scroll={false} footer={<Button title={last ? 'Finish' : 'Next'} disabled={!ready} onPress={next} />}>
-      <TopBar title="5-4-3-2-1 Grounding" />
-      <Steps total={5} index={i} style={{ marginHorizontal: 30, marginTop: 4 }} />
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: 60 }}>
-        <Badge icon={g.icon} tint="lilac" size={110} />
-        <H size="largeTitle" style={{ marginTop: 22 }}>Notice {g.n} {g.sense}</H>
-        <P style={{ marginTop: 8 }}>Take your time. Tap a circle each time you notice one.</P>
-        <View style={styles.tapRow}>
-          {Array.from({ length: g.n }).map((_, k) => {
-            const on = k < taps;
-            return (
-              <Press
-                key={`${i}-${k}`}
-                scaleTo={0.85}
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setTaps(Math.max(taps, k + 1)); }}
-                style={[styles.tap, { backgroundColor: on ? c.accent : c.card, borderColor: c.accent }]}
-              >
-                {on ? <Ionicons name="checkmark" size={22} color={c.onAccent} /> : null}
-              </Press>
-            );
-          })}
-        </View>
+    <Scene scene={S} sea={{ base: 690, amp: 5, freq: 1.3, speed: 0.6 }}>
+      <Header scene={S} left={<RoundButton scene={S} label="Close" />} right={<Small color={S.fg2}>grounding</Small>} />
+      <Text style={styles.gnum} accessibilityLabel={`${g.n} ${g.sense}`}>{g.n}</Text>
+      <Text style={styles.gsense}>{g.sense}</Text>
+      <Body color={S.fg2} style={{ marginTop: 12, maxWidth: 260 }}>{HINTS[i]}</Body>
+      <View style={[styles.foot, { bottom: insets.bottom + 30 }]}>
+        <Lines total={GROUNDING.length} index={i} color={S.fg} fill />
+        <GoButton
+          scene={S}
+          label={last ? 'Finish' : 'Done, next sense'}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            if (last) navigation.replace('Complete', {});
+            else setI(i + 1);
+          }}
+        />
       </View>
-    </Page>
+    </Scene>
   );
 }
 
-/* ---------- Saved (tab) ---------- */
-export function Saved({ nav }) {
-  const { c } = useTheme();
+/* ---------- Saved (now a section of tides) ---------- */
+export function SavedList({ nav, scene }) {
   const s = useStore();
+  const S = scene || SCENES.mist;
   const feelings = FEELINGS.filter((f) => s.isSaved(f.key));
   const breaths = BREATHS.filter((b) => s.isSaved(b.key));
   const affs = AFFIRMATIONS.map((a, i) => [a, `aff-${i}`]).filter(([, id]) => s.isSaved(id));
   const empty = !feelings.length && !breaths.length && !affs.length;
   return (
     <View>
-      <Text style={[type.largeTitle, { color: c.text, marginTop: 6 }]}>Saved</Text>
-      <Text style={[type.subhead, { color: c.secondary, marginTop: 4, marginBottom: 20 }]}>Your favourite practices, ready when you need them.</Text>
-      {empty ? (
-        <Card style={{ alignItems: 'center', paddingVertical: 30 }}>
-          <Turtle size={110} />
-          <Text style={[type.headline, { color: c.text, marginTop: 12 }]}>Nothing saved yet</Text>
-          <Text style={[type.footnote, { color: c.secondary, marginTop: 4, textAlign: 'center' }]}>Tap the heart on any practice to keep it here.</Text>
-        </Card>
-      ) : null}
-      {feelings.length ? (
-        <Group title="My Journeys">
-          {feelings.map((f, i) => (
-            <ListRow key={f.key} icon={f.icon} tint={f.tint} title={f.reset} sub="Audio Journey · 10 min" last={i === feelings.length - 1} onPress={() => nav.navigate('AudioJourney', { k: f.key })} />
-          ))}
-        </Group>
-      ) : null}
-      {breaths.length ? (
-        <Group title="Breathing">
-          {breaths.map((b, i) => (
-            <ListRow key={b.key} icon={b.icon} tint={b.tint} title={b.name} sub={b.desc} last={i === breaths.length - 1} onPress={() => nav.navigate('BreatheSession', { k: b.key })} />
-          ))}
-        </Group>
-      ) : null}
-      {affs.length ? (
-        <Group title="Affirmations">
-          {affs.map(([a, id], i) => (
-            <ListRow
-              key={id}
-              icon="sunny-outline"
-              tint="sun"
-              title={a}
-              last={i === affs.length - 1}
-              right={<Press haptic onPress={() => s.toggleSaved(id)}><Ionicons name="heart" size={22} color={c.accent} /></Press>}
-            />
-          ))}
-        </Group>
-      ) : null}
+      {empty ? <Small color={S.fg2} style={{ fontSize: 13.5 }}>Nothing saved yet. Tap the heart on any reset, breath or affirmation to keep it here.</Small> : null}
+      {feelings.map((f) => (
+        <Row key={f.key} scene={S} title={f.reset.toLowerCase()} sub="10-minute reset" onPress={() => nav.navigate('AudioJourney', { k: f.key })} right={<Icon name="chev" size={16} color={S.fg2} />} />
+      ))}
+      {breaths.map((b) => (
+        <Row key={b.key} scene={S} title={b.name.toLowerCase()} sub={b.desc} onPress={() => nav.navigate('BreatheSession', { k: b.key })} right={<Icon name="chev" size={16} color={S.fg2} />} />
+      ))}
+      {affs.map(([a, id]) => (
+        <Row
+          key={id}
+          scene={S}
+          title={a.toLowerCase()}
+          titleStyle={{ fontSize: 17 }}
+          right={
+            <Press haptic onPress={() => s.toggleSaved(id)} accessibilityRole="button" accessibilityLabel="Remove from saved" hitSlop={10}>
+              <Icon name="heart" size={20} color={S.fg} fill={S.fg} />
+            </Press>
+          }
+        />
+      ))}
     </View>
   );
 }
+export function Saved(props) {
+  return <MyJourney {...props} />;
+}
 
-/* ---------- Profile (tab) ---------- */
-export function Profile({ nav }) {
-  const { c } = useTheme();
+/* ---------- Tides · My Journey (F37, FR-03) ---------- */
+export function MyJourney({ nav, navigation, tab }) {
+  const go = nav || navigation;
   const s = useStore();
+  const insets = useSafeAreaInsets();
+  const tides = useTides();
+  const st = tideStats(tides);
+  const S = SCENES.mist;
+  const line = 'rgba(18,24,38,0.09)';
   return (
-    <View>
-      <View style={styles.profileTop}>
-        <Text style={[type.largeTitle, { color: c.text }]}>Profile</Text>
-        <Press haptic scaleTo={0.9} onPress={() => nav.navigate('Settings')} style={[styles.gear, { backgroundColor: c.card }, { borderWidth: StyleSheet.hairlineWidth, borderColor: c.line }]} accessibilityLabel="Settings">
-          <Ionicons name="settings-outline" size={20} color={c.text} />
-        </Press>
+    <Scene scene={S} sea={false} scroll bottomInset={tab ? NAV_H + insets.bottom : 0}>
+      <Header scene={S} left={tab ? <Text style={styles.mini}>tides</Text> : <RoundButton scene={S} icon="back" label="Back" />} />
+      <View style={styles.bign}>
+        <Text style={styles.bignN}>{st.streak}</Text>
+        <Text style={styles.bignL}>{`${st.streak === 1 ? 'day' : 'days'}\nin a row`}</Text>
       </View>
-      <View style={{ alignItems: 'center', marginTop: 4 }}>
-        <Turtle size={140} />
-        <Text style={[type.title, { color: c.text, marginTop: 10 }]}>Hi, {s.displayName}!</Text>
-        <Text style={[type.subhead, { color: c.secondary, marginTop: 4, textAlign: 'center' }]}>Your space for calm, comfort and emotional balance.</Text>
+      <View style={{ flexDirection: 'row', gap: 28, marginTop: 22 }}>
+        {[[st.minutes, 'calm minutes'], [st.resets, 'resets'], [s.saved.length, 'saved']].map(([v, l]) => (
+          <View key={l}>
+            <Text style={{ fontFamily: FONT.displaySemi, fontSize: 26, letterSpacing: -0.8, color: S.fg }}>{v}</Text>
+            <Small color={S.fg2}>{l}</Small>
+          </View>
+        ))}
       </View>
-      <View style={{ height: 22 }} />
-      {s.isMember ? (
-        <Card onPress={() => nav.navigate('Account')} style={styles.accountCard}>
-          <View style={[styles.initial, { backgroundColor: c.accentSoft }]}>
-            <Text style={[type.headline, { color: c.accent }]}>{s.account.email[0].toUpperCase()}</Text>
-          </View>
+      <Small color={S.fg2} style={{ marginTop: 28, marginBottom: 6 }}>this week, as water</Small>
+      {st.week.map((d) => (
+        <View key={d.label} style={[styles.wd, { borderTopColor: line }]} accessibilityLabel={`${d.label}: ${d.amp === null ? 'no reset' : d.felt || 'reset done'}`}>
+          <Text style={{ width: 52, fontFamily: d.today ? FONT.sansSemi : FONT.sans, fontSize: 13, color: S.fg }}>{d.label}</Text>
           <View style={{ flex: 1 }}>
-            <Text style={[type.headline, { color: c.text }]} numberOfLines={1}>{s.account.email}</Text>
-            <Text style={[type.footnote, { color: s.account.emailVerified ? c.secondary : c.warm }]}>{s.account.emailVerified ? 'Progress saved to your account' : 'Verify your email'}</Text>
+            <Squig amp={d.amp ?? 0} color={d.amp === null ? '#B5BEC8' : COLORS.night} w={200} h={26} f={3} width="100%" opacity={d.amp === null ? 0.5 : 1} />
           </View>
-          <Ionicons name="chevron-forward" size={18} color={c.tertiary} />
-        </Card>
-      ) : (
-        <Card tint="lilac" onPress={() => nav.navigate('SignIn')} style={styles.accountCard}>
-          <Ionicons name="cloud-upload-outline" size={24} color={c.accent} />
-          <View style={{ flex: 1 }}>
-            <Text style={[type.headline, { color: c.text }]}>Save your progress</Text>
-            <Text style={[type.footnote, { color: c.secondary }]}>Create a free account or log in</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={c.text} />
-        </Card>
-      )}
-      <Group>
-        <ListRow icon="person-outline" title="My Details" sub="Name, preferences and more" onPress={() => nav.navigate('MyDetails')} />
-        <ListRow icon="bar-chart-outline" tint="mint" title="My Journey" sub="A look at your time with Soothely" onPress={() => nav.navigate('MyJourney')} />
-        <ListRow icon="heart-outline" tint="rose" title="My Favourites" sub="Saved affirmations and practices" onPress={() => nav.setTab('saved')} />
-        <ListRow icon="notifications-outline" tint="sun" title="My Reminders" sub="Set gentle nudges for your wellness" last onPress={() => nav.navigate('Reminders')} />
-      </Group>
-      <Card tint="lilac" style={{ flexDirection: 'row', gap: 12 }}>
-        <Ionicons name="chatbubble-ellipses-outline" size={22} color={c.accent} />
-        <Text style={[type.callout, { color: c.text, fontStyle: 'italic', flex: 1 }]}>Progress isn’t about being perfect, it’s about showing up for yourself.</Text>
-      </Card>
-    </View>
+          <Text style={{ width: 70, textAlign: 'right', fontFamily: FONT.sans, fontSize: 12, color: S.fg2 }}>{d.felt || (d.today ? 'not yet' : '—')}</Text>
+        </View>
+      ))}
+      <Small color={S.fg2} style={{ marginTop: 12 }}>Flatter water means you felt calmer after a reset. A blank line is just a day off.</Small>
+
+      <Text style={[styles.h4, { color: S.fg2, marginTop: 30 }]}>saved</Text>
+      <SavedList nav={go} scene={S} />
+    </Scene>
   );
+}
+
+/* ---------- me · settings (F3, F8 to F14, F36 to F39) ---------- */
+export function Profile({ nav, navigation, stack }) {
+  const go = nav || navigation;
+  const s = useStore();
+  const { mode, setMode } = useTheme();
+  const insets = useSafeAreaInsets();
+  const S = SCENES.mist;
+  const chev = <Icon name="chev" size={16} color={S.fg2} />;
+  return (
+    <Scene scene={S} sea={false} scroll bottomInset={stack ? 0 : NAV_H + insets.bottom}>
+      <Header scene={S} left={stack ? <RoundButton scene={S} icon="back" label="Back" /> : <Text style={styles.mini}>me</Text>} />
+      {s.isMember ? (
+        <View style={{ marginTop: 24 }}>
+          <Poster size="d2" color={S.fg} style={{ fontSize: 30 }}>{`hi, ${(s.displayName || 'friend').toLowerCase()}. `}<B>your progress is saved.</B></Poster>
+          <Row scene={S} title={s.account.email} sub={s.account.emailVerified ? 'Signed in' : 'Verify your email'} onPress={() => go.navigate('Account')} right={chev} style={{ marginTop: 10 }} />
+        </View>
+      ) : (
+        <View style={{ marginTop: 24 }}>
+          <Poster size="d2" color={S.fg} style={{ fontSize: 30 }}>you’re a guest here. <B>everything stays on this phone.</B></Poster>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+            <Pill scene={S} outline title="Google" onPress={() => go.navigate('SignIn')} style={{ flex: 1, height: 48 }} />
+            <Pill scene={S} title="Email" onPress={() => go.navigate('SignUp')} style={{ flex: 1, height: 48 }} />
+          </View>
+          <TextButton title="I already have an account" color={S.fg2} size={13} underline onPress={() => go.navigate('LogIn')} />
+        </View>
+      )}
+
+      {/* Colour picker hidden: only night is designed in v1.1 (user decision). */}
+      <Text style={styles.h4}>look</Text>
+      <Row scene={S} title="mode" right={<Choices scene={S} options={[['light', 'light'], ['dark', 'dark'], ['system', 'auto']]} value={mode} onChange={setMode} />} />
+
+      <Text style={styles.h4}>guidance</Text>
+      <Row scene={S} title="voice" right={<Choices scene={S} options={[['female', 'her'], ['male', 'his']]} value={s.voice === 'male' ? 'male' : 'female'} onChange={s.setVoice} />} />
+      <Row scene={S} title="reset style" right={<Choices scene={S} options={[['audio', 'listen'], ['steps', 'steps']]} value={s.mode} onChange={s.setMode} />} />
+      <Row scene={S} title="sea sounds" sub="Soft background music" right={<Toggle value={s.music} onChange={s.setMusic} label="Sea sounds" />} />
+
+      <Text style={styles.h4}>reminders</Text>
+      <Row scene={S} title="reminders and tips" sub={s.reminders ? `On · ${s.reminderTimes.length} a day` : 'Off'} onPress={() => go.navigate('Reminders')} right={chev} />
+
+      <Text style={styles.h4}>you</Text>
+      <Row scene={S} title="my details" sub="Name and preferences" onPress={() => go.navigate('MyDetails')} right={chev} />
+      <Row scene={S} title="soothely plus" sub="Go deeper" onPress={() => go.navigate('Plus')} right={<Text style={{ fontFamily: FONT.sansMedium, fontSize: 13, color: '#B4602E' }}>try ›</Text>} />
+
+      <Text style={styles.h4}>privacy and data</Text>
+      <Row scene={S} title="privacy choices" sub="Analytics and emails" onPress={() => go.navigate('PrivacyChoices')} right={chev} />
+      <Row scene={S} title="your data" sub="Download or delete" onPress={() => go.navigate('YourData')} right={chev} />
+      <Row scene={S} title="support and about" sub="Help, contact and version" onPress={() => go.navigate('About')} right={chev} />
+
+      <View style={{ marginTop: 20 }}><DemoTools navigation={go} /></View>
+      <Small color={S.fg2} style={{ marginTop: 20 }}>For adults 18 and over. Not a medical device. Version 1.0</Small>
+    </Scene>
+  );
+}
+
+export function Settings({ navigation }) {
+  return <Profile navigation={navigation} stack />;
 }
 
 export function MyDetails({ navigation }) {
-  const { c } = useTheme();
   const s = useStore();
   const [name, setName] = useState(s.name);
   const [goal, setGoal] = useState(s.goal);
   const [helps, setHelps] = useState(s.helps);
   const [voice, setVoice] = useState(s.voice);
-  const [open, setOpen] = useState(false);
+  const S = SCENES.mist;
   const save = () => {
     s.setName(name); s.setGoal(goal); s.setHelps(helps); s.setVoice(voice);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     navigation.goBack();
   };
-  const label = (t) => <Text style={[type.headline, { color: c.text, marginTop: 22, marginBottom: 10 }]}>{t}</Text>;
   return (
-    <Page footer={<Button title="Save Changes" onPress={save} />}>
-      <TopBar title="My Details" />
-      <View style={{ alignItems: 'center' }}>
-        <View style={[styles.avatar, { backgroundColor: c.accentSoft }]}>
-          <Turtle size={100} />
-        </View>
-      </View>
-      {label('How should we address you?')}
-      <TextInput value={name} onChangeText={setName} placeholder="Your name" placeholderTextColor={c.tertiary} selectionColor={c.accent} style={[type.body, styles.field, { color: c.text, backgroundColor: c.card, borderColor: c.separator }]} />
-      {label('What brings you to Soothely?')}
-      <Press onPress={() => setOpen(!open)} style={[styles.field, styles.select, { backgroundColor: c.card, borderColor: open ? c.accent : c.separator }]}>
-        <Text style={[type.body, { color: goal ? c.text : c.tertiary }]}>{goalLabel(goal)}</Text>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={c.secondary} />
-      </Press>
-      {open ? (
-        <View style={[styles.menu, { backgroundColor: c.card }, { borderWidth: StyleSheet.hairlineWidth, borderColor: c.line }]}>
-          {GOALS.map(([k, , g]) => (
-            <Press key={k} haptic onPress={() => { setGoal(k); setOpen(false); }} style={styles.menuItem}>
-              <Text style={[type.body, { color: k === goal ? c.accent : c.text, flex: 1 }]}>{g}</Text>
-              {k === goal ? <Ionicons name="checkmark" size={20} color={c.accent} /> : null}
-            </Press>
-          ))}
-        </View>
-      ) : null}
-      {label('What usually helps you feel better?')}
-      <View style={styles.wrap}>
-        {HELPS.map(([k, icon, t]) => {
+    <Scene scene={S} sea={false} scroll contentStyle={{ paddingBottom: 130 }} footer={<Pill scene={S} title="Save changes" onPress={save} />}>
+      <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} />
+      <Poster size="d2" color={S.fg} style={{ marginTop: 16 }}>my <B>details.</B></Poster>
+      <Text style={styles.h4}>what should we call you?</Text>
+      <TextInput value={name} onChangeText={setName} placeholder="your name" placeholderTextColor="#9AA3AF" selectionColor={COLORS.ember} accessibilityLabel="Your name" style={styles.input} />
+      <Text style={styles.h4}>what brings you here?</Text>
+      <PickList scene={S} size={22} options={GOALS.map(([k, , g]) => [k, g.toLowerCase()])} value={goal} onChange={setGoal} />
+      <Text style={styles.h4}>what usually helps?</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+        {HELPS.map(([k, , t]) => {
           const on = helps.includes(k);
           return (
-            <Press key={k} haptic scaleTo={0.95} onPress={() => setHelps((h) => (on ? h.filter((x) => x !== k) : [...h, k]))} style={[styles.pill, { backgroundColor: on ? c.accent : c.card, borderColor: on ? c.accent : c.separator }]}>
-              <Ionicons name={icon} size={18} color={on ? c.onAccent : c.accent} />
-              <Text style={[type.subhead, { color: on ? c.onAccent : c.text, fontWeight: '600' }]}>{t}</Text>
+            <Press key={k} onPress={() => setHelps((h) => (on ? h.filter((x) => x !== k) : [...h, k]))} accessibilityRole="checkbox" accessibilityState={{ checked: on }} hitSlop={8} style={{ minHeight: 36, justifyContent: 'center' }}>
+              <Text style={{ fontFamily: FONT.sansMedium, fontSize: 15, color: on ? S.fg : S.fg2, borderBottomWidth: 1, borderBottomColor: on ? S.fg : 'transparent', paddingBottom: 2 }}>{t.toLowerCase()}</Text>
             </Press>
           );
         })}
       </View>
-      {label('Voice preference for guided experiences')}
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {[['male', 'male', 'Male'], ['female', 'female', 'Female'], ['any', 'play-circle-outline', 'Neutral']].map(([k, icon, t]) => {
-          const on = voice === k;
-          return (
-            <Press key={k} haptic scaleTo={0.95} onPress={() => setVoice(k)} style={[styles.voice, { backgroundColor: on ? c.accent : c.card, borderColor: on ? c.accent : c.separator }]}>
-              <Ionicons name={icon} size={20} color={on ? c.onAccent : c.accent} />
-              <Text style={[type.subhead, { color: on ? c.onAccent : c.text, fontWeight: '600', marginTop: 4 }]}>{t}</Text>
-            </Press>
-          );
-        })}
-      </View>
-    </Page>
-  );
-}
-
-export function MyJourney() {
-  const { c } = useTheme();
-  const s = useStore();
-  const week = [2, 3, 1, 4, 3, 5, 4];
-  const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  return (
-    <Page>
-      <TopBar title="My Journey" />
-      <View style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}>
-        {[['flame', 'sun', '6', 'day streak'], ['checkmark-done', 'mint', String(s.sessions), 'resets done'], ['time', 'lilac', '48', 'calm minutes']].map(([icon, tint, v, l]) => (
-          <Card key={l} style={{ flex: 1, padding: 14 }}>
-            <Ionicons name={icon} size={20} color={c.tints[tint].fg} />
-            <Text style={[type.title, { color: c.text, marginTop: 8 }]}>{v}</Text>
-            <Text style={[type.caption, { color: c.secondary }]}>{l}</Text>
-          </Card>
-        ))}
-      </View>
-      <Card style={{ marginTop: 14 }}>
-        <Text style={[type.headline, { color: c.text }]}>This week</Text>
-        <Text style={[type.footnote, { color: c.secondary }]}>Moments you made time for yourself</Text>
-        <View style={styles.chart}>
-          {week.map((v, i) => (
-            <View key={i} style={{ alignItems: 'center', flex: 1 }}>
-              <View style={[styles.barTrack, { backgroundColor: c.accentSoft }]}>
-                <View style={{ height: `${(v / 5) * 100}%`, backgroundColor: c.accent, borderRadius: 8 }} />
-              </View>
-              <Text style={[type.caption, { color: c.secondary, marginTop: 6 }]}>{days[i]}</Text>
-            </View>
-          ))}
-        </View>
-      </Card>
-      <Card tint="mint" style={{ marginTop: 14, flexDirection: 'row', gap: 12 }}>
-        <Ionicons name="bulb-outline" size={20} color={c.tints.mint.fg} />
-        <Text style={[type.subhead, { color: c.text, flex: 1 }]}>You reached for Breathe most this week. Saturday was your calmest day.</Text>
-      </Card>
-    </Page>
-  );
-}
-
-/* ---------- Settings ---------- */
-export function Settings({ navigation }) {
-  const { c } = useTheme();
-  const s = useStore();
-  const sw = (v, set) => <Switch value={v} onValueChange={(x) => { Haptics.selectionAsync(); set(x); }} trackColor={{ true: c.accent, false: c.line }} thumbColor={c.card} activeThumbColor={c.card} />;
-  return (
-    <Page>
-      <TopBar title="Settings" />
-      <Text style={[type.footnote, styles.groupLabel, { color: c.secondary }]}>Look</Text>
-      <LookGrid />
-      <Text style={[type.footnote, styles.groupLabel, { color: c.secondary, marginTop: 22 }]}>Appearance</Text>
-      <ModeSwitch />
-      <View style={{ height: 22 }} />
-      <Group title="App Experience">
-        <ListRow icon="leaf-outline" title="Experience Mode" sub={s.mode === 'audio' ? 'Audio Journey (default)' : 'Step-by-Step'} onPress={() => s.setMode(s.mode === 'audio' ? 'steps' : 'audio')} right={<Text style={[type.footnote, { color: c.accent, fontWeight: '600' }]}>Switch</Text>} />
-        <ListRow icon="musical-note-outline" tint="sky" title="Background Music" sub="Soothely theme, pauses during voice journeys" right={sw(s.music, s.setMusic)} />
-        <ListRow icon="notifications-outline" tint="sun" title="Reminders & tips" sub={s.reminders ? `On · ${s.reminderTimes.length} a day` : 'Off'} onPress={() => navigation.navigate('Reminders')} last />
-      </Group>
-      <Group title="Account & Privacy">
-        {s.isMember ? (
-          <ListRow icon="person-circle-outline" title="Account" sub={s.account.email} onPress={() => navigation.navigate('Account')} />
-        ) : (
-          <ListRow icon="person-add-outline" title="Create account or log in" sub="Save your progress across phones" onPress={() => navigation.navigate('SignIn')} />
-        )}
-        <ListRow icon="person-outline" title="My Details" sub="Name and preferences" onPress={() => navigation.navigate('MyDetails')} />
-        <ListRow icon="hand-left-outline" tint="mint" title="Privacy choices" sub="Analytics and emails" onPress={() => navigation.navigate('PrivacyChoices')} />
-        <ListRow icon="folder-open-outline" tint="sky" title="Your data" sub="Download or delete" onPress={() => navigation.navigate('YourData')} last />
-      </Group>
-      <Group title="More">
-        <ListRow icon="download-outline" tint="sky" title="Download Resources" sub="Offline audio (optional)" />
-        <ListRow icon="globe-outline" tint="mint" title="Language" sub="English" />
-        <ListRow icon="help-buoy-outline" tint="rose" title="Support & About" sub="Help, contact and version" onPress={() => navigation.navigate('About')} last />
-      </Group>
-      <DemoTools navigation={navigation} />
-    </Page>
+      <Text style={styles.h4}>voice for guided resets</Text>
+      <Choices scene={S} size={15} options={[['female', 'her voice'], ['male', 'his voice'], ['any', 'no preference']]} value={voice} onChange={setVoice} />
+    </Scene>
   );
 }
 
 export function About({ navigation }) {
-  const { c } = useTheme();
+  const S = SCENES.mist;
+  const chev = <Icon name="chev" size={16} color={S.fg2} />;
   return (
-    <Page>
-      <TopBar title="Support & About" />
-      <Card tint="rose" style={{ marginTop: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Turtle size={110} />
-          <View style={{ flex: 1 }}>
-            <Text style={[type.title3, { color: c.text }]}>Need a Hand?</Text>
-            <Text style={[type.footnote, { color: c.secondary, marginTop: 2 }]}>You’re not alone. Get support whenever you need it.</Text>
-          </View>
+    <Scene scene={S} sea={{ base: 720, amp: 3, freq: 1.3, speed: 0.6 }} scroll>
+      <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} />
+      <Poster size="d2" color={S.fg} style={{ marginTop: 16 }}>need a hand? <B>you’re not alone.</B></Poster>
+      <Pill scene={S} title="Go to the lighthouse" onPress={() => navigation.navigate('Support')} style={{ marginTop: 18 }} />
+      <View style={{ marginTop: 20 }}>
+        <Row scene={S} title="help and FAQs" right={chev} />
+        <Row scene={S} title="contact us" right={chev} />
+        <Row scene={S} title="rate soothely" right={chev} />
+        <Row scene={S} title="about soothely" sub="Version 1.0 (MVP demo)" />
+      </View>
+    </Scene>
+  );
+}
+
+/* ---------- Soothely Plus (F50, BR-09) ---------- */
+// Decision (user, 2 Dec 2026): build the screen, look only. No payments are wired; the
+// buttons explain that. The lighthouse, guest mode and the first reset stay free.
+export function Plus() {
+  const insets = useSafeAreaInsets();
+  const [plan, setPlan] = useState('y');
+  const [note, setNote] = useState(null);
+  const S = SCENES.deep;
+  const line = 'rgba(244,239,230,0.16)';
+  const plans = [
+    ['y', 'yearly', '7 days free · save 44%', '₹999'],
+    ['m', 'monthly', 'cancel any time', '₹149'],
+  ];
+  return (
+    <View style={{ flex: 1, backgroundColor: S.sky0 }}>
+      <Sea scene={S} base={250} amp={7} freq={1.4} speed={0.8} turtle tx={250} front={0.96} />
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: PAD, paddingBottom: insets.bottom + 30 }}>
+        <Header
+          scene={S}
+          left={<RoundButton scene={S} label="Close" />}
+          right={<TextButton title="restore" color={S.fg} onPress={() => setNote('Restore checks your Google Play or App Store account. Purchases are not set up yet.')} label="Restore purchases" />}
+        />
+        <Poster color={S.fg} style={{ marginTop: 150 }}>go <B>deeper.</B></Poster>
+        <Body color="#B4BECC" style={{ marginTop: 10 }}>Soothely Plus</Body>
+        <View style={{ marginTop: 18, gap: 6 }}>
+          {['All 10 resets, in both voices', 'The full reads library, with bookmarks', 'Mindful walks with step goals'].map((b) => (
+            <View key={b} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ width: 10, height: 2, borderRadius: 1, backgroundColor: COLORS.apricot }} />
+              <Text style={{ fontFamily: FONT.sans, fontSize: 14, color: '#C9D0DA' }}>{b}</Text>
+            </View>
+          ))}
         </View>
-        <Button title="Get Support" icon="call" onPress={() => navigation.navigate('Support')} style={{ marginTop: 14 }} />
-      </Card>
-      <View style={{ height: 18 }} />
-      <Group>
-        <ListRow icon="chatbubbles-outline" title="Help & FAQs" />
-        <ListRow icon="mail-outline" tint="sky" title="Contact Us" />
-        <ListRow icon="star-outline" tint="sun" title="Rate Soothely" />
-        <ListRow icon="information-circle-outline" tint="mint" title="About Soothely" sub="Version 1.0 (MVP demo)" last right={<View />} />
-      </Group>
-      <View style={{ height: 120 }} />
-    </Page>
+        <View style={{ marginTop: 22 }} accessibilityRole="radiogroup">
+          {plans.map(([k, t, sub, pr]) => {
+            const on = plan === k;
+            return (
+              <Press key={k} onPress={() => setPlan(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${t}, ${pr}, ${sub}`} style={[styles.plan, { borderTopColor: line }]}>
+                <View>
+                  <Text style={{ fontFamily: on ? FONT.displaySemi : FONT.light, fontSize: 30, letterSpacing: -0.9, color: on ? COLORS.moon : '#9AA6B8' }}>{t}</Text>
+                  <Small color={on ? COLORS.moon : '#9AA6B8'} style={{ marginTop: 5 }}>{sub}</Small>
+                </View>
+                <Text style={{ fontFamily: on ? FONT.displaySemi : FONT.light, fontSize: 30, color: on ? COLORS.apricot : '#9AA6B8' }}>{pr}</Text>
+              </Press>
+            );
+          })}
+        </View>
+        <Pill
+          scene={S}
+          bg={COLORS.apricot}
+          fg={COLORS.night}
+          title={`continue with ${plan === 'y' ? 'yearly' : 'monthly'}`}
+          onPress={() => setNote('You sign in first, then the Google Play or App Store sheet opens. Purchases are not set up yet.')}
+          style={{ marginTop: 18, height: 56, borderRadius: 28 }}
+        />
+        {note ? <Small color={COLORS.moon} style={{ marginTop: 10, fontSize: 13 }} accessibilityLiveRegion="polite">{note}</Small> : null}
+        <Small color="#8D99AB" style={{ marginTop: 10, fontSize: 11, lineHeight: 16 }}>
+          {plan === 'y' ? 'Free for 7 days, then ₹999 a year.' : '₹149 a month.'} Renews automatically until you cancel in Google Play or the App Store, at least 24 hours before renewal. You’ll sign in first. Always free: the lighthouse, guest mode and your first reset. Sample prices.
+        </Small>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  supportHead: { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 20 },
-  supportRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
-  supportIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  callBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  tapRow: { flexDirection: 'row', gap: 12, marginTop: 28, flexWrap: 'wrap', justifyContent: 'center' },
-  tap: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  accountCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 },
-  initial: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  profileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
-  gear: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  avatar: { width: 150, height: 150, borderRadius: 75, alignItems: 'center', justifyContent: 'center' },
-  field: { height: 54, borderRadius: radius.md, borderWidth: 1.5, paddingHorizontal: 16 },
-  select: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  menu: { borderRadius: radius.md, marginTop: 8, overflow: 'hidden' },
-  menuItem: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 42, borderRadius: radius.pill, borderWidth: 1.5 },
-  voice: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: radius.md, borderWidth: 1.5 },
-  chart: { flexDirection: 'row', marginTop: 16 },
-  barTrack: { width: 20, height: 110, borderRadius: 8, justifyContent: 'flex-end', overflow: 'hidden' },
-  groupLabel: { fontWeight: '600', marginLeft: 4, marginBottom: 7 },
-  segment: { flexDirection: 'row', padding: 4, borderRadius: radius.md, marginBottom: 22 },
-  seg: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', height: 42, borderRadius: radius.sm },
+  lhWrap: { height: 240 },
+  beam: { position: 'absolute', right: 56, top: -5, width: 420, height: 120 },
+  num: { fontFamily: FONT.bold, fontSize: 76, lineHeight: 72, letterSpacing: -4.5, color: COLORS.moon },
+  callPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: COLORS.beacon },
+  alt: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 56 },
+  gnum: { fontFamily: FONT.light, fontSize: 260, lineHeight: 230, letterSpacing: -20, color: COLORS.night, marginTop: 30 },
+  gsense: { fontFamily: FONT.light, fontSize: 32, lineHeight: 33, letterSpacing: -1.1, color: COLORS.night, marginTop: 10 },
+  foot: { position: 'absolute', left: PAD, right: PAD, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  mini: { fontFamily: FONT.bold, fontSize: 19, letterSpacing: -0.6, color: COLORS.night },
+  bign: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 22 },
+  bignN: { fontFamily: FONT.bold, fontSize: 120, lineHeight: 104, letterSpacing: -8, color: COLORS.night },
+  bignL: { fontFamily: FONT.light, fontSize: 22, lineHeight: 24, letterSpacing: -0.4, color: COLORS.night, paddingBottom: 6 },
+  wd: { flexDirection: 'row', alignItems: 'center', height: 40, borderTopWidth: StyleSheet.hairlineWidth },
+  h4: { fontFamily: FONT.sansMedium, fontSize: 13, color: COLORS.slate, marginTop: 22, marginBottom: 6 },
+  input: { fontFamily: FONT.light, fontSize: 28, letterSpacing: -0.8, color: COLORS.night, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: 'rgba(18,24,38,0.2)' },
+  plan: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth },
 });

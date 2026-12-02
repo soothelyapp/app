@@ -24,7 +24,7 @@ import Walk from './src/screens/Walk';
 import { ReadList, Reader } from './src/screens/Read';
 import { ComfortMe, FeelingIntro, ChooseMode, AudioJourney, StepJourney, Complete } from './src/screens/Comfort';
 import { Morning, Affirmations, Evening, Reflection, Breathe, BreatheSession, TinyResets } from './src/screens/Practices';
-import { Support, Helplines, Grounding, MyDetails, MyJourney, Settings, About } from './src/screens/Account';
+import { Support, Helplines, Grounding, MyDetails, MyJourney, Settings, About, Plus } from './src/screens/Account';
 import { SignIn, SignUp, VerifyEmail, LogIn, CodeLogin, ForgotPassword, ChangePassword } from './src/screens/Auth';
 import { Account, PrivacyChoices, YourData, DeleteAccount, Reminders, AgeBlocked } from './src/screens/Privacy';
 import { ErrorBoundary, NotFound, StatusScreen } from './src/screens/Status';
@@ -35,7 +35,7 @@ const navRef = createNavigationContainerRef();
 const SCREENS = {
   ComfortMe, FeelingIntro, ChooseMode, AudioJourney, StepJourney, Complete,
   Morning, Affirmations, Evening, Reflection, Breathe, BreatheSession, TinyResets,
-  Support, Helplines, Grounding, MyDetails, MyJourney, Settings, About, Walk, ReadList, Reader,
+  Support, Helplines, Grounding, MyDetails, MyJourney, Settings, About, Plus, Walk, ReadList, Reader,
   SignIn, SignUp, VerifyEmail, LogIn, CodeLogin, ForgotPassword, ChangePassword,
   Account, PrivacyChoices, YourData, DeleteAccount, Reminders, NotFound,
   ...(FEATURES.sooth ? { Chat } : {}),
