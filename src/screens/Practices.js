@@ -257,7 +257,7 @@ export function Breathe({ navigation, route, nav, tab }) {
   const navH = tab ? NAV_H + Math.max(insets.bottom, 10) : 0;
 
   return (
-    <Scene scene={S} sea={{ base: level.base, baseMs: level.ms, amp: 5, freq: 1.4, speed: 1, turtle: true, tx: 240, stars: true }}>
+    <Scene scene={S} sea={{ base: level.base, baseMs: level.ms, amp: 5, freq: 1.4, speed: 1, turtle: true, tx: 240, stars: true, face: 'calm' }}>
       <Header
         scene={S}
         left={tab ? <Text style={styles.mini}>breathe</Text> : <RoundButton scene={S} label="Close" />}

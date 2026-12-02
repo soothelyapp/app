@@ -45,6 +45,7 @@ function Root() {
   const { c } = useTheme();
   const s = useStore();
   const [splashDone, setSplashDone] = useState(false);
+  const [splashGone, setSplashGone] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   const [onboarded, setOnboarded] = useState(false);
   const pending = useRef(null);
@@ -146,7 +147,7 @@ function Root() {
           />
         </View>
       ) : null}
-      {phase === 'splash' ? <Splash onDone={() => setSplashDone(true)} /> : null}
+      {!splashGone ? <Splash onDone={() => setSplashDone(true)} leaving={phase !== 'splash'} onGone={() => setSplashGone(true)} /> : null}
     </View>
   );
 }

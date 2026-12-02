@@ -7,8 +7,8 @@ import { FONT, SCENES } from '../theme';
 
 // F1. Night sky with stars over a flat sea. Sooth rises out of the water, then the
 // wordmark and "your instant guide to calm". Moves on after about two and a half seconds.
-// The night scene never fades out, so the app opens with no light flash in between.
-export default function Splash({ onDone }) {
+// It cross-fades into the next screen only once that screen is drawn, so there is no flash.
+export default function Splash({ onDone, leaving, onGone }) {
   const { height } = useWindowDimensions();
   const rise = useState(() => new Animated.Value(0))[0];
   const name = useState(() => new Animated.Value(0))[0];
@@ -30,29 +30,34 @@ export default function Splash({ onDone }) {
         Animated.timing(name, { toValue: 1, duration: 700, easing: ease, useNativeDriver: true }),
         Animated.sequence([Animated.delay(250), Animated.timing(tag, { toValue: 1, duration: 700, easing: ease, useNativeDriver: true })]),
       ]),
-      Animated.delay(700),
-      Animated.timing(out, { toValue: 0, duration: 400, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      Animated.delay(800),
     ]).start(() => finish());
     // Never trap anyone on the splash if the animation stalls (app hidden while it plays).
     const fallback = setTimeout(finish, 6000);
     return () => clearTimeout(fallback);
   }, []);
 
+  // Once the next screen is ready underneath, the whole splash cross-fades into it
+  // while Sooth drifts up and away, so the move into welcome or home is seamless.
+  useEffect(() => {
+    if (!leaving) return;
+    Animated.timing(out, { toValue: 0, duration: 750, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(() => onGone?.());
+  }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const fade = (v, d) => ({ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [d, 0] }) }] });
 
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: S.sky0 }]}>
+    <Animated.View pointerEvents={leaving ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, { backgroundColor: S.sky0, opacity: out }]}>
       <StatusBar style="light" />
       <Sea scene={S} base={560} amp={6} freq={1.3} speed={0.8} stars />
-      {/* Only the mark and words fade at the end; the night sea stays, so nothing flashes. */}
-      <Animated.View style={[styles.center, { paddingTop: height * (250 / 780), opacity: out }]}>
+      <Animated.View style={[styles.center, { paddingTop: height * (250 / 780), transform: [{ translateY: out.interpolate({ inputRange: [0, 1], outputRange: [-24, 0] }) }] }]}>
         <Animated.View style={fade(rise, 60)}>
-          <Sooth size={150} swim />
+          <Sooth size={150} swim face="calm" />
         </Animated.View>
         <Animated.Text style={[styles.name, fade(name, 12)]}>soothely</Animated.Text>
         <Animated.Text style={[styles.tag, fade(tag, 8)]}>your instant guide to calm</Animated.Text>
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 }
 

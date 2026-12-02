@@ -97,7 +97,7 @@ export function FeelingIntro({ navigation, route }) {
   const f = byKey(route.params?.k);
   const S = feelScene(f.key);
   return (
-    <Scene scene={S} sea={{ base: 560, amp: FEELS[f.key].amp, freq: FEELS[f.key].freq, speed: FEELS[f.key].speed, turtle: true, tx: 200 }}>
+    <Scene scene={S} sea={{ base: 560, amp: FEELS[f.key].amp, freq: FEELS[f.key].freq, speed: FEELS[f.key].speed, turtle: true, tx: 200, face: FEELS[f.key].amp >= 15 ? 'worried' : 'open' }}>
       <Header scene={S} left={<RoundButton scene={S} label="Close" />} />
       <Poster color={S.fg} style={{ marginTop: 30 }}>{lower(f.title.replace('?', ''))}<B>?</B></Poster>
       <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 300 }}>{f.intro}</Body>
@@ -186,7 +186,7 @@ export function AudioJourney({ navigation, route }) {
   return (
     <Scene
       scene={S}
-      sea={{ base: 560, amp: look.amp * (1 - prog) + 1.5, freq: look.freq, speed: look.speed * (1 - prog * 0.7), turtle: true, tx: 180 }}
+      sea={{ base: 560, amp: look.amp * (1 - prog) + 1.5, freq: look.freq, speed: look.speed * (1 - prog * 0.7), turtle: true, tx: 180, face: prog < 0.5 ? (look.amp >= 15 ? 'worried' : 'open') : 'calm' }}
     >
       <ResetTop f={f} S={S} s={s}>
         <View style={styles.jt}>
@@ -243,7 +243,7 @@ export function StepJourney({ navigation, route }) {
   const last = i === f.steps.length - 1;
   const prog = i / (f.steps.length - 1);
   return (
-    <Scene scene={S} sea={{ base: 560, amp: look.amp * (1 - prog) + 1.5, freq: look.freq, speed: look.speed * (1 - prog * 0.7), turtle: true, tx: 180 }}>
+    <Scene scene={S} sea={{ base: 560, amp: look.amp * (1 - prog) + 1.5, freq: look.freq, speed: look.speed * (1 - prog * 0.7), turtle: true, tx: 180, face: prog < 0.5 ? (look.amp >= 15 ? 'worried' : 'open') : 'calm' }}>
       <ResetTop f={f} S={S} s={s}>
         <Marks index={i} color={S.fg} />
         <Small color={S.fg2} style={{ marginTop: 26, fontFamily: FONT.sansMedium, fontSize: 13 }}>{`${i + 1} · ${st.title.toLowerCase()} · about ${st.mins} min`}</Small>
@@ -291,7 +291,7 @@ export function Complete({ navigation, route }) {
     if (entry) setFelt(entry, k);
   };
   return (
-    <Scene scene={S} sea={{ base: 430, amp: m ? m[2] : 12, freq: 1.7, speed: m ? (m[2] > 10 ? 2 : 1) : 1.4, turtle: true, tx: 200 }}>
+    <Scene scene={S} sea={{ base: 430, amp: m ? m[2] : 12, freq: 1.7, speed: m ? (m[2] > 10 ? 2 : 1) : 1.4, turtle: true, tx: 200, face: !m ? 'open' : m[0] === 'rough' ? 'worried' : m[0] === 'still' ? 'happy' : 'open' }}>
       <Header scene={S} left={<Small color={S.fg2}>{f ? 'reset done · 10 minutes' : 'practice done'}</Small>} help={false} />
       <Poster color={S.fg} style={{ marginTop: 22 }}>how’s the <B>water now?</B></Poster>
 

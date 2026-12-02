@@ -12,9 +12,9 @@ import { ensureNotifications, notificationsBlocked, notifyNow } from '../notify'
 // F2 to F7: three welcome pages (night, dusk, dawn), the 18+ gate (F4, BR-02), then the
 // optional questions. Look only changed in v1.1; flow and saved answers are the same.
 const INTRO = [
-  { scene: 'dusk', title: ['some days the water ', 'gets rough.'], body: 'Soothely helps you settle it, in about ten minutes. No account, no searching.', amp: 16, tx: 120 },
-  { scene: 'dawn', title: ['tell sooth what it’s ', 'like in there.'], body: 'Pick a feeling. Sooth guides you through five small steps. Stop whenever you like.', amp: 8, tx: 200 },
-  { scene: 'night', title: ['and if it’s too much, ', 'there’s a lighthouse.'], body: 'Real people, free, any time of day or night.', amp: 5, tx: 250, stars: true, helplines: true },
+  { scene: 'dusk', title: ['some days the water ', 'gets rough.'], body: 'Soothely helps you settle it, in about ten minutes. No account, no searching.', amp: 16, tx: 120, face: 'worried' },
+  { scene: 'dawn', title: ['tell sooth what it’s ', 'like in there.'], body: 'Pick a feeling. Sooth guides you through five small steps. Stop whenever you like.', amp: 8, tx: 200, face: 'calm' },
+  { scene: 'night', title: ['and if it’s too much, ', 'there’s a lighthouse.'], body: 'Real people, free, any time of day or night.', amp: 5, tx: 250, stars: true, helplines: true, face: 'open' },
 ];
 
 const TONES = [
@@ -64,7 +64,7 @@ export default function Onboarding({ onDone }) {
     return (
       <View style={{ flex: 1, backgroundColor: S.sky0 }}>
         <StatusBar style={S.dark ? 'light' : 'dark'} />
-        <Sea key={p.scene} scene={S} base={540} amp={p.amp} freq={1.6} speed={1.2} turtle tx={p.tx} stars={p.stars} />
+        <Sea key={p.scene} scene={S} base={540} amp={p.amp} freq={1.6} speed={1.2} turtle tx={p.tx} stars={p.stars} face={p.face} />
         <Animated.View style={[anim, pad]}>
           <Header
             scene={S}
@@ -271,7 +271,7 @@ export default function Onboarding({ onDone }) {
   return (
     <View style={{ flex: 1, backgroundColor: S.sky0 }}>
       <StatusBar style="dark" />
-      <Sea scene={S} base={step === 'done' ? 540 : 720} amp={step === 'done' ? 3 : 4} freq={1.4} speed={0.8} turtle={step === 'done'} tx={250} />
+      <Sea scene={S} base={step === 'done' ? 540 : 720} amp={step === 'done' ? 3 : 4} freq={1.4} speed={0.8} turtle={step === 'done'} tx={250} face="happy" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={[{ flex: 1 }, pad, { paddingBottom: insets.bottom + 24 }]}>
           <Header scene={S} left={step === 'done' ? <View /> : <RoundButton scene={S} icon="back" label="Back" onPress={() => go(i - 1)} />} help={false} />

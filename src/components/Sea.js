@@ -48,6 +48,7 @@ function Sea({
   speed = 0.8,
   stars = false,
   turtle = false,
+  face = 'open',
   tx = 180,
   front = 0.92,
   baseMs = 1200,
@@ -207,7 +208,7 @@ function Sea({
                 ],
               }}
             >
-              <Sooth size={tw} swim />
+              <Sooth size={tw} swim face={face} />
             </Animated.View>
           </Animated.View>
         ) : null}

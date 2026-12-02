@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
-import Svg, { G, Path } from 'react-native-svg';
+import Svg, { Ellipse, G, Path } from 'react-native-svg';
 import { SOOTH_H, SOOTH_P, SOOTH_W } from './soothPaths';
 import { useReducedMotion } from './motion';
 import { COLORS } from '../theme';
@@ -73,7 +73,82 @@ function Part({ size, parts, fill, outline = true, style }) {
   );
 }
 
-function Swimming({ size, label }) {
+// Faces. The artwork's own face (closed, smiling eyes) is "calm"; the others are drawn on
+// the same head. Eye centres and mouth are in artwork units.
+const [EYE_L, MOUTH, EYE_R] = HEAD.h.split('Z').filter((x) => x.trim()).map((x) => `${x}Z`);
+const EYES_OPEN = [[780, 452], [1032, 452]];
+const FACE_ORIGIN = origin([906, 452]);
+
+function Eyes({ ink, r = 1 }) {
+  return EYES_OPEN.map(([x, y]) => (
+    <G key={x}>
+      <Ellipse cx={x} cy={y} rx={25 * r} ry={31 * r} fill={ink} />
+      <Ellipse cx={x + 8} cy={y - 11} rx={7 * r} ry={8 * r} fill={COLORS.moon} />
+    </G>
+  ));
+}
+
+function FaceLayer({ size, opacity, children, style }) {
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size * SOOTH_RATIO, opacity }, style]}>
+      <Svg width={size} height={size * SOOTH_RATIO} viewBox={VB}>{children}</Svg>
+    </Animated.View>
+  );
+}
+
+// calm: eyes closed and smiling (the brand face). open: awake and blinking.
+// worried: wide eyes, lifted brows, a wobbly mouth. happy: closed eyes, a bigger smile.
+const FACES = ['calm', 'open', 'worried', 'happy'];
+
+function Face({ size, face }) {
+  const ink = COLORS.night;
+  const show = useState(() => Object.fromEntries(FACES.map((f) => [f, new Animated.Value(f === face ? 1 : 0)])))[0];
+  const blink = useState(() => new Animated.Value(1))[0];
+  useEffect(() => {
+    FACES.forEach((f) => Animated.timing(show[f], { toValue: f === face ? 1 : 0, duration: 380, useNativeDriver: true }).start());
+  }, [face, show]);
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.delay(3400),
+        Animated.timing(blink, { toValue: 0.08, duration: 90, useNativeDriver: true }),
+        Animated.timing(blink, { toValue: 1, duration: 130, useNativeDriver: true }),
+        Animated.delay(1700),
+        Animated.timing(blink, { toValue: 0.08, duration: 90, useNativeDriver: true }),
+        Animated.timing(blink, { toValue: 1, duration: 130, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [blink]);
+  const blinkStyle = { transformOrigin: FACE_ORIGIN, transform: [{ scaleY: blink }] };
+  return (
+    <>
+      <FaceLayer size={size} opacity={show.calm}>
+        <G fill={ink}><Path d={EYE_L} /><Path d={EYE_R} /><Path d={MOUTH} /></G>
+      </FaceLayer>
+      <FaceLayer size={size} opacity={show.happy}>
+        <G fill={ink}><Path d={EYE_L} /><Path d={EYE_R} /></G>
+        <Path d="M858 512 Q915 585 972 512 Q915 548 858 512Z" fill={ink} stroke={ink} strokeWidth={10} strokeLinejoin="round" />
+      </FaceLayer>
+      <FaceLayer size={size} opacity={show.open}>
+        <G fill={ink}><Path d={MOUTH} /></G>
+      </FaceLayer>
+      <FaceLayer size={size} opacity={show.open} style={blinkStyle}>
+        <Eyes ink={ink} />
+      </FaceLayer>
+      <FaceLayer size={size} opacity={show.worried}>
+        <Path d="M742 392 L818 372 M1070 392 L994 372" stroke={ink} strokeWidth={13} strokeLinecap="round" fill="none" />
+        <Path d="M866 536 Q889 516 911 534 T956 532" stroke={ink} strokeWidth={13} strokeLinecap="round" fill="none" />
+      </FaceLayer>
+      <FaceLayer size={size} opacity={show.worried} style={blinkStyle}>
+        <Eyes ink={ink} r={1.12} />
+      </FaceLayer>
+    </>
+  );
+}
+
+function Swimming({ size, label, face = 'open' }) {
   const stroke = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     const ease = Easing.inOut(Easing.sin);
@@ -101,28 +176,31 @@ function Swimming({ size, label }) {
         fill={COLORS.apricot}
         style={{ transform: [{ translateY: stroke.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.012] }) }] }}
       />
-      {/* head: reaches forward on the glide, tucks a little on the pull */}
-      <Part
-        size={size}
-        parts={[HEAD]}
-        fill={COLORS.moon}
+      {/* head: reaches forward on the glide, tucks a little on the pull; the face rides with it */}
+      <Animated.View
+        pointerEvents="none"
         style={{
+          position: 'absolute', left: 0, top: 0, width: size, height: size * SOOTH_RATIO,
           transformOrigin: origin(PIVOT.head),
           transform: [
             { translateX: stroke.interpolate({ inputRange: [0, 1], outputRange: [size * 0.012, -size * 0.006] }) },
             { rotate: rot(-2, 3) },
           ],
         }}
-      />
+      >
+        <Part size={size} parts={[{ o: HEAD.o, h: '' }]} fill={COLORS.moon} />
+        <Face size={size} face={face} />
+      </Animated.View>
     </View>
   );
 }
 
-// `swim` animates the flippers and head (off for reduced motion and tiny sizes).
-function Sooth({ size = 120, mono, swim, label = 'Sooth, the Soothely turtle' }) {
+// `swim` animates the flippers and head (off for reduced motion and tiny sizes);
+// `face` picks Sooth's expression while swimming.
+function Sooth({ size = 120, mono, swim, face = 'open', label = 'Sooth, the Soothely turtle' }) {
   const still = useReducedMotion();
   const small = size < 40;
-  if (swim && !still && !small && !mono) return <Swimming size={size} label={label} />;
+  if (swim && !still && !small && !mono) return <Swimming size={size} label={label} face={face} />;
   return (
     <Svg width={size} height={size * SOOTH_RATIO} viewBox={VB} accessibilityRole="image" accessibilityLabel={label}>
       <Still size={size} mono={mono} small={small} />
