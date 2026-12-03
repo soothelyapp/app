@@ -66,31 +66,32 @@
         {
           "fonts": [
             "./node_modules/@expo-google-fonts/funnel-display/700Bold/FunnelDisplay_700Bold.ttf",
+            "./node_modules/@expo-google-fonts/funnel-display/300Light/FunnelDisplay_300Light.ttf",
             "./node_modules/@expo-google-fonts/funnel-sans/500Medium/FunnelSans_500Medium.ttf"
           ],
           "widgets": [
             {
               "name": "LighthouseSmall",
               "label": "Lighthouse",
-              "description": "Call Tele-MANAS in one tap. Free, works offline.",
+              "description": "Tele-MANAS 14416 in one tap, over a night sea. Free, works offline.",
               "minWidth": "110dp",
               "minHeight": "110dp",
               "targetCellWidth": 2,
               "targetCellHeight": 2,
               "previewImage": "./assets/widget-lighthouse-small.png",
-              "resizeMode": "none",
+              "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 0
             },
             {
               "name": "LighthouseMedium",
               "label": "Lighthouse helplines",
-              "description": "Tele-MANAS 14416 and 112, plus grounding. Free, works offline.",
+              "description": "Tele-MANAS 14416 and 112, plus grounding. Stretch it taller for a bigger lighthouse.",
               "minWidth": "250dp",
               "minHeight": "110dp",
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "previewImage": "./assets/widget-lighthouse-medium.png",
-              "resizeMode": "horizontal",
+              "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 0
             }
           ]
