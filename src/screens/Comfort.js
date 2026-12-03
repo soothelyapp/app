@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Animated, Easing, LayoutAnimation, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import Svg, { Path } from 'react-native-svg';
 import Press from '../components/Press';
 import { Squig } from '../components/Sea';
 import { useVoicePlayer } from '../components/VoicePlayer';
+import { useReducedMotion } from '../components/motion';
 import {
   B, Body, GoButton, Header, LighthouseIcon, Lines, PAD, PauseIcon, PickList, PlayIcon, Poster, RoundButton, Scene, Small, TextButton,
 } from '../components/v11';
@@ -31,64 +32,86 @@ function Edge({ color, amp, i }) {
 }
 
 // F19. What's the water like right now? Five stacked bands of sea, one per feeling.
-// Tap one and it opens with "begin my 10-minute reset". Tap two of two.
+// Tap one and its water rises to cover the screen, then the reset opens on that feeling.
+// Listen or step by step follows the "reset style" setting in me.
 export function ComfortMe({ navigation }) {
   const s = useStore();
   const insets = useSafeAreaInsets();
-  const [open, setOpen] = useState(null);
+  const { height } = useWindowDimensions();
+  const still = useReducedMotion();
   const S = SCENES.mist;
-  const begin = (k, mode = s.mode) => navigation.navigate(mode === 'steps' ? 'StepJourney' : 'AudioJourney', { k });
+  const refs = useRef({});
+  const [flood, setFlood] = useState(null); // { k, from }
+  const rise = useState(() => new Animated.Value(0))[0];
+
+  // Coming back to this screen: the water drains away again.
+  useEffect(() => navigation.addListener('focus', () => setFlood(null)), [navigation]);
+
+  const begin = (k) => {
+    if (flood) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const go = () => navigation.navigate(s.mode === 'steps' ? 'StepJourney' : 'AudioJourney', { k });
+    if (still) return go();
+    const band = refs.current[k];
+    const start = (from) => {
+      setFlood({ k, from });
+      rise.setValue(0);
+      Animated.timing(rise, { toValue: 1, duration: 650, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }).start(go);
+    };
+    if (band?.measureInWindow) band.measureInWindow((x, y) => start(y || height / 2));
+    else start(height / 2);
+  };
+
+  const look = flood ? FEELS[flood.k] : null;
   return (
-    <Scene scene={S} sea={false} contentStyle={{ paddingHorizontal: 0 }}>
-      <View style={{ paddingHorizontal: PAD }}>
-        <Header scene={S} left={<RoundButton scene={S} label="Close" />} />
-        <Poster size="d2" color={S.fg} style={{ marginTop: 16, marginBottom: 28 }}>what’s the water <B>like right now?</B></Poster>
-      </View>
-      <View style={{ flex: 1 }} accessibilityRole="radiogroup">
-        {ORDER.map((k, i) => {
-          const f = byKey(k);
-          const look = FEELS[k];
-          const on = open === k;
-          const ink = look.lite ? COLORS.moon : COLORS.night;
-          return (
-            <Press
-              key={k}
-              onPress={() => {
-                Haptics.selectionAsync();
-                LayoutAnimation.configureNext(LayoutAnimation.create(420, 'easeInEaseOut', 'scaleY'));
-                setOpen(on ? null : k);
-              }}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={`${f.label}. ${f.line}`}
-              style={[styles.band, { backgroundColor: look.sea, flex: on ? 2.4 : 1, paddingBottom: i === ORDER.length - 1 ? insets.bottom + 6 : 0 }]}
-            >
-              <Edge color={look.sea} amp={look.amp} i={i} />
-              <Text style={{ fontFamily: FONT.displaySemi, fontSize: 30, lineHeight: 32, letterSpacing: -1, color: ink }}>{f.label.toLowerCase()}</Text>
-              <Text style={{ fontFamily: FONT.sans, fontSize: 13, color: ink, opacity: 0.78, marginTop: 4 }}>{f.line}</Text>
-              {on ? (
-                <View style={{ marginTop: 14 }}>
-                  <Press haptic onPress={() => begin(k)} accessibilityRole="button" accessibilityLabel="Begin my 10-minute reset" style={styles.begin}>
-                    <View style={[styles.beginDot, { backgroundColor: look.lite ? COLORS.moon : COLORS.night }]}>
-                      <PlayIcon size={20} color={look.lite ? COLORS.night : COLORS.moon} />
-                    </View>
-                    <Text style={{ fontFamily: FONT.sansSemi, fontSize: 15, color: ink }}>begin my 10-minute reset</Text>
-                  </Press>
-                  <TextButton
-                    title={s.mode === 'steps' ? 'or listen instead' : 'or go step by step'}
-                    color={ink}
-                    size={13}
-                    underline
-                    onPress={() => begin(k, s.mode === 'steps' ? 'audio' : 'steps')}
-                    style={{ minHeight: 36 }}
-                  />
+    <View style={{ flex: 1 }}>
+      <Scene scene={S} sea={false} contentStyle={{ paddingHorizontal: 0 }}>
+        <View style={{ paddingHorizontal: PAD }}>
+          <Header scene={S} left={<RoundButton scene={S} label="Close" />} />
+          <Poster size="d2" color={S.fg} style={{ marginTop: 16, marginBottom: 28 }}>what’s the water <B>like right now?</B></Poster>
+        </View>
+        <View style={{ flex: 1 }}>
+          {ORDER.map((k, i) => {
+            const f = byKey(k);
+            const fl = FEELS[k];
+            const ink = fl.lite ? COLORS.moon : COLORS.night;
+            return (
+              <Press
+                key={k}
+                ref={(r) => { refs.current[k] = r; }}
+                onPress={() => begin(k)}
+                scaleTo={0.99}
+                accessibilityRole="button"
+                accessibilityLabel={`${f.label}. ${f.line}. Begin my 10-minute reset`}
+                style={[styles.band, { backgroundColor: fl.sea, flex: 1, paddingBottom: i === ORDER.length - 1 ? insets.bottom + 6 : 0 }]}
+              >
+                <Edge color={fl.sea} amp={fl.amp} i={i} />
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: FONT.displaySemi, fontSize: 30, lineHeight: 34, letterSpacing: -1, paddingRight: 4, color: ink }}>{f.label.toLowerCase()}</Text>
+                    <Text style={{ fontFamily: FONT.sans, fontSize: 13, color: ink, opacity: 0.78, marginTop: 4 }}>{f.line}</Text>
+                  </View>
+                  <View style={[styles.beginDot, { width: 40, height: 40, backgroundColor: fl.lite ? 'rgba(247,241,229,0.18)' : 'rgba(22,30,51,0.12)' }]}>
+                    <PlayIcon size={16} color={ink} />
+                  </View>
                 </View>
-              ) : null}
-            </Press>
-          );
-        })}
-      </View>
-    </Scene>
+              </Press>
+            );
+          })}
+        </View>
+      </Scene>
+      {flood ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.flood,
+            { height: height + 60, backgroundColor: look.sea, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [flood.from, -40] }) }] },
+          ]}
+        >
+          <Edge color={look.sea} amp={look.amp * 2} i={2} />
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }
 
@@ -334,6 +357,7 @@ export function Complete({ navigation, route }) {
 const styles = StyleSheet.create({
   band: { justifyContent: 'center', paddingHorizontal: PAD, paddingTop: 6 },
   edge: { position: 'absolute', left: 0, right: 0, top: -9 },
+  flood: { position: 'absolute', left: 0, right: 0, top: 0 },
   begin: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   beginDot: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

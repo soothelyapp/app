@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
 import { Accelerometer } from 'expo-sensors';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
-import Press from '../components/Press';
-import { Button, Card, Group, ListRow, Page, TopBar } from '../components/ui';
+import { B, Body, Choices, GoButton, Header, Icon, Pill, Poster, Row, RoundButton, Scene, Small, TextButton } from '../components/v11';
 import { useStore } from '../store';
 import { cancelNotification, ensureNotifications, notifyIn, notifyNow } from '../notify';
-import { radius, type, useTheme } from '../theme';
+import { COLORS, FONT, SCENES } from '../theme';
 
 /*
   Mindful walk tracker.
@@ -21,13 +18,10 @@ const GOALS = [5, 10, 15, 20];
 const STEP_G = 1.18;
 const MIN_GAP = 280;
 const MILESTONE = 250;
-const R = 92;
-const CIRC = 2 * Math.PI * R;
 const human = (s) => (s < 60 ? `${Math.round(s)} sec` : `${Math.round(s / 60)} min`);
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export default function Walk({ navigation }) {
-  const { c } = useTheme();
   const store = useStore();
   const [goal, setGoal] = useState(10);
   const [state, setState] = useState('idle'); // idle | running | paused | done
@@ -145,140 +139,93 @@ export default function Walk({ navigation }) {
   const live = state === 'running';
   const statusLabel = sensor === 'none' ? 'Motion sensor unavailable' : !live ? (state === 'paused' ? 'Paused' : 'Ready') : moving ? 'Walking' : 'Still';
 
+  const S = SCENES.mist;
+  const dot = live && moving ? COLORS.ember : S.fg2;
   return (
-    <Page>
-      <TopBar title="Mindful walk" />
+    // The sea rises as the walk goes on: the water is the progress.
+    <Scene scene={S} scroll sea={{ base: 735 - pct * 170, baseMs: 900, amp: live ? 5 : 3, freq: 1.4, speed: live ? 1.1 : 0.6, turtle: true, tx: 270, face: state === 'done' ? 'happy' : 'open' }}>
+      <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} />
+      <Poster size="d2" color={S.fg} style={{ marginTop: 16 }}>mindful <B>walk.</B></Poster>
 
-      <View style={styles.ringWrap}>
-        <Svg width={220} height={220} viewBox="0 0 220 220">
-          <Circle cx="110" cy="110" r={R} stroke={c.line} strokeWidth="10" fill="none" />
-          <Circle
-            cx="110" cy="110" r={R}
-            stroke={c.accent} strokeWidth="10" fill="none" strokeLinecap="round"
-            strokeDasharray={`${CIRC} ${CIRC}`} strokeDashoffset={CIRC * (1 - pct)}
-            transform="rotate(-90 110 110)"
-          />
-        </Svg>
-        <View style={styles.ringCenter} pointerEvents="none">
-          <Text style={[styles.time, { color: c.text }]}>{state === 'done' ? fmt(elapsed) : fmt(remaining)}</Text>
-          <Text style={[type.footnote, { color: c.secondary }]}>{state === 'done' ? 'walked' : 'remaining'}</Text>
-        </View>
+      <View style={styles.jt}>
+        <Text style={styles.clock} accessibilityLabel={state === 'done' ? `${human(elapsed)} walked` : `${human(remaining)} left`}>{state === 'done' ? fmt(elapsed) : fmt(remaining)}</Text>
+        <Small color={S.fg2} style={{ textAlign: 'right' }}>{state === 'done' ? 'walked' : `left of
+${goal} minutes`}</Small>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }} accessibilityLiveRegion="polite">
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
+        <Small color={S.fg} style={{ fontSize: 13 }}>{statusLabel.toLowerCase()}</Small>
       </View>
 
-      <View style={[styles.status, { backgroundColor: live && moving ? c.accentSoft : c.cardAlt }]} accessibilityLiveRegion="polite">
-        <View style={[styles.dot, { backgroundColor: live && moving ? c.accent : c.tertiary }]} />
-        <Text style={[type.subhead, { color: c.text, fontWeight: '600' }]}>{statusLabel}</Text>
+      <View style={{ flexDirection: 'row', gap: 28, marginTop: 22 }}>
+        {[[sensor === 'none' ? '--' : String(steps), 'steps'], [sensor === 'none' ? '--' : `${((steps * 0.75) / 1000).toFixed(2)} km`, 'distance (approx.)'], [`${goal} min`, 'goal']].map(([v, l]) => (
+          <View key={l}>
+            <Text style={{ fontFamily: FONT.displaySemi, fontSize: 24, letterSpacing: -0.6, paddingRight: 2, color: S.fg, fontVariant: ['tabular-nums'] }}>{v}</Text>
+            <Small color={S.fg2}>{l}</Small>
+          </View>
+        ))}
       </View>
 
-      <View style={styles.stats}>
-        <Stat label="Steps" value={sensor === 'none' ? '--' : String(steps)} c={c} />
-        <View style={[styles.vr, { backgroundColor: c.line }]} />
-        <Stat label="Distance (approx.)" value={sensor === 'none' ? '--' : `${((steps * 0.75) / 1000).toFixed(2)} km`} c={c} />
-        <View style={[styles.vr, { backgroundColor: c.line }]} />
-        <Stat label="Goal" value={`${goal} min`} c={c} />
-      </View>
-
-      {banner && live ? (
-        <Card tint="sun" style={styles.banner}>
-          <Ionicons name="footsteps-outline" size={18} color={c.warm} />
-          <Text style={[type.subhead, { color: c.text, flex: 1 }]}>{banner}</Text>
-        </Card>
-      ) : null}
+      {banner && live ? <Small color="#B4602E" style={{ marginTop: 14, fontSize: 14 }}>{banner}</Small> : null}
 
       {state === 'idle' || state === 'done' ? (
         <>
-          <Text style={[type.footnote, styles.label, { color: c.secondary }]}>How long would you like to walk?</Text>
-          <View style={styles.goals}>
-            {GOALS.map((g) => {
-              const on = g === goal;
-              return (
-                <Press key={g} haptic scaleTo={0.95} onPress={() => setGoal(g)} accessibilityRole="radio" accessibilityState={{ selected: on }}
-                  style={[styles.goal, { backgroundColor: on ? c.accent : c.card, borderColor: on ? c.accent : c.line }]}>
-                  <Text style={[type.headline, { color: on ? c.onAccent : c.text }]}>{g}</Text>
-                  <Text style={[type.caption, { color: on ? c.onAccent : c.secondary }]}>min</Text>
-                </Press>
-              );
-            })}
-          </View>
-          <Button title={state === 'done' ? 'Walk again' : 'Start walk'} icon="walk-outline" onPress={start} style={{ marginTop: 18 }} />
+          <Text style={styles.h4}>how long would you like to walk?</Text>
+          <Choices scene={S} size={16} gap={22} options={GOALS.map((g) => [g, `${g} min`])} value={goal} onChange={setGoal} />
+          <Pill scene={S} title={state === 'done' ? 'Walk again' : 'Start walk'} onPress={start} style={{ marginTop: 22 }} />
         </>
       ) : (
-        <View style={styles.row}>
-          <Button variant="outline" title="End" onPress={() => complete(false)} style={{ flex: 1 }} />
-          <Button title={live ? 'Pause' : 'Resume'} icon={live ? 'pause' : 'play'} onPress={live ? pause : start} style={{ flex: 2 }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24 }}>
+          <TextButton title="end walk" color={S.fg} underline onPress={() => complete(false)} />
+          <GoButton scene={S} icon={live ? 'pause' : 'play'} label={live ? 'Pause' : 'Resume'} onPress={live ? pause : start} />
         </View>
       )}
 
       {state === 'done' ? (
-        <Card tint="lilac" style={[styles.banner, { marginTop: 14 }]}>
-          <Ionicons name="checkmark-circle" size={20} color={c.accent} />
-          <Text style={[type.subhead, { color: c.text, flex: 1 }]}>
-            Walk saved: {human(elapsed)}{sensor === 'ok' ? `, ${steps} steps` : ''}. Notice how your body feels now.
-          </Text>
-        </Card>
+        <Body color={S.fg} style={{ marginTop: 14 }}>
+          {`Walk saved: ${human(elapsed)}${sensor === 'ok' ? `, ${steps} steps` : ''}. Notice how your body feels now.`}
+        </Body>
       ) : null}
 
-      <Text style={[type.footnote, styles.label, { color: c.secondary, marginTop: 24 }]}>Notifications</Text>
-      <Group>
-        <ListRow
-          icon="notifications-outline"
-          title={notifs === false ? 'Notifications are off' : 'Alert when the walk is done'}
-          sub={notifs === false ? 'Allow them in your phone settings to get walk alerts' : `Plus a nudge every ${MILESTONE} steps`}
-          right={<View />}
-        />
-        <ListRow
-          icon="paper-plane-outline"
-          title="Send a test notification"
-          sub="Check how walk alerts look on this phone"
-          last
-          onPress={async () => {
-            const id = await notifyNow('Soothely', 'This is how your walk alerts will look.');
-            setNotifs(!!id);
-            if (!id) setBanner(null);
-          }}
-        />
-      </Group>
+      <Text style={styles.h4}>notifications</Text>
+      <Row
+        scene={S}
+        title={notifs === false ? 'notifications are off' : 'alert when the walk is done'}
+        sub={notifs === false ? 'Allow them in your phone settings to get walk alerts' : `Plus a nudge every ${MILESTONE} steps`}
+      />
+      <Row
+        scene={S}
+        title="send a test notification"
+        sub="Check how walk alerts look on this phone"
+        right={<Icon name="chev" size={16} color={S.fg2} />}
+        onPress={async () => {
+          const id = await notifyNow('Soothely', 'This is how your walk alerts will look.');
+          setNotifs(!!id);
+          if (!id) setBanner(null);
+        }}
+      />
 
       {sensor === 'none' ? (
-        <Text style={[type.footnote, { color: c.secondary, textAlign: 'center' }]}>
+        <Small color={S.fg2} style={{ marginTop: 12 }}>
           {Platform.OS === 'web' ? 'Step counting needs a phone. The timer still works here.' : 'This device has no motion sensor, so only the timer is available.'}
-        </Text>
+        </Small>
       ) : null}
 
       {store.walks.length ? (
         <>
-          <Text style={[type.footnote, styles.label, { color: c.secondary }]}>This session</Text>
-          <Group>
-            {store.walks.slice(0, 3).map((w, i, a) => (
-              <ListRow key={w.id} icon="walk-outline" title={`${w.label} walk`} sub={`${w.steps} steps · goal ${w.goal} min`} right={<View />} last={i === a.length - 1} />
-            ))}
-          </Group>
+          <Text style={styles.h4}>this session</Text>
+          {store.walks.slice(0, 3).map((w) => (
+            <Row key={w.id} scene={S} title={`${w.label} walk`} sub={`${w.steps} steps · goal ${w.goal} min`} />
+          ))}
         </>
       ) : null}
-    </Page>
-  );
-}
-
-function Stat({ label, value, c }) {
-  return (
-    <View style={{ flex: 1, alignItems: 'center' }}>
-      <Text style={[type.title3, { color: c.text, fontVariant: ['tabular-nums'] }]}>{value}</Text>
-      <Text style={[type.caption, { color: c.secondary, marginTop: 2, textAlign: 'center' }]}>{label}</Text>
-    </View>
+      <View style={{ height: 160 }} />
+    </Scene>
   );
 }
 
 const styles = StyleSheet.create({
-  ringWrap: { alignSelf: 'center', width: 220, height: 220, marginTop: 6 },
-  ringCenter: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  time: { fontSize: 44, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
-  status: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 34, borderRadius: radius.pill, marginTop: 10 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  stats: { flexDirection: 'row', alignItems: 'center', marginTop: 20, marginBottom: 6 },
-  vr: { width: StyleSheet.hairlineWidth, height: 32 },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingVertical: 12 },
-  label: { fontWeight: '600', marginTop: 18, marginBottom: 8, marginLeft: 4 },
-  goals: { flexDirection: 'row', gap: 8 },
-  goal: { flex: 1, height: 58, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', gap: 10, marginTop: 20 },
+  jt: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 22 },
+  clock: { fontFamily: FONT.light, fontSize: 76, lineHeight: 80, letterSpacing: -3.2, paddingRight: 6, color: COLORS.night, fontVariant: ['tabular-nums'] },
+  h4: { fontFamily: FONT.sansMedium, fontSize: 13, color: COLORS.slate, marginTop: 26, marginBottom: 10 },
 });
