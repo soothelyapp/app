@@ -9,7 +9,7 @@ import {
   B, Body, Choices, GoButton, Header, Icon, Lines, NAV_H, PAD, Pill, PickList, Poster, RoundButton, Row, Scene, Segmented, Small, TextButton, Toggle,
 } from '../components/v11';
 import { useStore } from '../store';
-import { COLORS, FONT, SCENES, useTheme } from '../theme';
+import { COLORS, FONT, useTheme, useScenes } from '../theme';
 import { AFFIRMATIONS, BREATHS, FEELINGS, GROUNDING } from '../content';
 import { GOALS, HELPS } from '../options';
 import { tideStats, useTides } from '../tides';
@@ -55,26 +55,27 @@ function Lighthouse() {
   );
 }
 
-function HelpNumber({ h }) {
+function HelpNumber({ h, S }) {
   return (
     <Press haptic onPress={() => call(h.number)} accessibilityRole="button" accessibilityLabel={`Call ${h.name}, ${h.number}. ${h.note}`} style={{ marginTop: 16 }}>
-      <Text style={styles.num}>{h.display || h.number}</Text>
+      <Text style={[styles.num, { color: S.fg }]}>{h.display || h.number}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, maxWidth: 260 }}>
         <View style={styles.callPill}>
           <Icon name="phone" size={14} color="#FFFFFF" strokeWidth={2} />
           <Text style={{ fontFamily: FONT.sansSemi, fontSize: 13, color: '#FFFFFF' }}>call</Text>
         </View>
-        <Small color="#B4BECC" style={{ flex: 1, fontSize: 13 }}>{`${h.name} · ${h.note}`}</Small>
+        <Small color={S.fg2} style={{ flex: 1, fontSize: 13 }}>{`${h.name} · ${h.note}`}</Small>
       </View>
     </Press>
   );
 }
 
 export function Support({ navigation }) {
+  const SCENES = useScenes();
   const s = useStore();
   const S = SCENES.night;
   const insets = useSafeAreaInsets();
-  const line = 'rgba(244,239,230,0.14)';
+  const line = S.dark ? 'rgba(244,239,230,0.14)' : 'rgba(18,24,38,0.1)';
   const alt = [
     ['text someone you trust', 'a message is written for you', () => Linking.openURL(`sms:?body=${encodeURIComponent('I’m having a hard time. Can you talk?')}`)],
     ['5-4-3-2-1 grounding', 'come back to the room, one sense at a time', () => navigation.navigate('Grounding')],
@@ -86,19 +87,19 @@ export function Support({ navigation }) {
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: PAD, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
         <Header scene={S} left={<RoundButton scene={S} label="Close" />} help={false} />
         <Poster size="d2" color={S.fg} style={{ marginTop: 14, maxWidth: 200, fontSize: 24, lineHeight: 26, letterSpacing: -0.7 }}>you’re not alone. <B>the lighthouse is always on.</B></Poster>
-        {s.helplines.slice(0, 2).map((h) => <HelpNumber key={h.number} h={h} />)}
+        {s.helplines.slice(0, 2).map((h) => <HelpNumber key={h.number} h={h} S={S} />)}
         <View style={{ marginTop: 22, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: line }}>
           {alt.map(([t, sub, on]) => (
             <Press key={t} onPress={on} accessibilityRole="button" accessibilityLabel={`${t}. ${sub}`} style={[styles.alt, { borderBottomColor: line }]}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: FONT.display, fontSize: 19, letterSpacing: -0.4, color: COLORS.moon }}>{t}</Text>
-                <Small color="#8D99AB" style={{ fontSize: 12 }}>{sub}</Small>
+                <Text style={{ fontFamily: FONT.display, fontSize: 19, letterSpacing: -0.4, color: S.fg }}>{t}</Text>
+                <Small color={S.fg2} style={{ fontSize: 12 }}>{sub}</Small>
               </View>
-              <Icon name="chev" size={18} color={COLORS.moon} />
+              <Icon name="chev" size={18} color={S.fg} />
             </Press>
           ))}
         </View>
-        <Small color="#8D99AB" style={{ marginTop: 16, fontSize: 11.5, lineHeight: 17 }}>
+        <Small color={S.fg2} style={{ marginTop: 16, fontSize: 11.5, lineHeight: 17 }}>
           Soothely is not a medical device and does not replace professional care. The lighthouse is always free and works without internet. Outside India, call your local emergency number.
         </Small>
         {/* Drawn last so the beam's light passes over the words rather than behind them. */}
@@ -109,6 +110,7 @@ export function Support({ navigation }) {
 }
 
 export function Helplines() {
+  const SCENES = useScenes();
   const s = useStore();
   const S = SCENES.night;
   const insets = useSafeAreaInsets();
@@ -118,8 +120,8 @@ export function Helplines() {
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: PAD, paddingBottom: insets.bottom + 30 }}>
         <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} help={false} />
         <Poster size="d2" color={S.fg} style={{ marginTop: 14 }}>free, confidential, <B>one tap away.</B></Poster>
-        {s.helplines.map((h) => <HelpNumber key={h.number} h={h} />)}
-        <Small color="#8D99AB" style={{ marginTop: 20, fontSize: 12.5 }}>Outside India? Call your local emergency number, or search “crisis helpline” with your country name.</Small>
+        {s.helplines.map((h) => <HelpNumber key={h.number} h={h} S={S} />)}
+        <Small color={S.fg2} style={{ marginTop: 20, fontSize: 12.5 }}>Outside India? Call your local emergency number, or search “crisis helpline” with your country name.</Small>
       </ScrollView>
     </View>
   );
@@ -134,6 +136,7 @@ const HINTS = [
   'Or take one slow sip of water.',
 ];
 export function Grounding({ navigation }) {
+  const SCENES = useScenes();
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
   const g = GROUNDING[i];
@@ -142,8 +145,8 @@ export function Grounding({ navigation }) {
   return (
     <Scene scene={S} sea={{ base: 690, amp: 5, freq: 1.3, speed: 0.6 }}>
       <Header scene={S} left={<RoundButton scene={S} label="Close" />} right={<Small color={S.fg2}>grounding</Small>} />
-      <Text style={styles.gnum} accessibilityLabel={`${g.n} ${g.sense}`}>{g.n}</Text>
-      <Text style={styles.gsense}>{g.sense}</Text>
+      <Text style={[styles.gnum, { color: S.fg }]} accessibilityLabel={`${g.n} ${g.sense}`}>{g.n}</Text>
+      <Text style={[styles.gsense, { color: S.fg }]}>{g.sense}</Text>
       <Body color={S.fg2} style={{ marginTop: 12, maxWidth: 260 }}>{HINTS[i]}</Body>
       <View style={[styles.foot, { bottom: insets.bottom + 30 }]}>
         <Lines total={GROUNDING.length} index={i} color={S.fg} fill />
@@ -163,6 +166,7 @@ export function Grounding({ navigation }) {
 
 /* ---------- Saved (now a section of tides) ---------- */
 export function SavedList({ nav, scene }) {
+  const SCENES = useScenes();
   const s = useStore();
   const S = scene || SCENES.mist;
   const feelings = FEELINGS.filter((f) => s.isSaved(f.key));
@@ -200,19 +204,20 @@ export function Saved(props) {
 
 /* ---------- Tides · My Journey (F37, FR-03) ---------- */
 export function MyJourney({ nav, navigation, tab }) {
+  const SCENES = useScenes();
   const go = nav || navigation;
   const s = useStore();
   const insets = useSafeAreaInsets();
   const tides = useTides();
   const st = tideStats(tides);
   const S = SCENES.mist;
-  const line = 'rgba(18,24,38,0.09)';
+  const line = S.dark ? 'rgba(244,239,230,0.12)' : 'rgba(18,24,38,0.09)';
   return (
     <Scene scene={S} sea={false} scroll bottomInset={tab ? NAV_H + insets.bottom : 0}>
-      <Header scene={S} left={tab ? <Text style={styles.mini}>tides</Text> : <RoundButton scene={S} icon="back" label="Back" />} />
+      <Header scene={S} left={tab ? <Text style={[styles.mini, { color: S.fg }]}>tides</Text> : <RoundButton scene={S} icon="back" label="Back" />} />
       <View style={styles.bign}>
-        <Text style={styles.bignN}>{st.streak}</Text>
-        <Text style={styles.bignL}>{`${st.streak === 1 ? 'day' : 'days'}\nin a row`}</Text>
+        <Text style={[styles.bignN, { color: S.fg }]}>{st.streak}</Text>
+        <Text style={[styles.bignL, { color: S.fg }]}>{`${st.streak === 1 ? 'day' : 'days'}\nin a row`}</Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 28, marginTop: 22 }}>
         {[[st.minutes, 'calm minutes'], [st.resets, 'resets'], [s.saved.length, 'saved']].map(([v, l]) => (
@@ -227,7 +232,7 @@ export function MyJourney({ nav, navigation, tab }) {
         <View key={d.label} style={[styles.wd, { borderTopColor: line }]} accessibilityLabel={`${d.label}: ${d.amp === null ? 'no reset' : d.felt || 'reset done'}`}>
           <Text style={{ width: 52, fontFamily: d.today ? FONT.sansSemi : FONT.sans, fontSize: 13, color: S.fg }}>{d.label}</Text>
           <View style={{ flex: 1 }}>
-            <Squig amp={d.amp ?? 0} color={d.amp === null ? '#B5BEC8' : COLORS.night} w={200} h={26} f={3} width="100%" opacity={d.amp === null ? 0.5 : 1} />
+            <Squig amp={d.amp ?? 0} color={d.amp === null ? S.fg2 : S.fg} w={200} h={26} f={3} width="100%" opacity={d.amp === null ? 0.5 : 1} />
           </View>
           <Text style={{ width: 70, textAlign: 'right', fontFamily: FONT.sans, fontSize: 12, color: S.fg2 }}>{d.felt || (d.today ? 'not yet' : '—')}</Text>
         </View>
@@ -243,28 +248,28 @@ export function MyJourney({ nav, navigation, tab }) {
 /* ---------- me · settings (F3, F8 to F14, F36 to F39) ---------- */
 // Made simple to scan: who you are and one clear "save" action on top, then a few
 // grouped panels. Every row has an icon, a plain label and its value or control.
-function Panel({ title, children }) {
+function Panel({ title, children, S }) {
   return (
     <View style={{ marginTop: 22 }}>
-      <Text style={styles.panelTitle}>{title}</Text>
-      <View style={styles.panel}>{children}</View>
+      <Text style={[styles.panelTitle, { color: S.fg2 }]}>{title}</Text>
+      <View style={[styles.panel, S.dark && { backgroundColor: 'rgba(255,255,255,0.06)' }]}>{children}</View>
     </View>
   );
 }
 
-function Item({ icon, title, sub, value, right, onPress, last, tint = COLORS.night }) {
+function Item({ icon, title, sub, value, right, onPress, last, tint, S }) {
   const body = (
     <>
-      <View style={styles.itemIcon}><Ionicons name={icon} size={19} color={tint} /></View>
+      <View style={[styles.itemIcon, S.dark && { backgroundColor: 'rgba(255,255,255,0.08)' }]}><Ionicons name={icon} size={19} color={tint || S.fg} /></View>
       <View style={{ flex: 1 }}>
-        <Text style={styles.itemTitle}>{title}</Text>
-        {sub ? <Text style={styles.itemSub}>{sub}</Text> : null}
+        <Text style={[styles.itemTitle, { color: S.fg }]}>{title}</Text>
+        {sub ? <Text style={[styles.itemSub, { color: S.fg2 }]}>{sub}</Text> : null}
       </View>
-      {value ? <Text style={styles.itemValue}>{value}</Text> : null}
-      {right ?? (onPress ? <Icon name="chev" size={16} color={COLORS.slate} /> : null)}
+      {value ? <Text style={[styles.itemValue, { color: S.fg2 }]}>{value}</Text> : null}
+      {right ?? (onPress ? <Icon name="chev" size={16} color={S.fg2} /> : null)}
     </>
   );
-  const st = [styles.item, !last && styles.itemLine];
+  const st = [styles.item, !last && styles.itemLine, !last && S.dark && { borderBottomColor: 'rgba(244,239,230,0.12)' }];
   return onPress ? (
     <Press onPress={onPress} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={value ? `${title}, ${value}` : title} style={st}>{body}</Press>
   ) : (
@@ -273,6 +278,7 @@ function Item({ icon, title, sub, value, right, onPress, last, tint = COLORS.nig
 }
 
 export function Profile({ nav, navigation, stack }) {
+  const SCENES = useScenes();
   const go = nav || navigation;
   const s = useStore();
   const { mode, setMode } = useTheme();
@@ -282,14 +288,14 @@ export function Profile({ nav, navigation, stack }) {
   const name = (s.displayName || '').trim();
   return (
     <Scene scene={S} sea={false} scroll bottomInset={stack ? 0 : NAV_H + insets.bottom}>
-      <Header scene={S} left={stack ? <RoundButton scene={S} icon="back" label="Back" /> : <Text style={styles.mini}>me</Text>} />
+      <Header scene={S} left={stack ? <RoundButton scene={S} icon="back" label="Back" /> : <Text style={[styles.mini, { color: S.fg }]}>me</Text>} />
 
       {/* Who you are, and the one thing to do */}
       <View style={styles.hero}>
         <Sooth size={64} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.heroName} numberOfLines={1}>{`hi, ${(name || 'friend').toLowerCase()}`}</Text>
-          <Text style={styles.itemSub}>{s.isMember ? s.account.email : 'Guest · everything stays on this phone'}</Text>
+          <Text style={[styles.heroName, { color: S.fg }]} numberOfLines={1}>{`hi, ${(name || 'friend').toLowerCase()}`}</Text>
+          <Text style={[styles.itemSub, { color: S.fg2 }]}>{s.isMember ? s.account.email : 'Guest · everything stays on this phone'}</Text>
         </View>
       </View>
       {s.isMember ? (
@@ -301,27 +307,27 @@ export function Profile({ nav, navigation, stack }) {
         </>
       )}
 
-      <Panel title="Your resets">
-        <Item icon="mic-outline" title="Voice" right={<Segmented label="Voice" options={[['female', 'Her'], ['male', 'His']]} value={s.voice === 'male' ? 'male' : 'female'} onChange={s.setVoice} />} />
-        <Item icon="play-circle-outline" title="Reset style" right={<Segmented label="Reset style" options={[['audio', 'Listen'], ['steps', 'Steps']]} value={s.mode} onChange={s.setMode} />} />
-        <Item icon="musical-notes-outline" title="Sea sounds" sub="Soft music in the background" right={<Toggle value={s.music} onChange={s.setMusic} label="Sea sounds" />} />
-        <Item icon="notifications-outline" title="Reminders" value={s.reminders ? `On · ${s.reminderTimes.length} a day` : 'Off'} onPress={() => go.navigate('Reminders')} last />
+      <Panel S={S} title="Your resets">
+        <Item S={S} icon="mic-outline" title="Voice" right={<Segmented dark={S.dark} label="Voice" options={[['female', 'Her'], ['male', 'His']]} value={s.voice === 'male' ? 'male' : 'female'} onChange={s.setVoice} />} />
+        <Item S={S} icon="play-circle-outline" title="Reset style" right={<Segmented dark={S.dark} label="Reset style" options={[['audio', 'Listen'], ['steps', 'Steps']]} value={s.mode} onChange={s.setMode} />} />
+        <Item S={S} icon="musical-notes-outline" title="Sea sounds" sub="Soft music in the background" right={<Toggle dark={S.dark} value={s.music} onChange={s.setMusic} label="Sea sounds" />} />
+        <Item S={S} icon="notifications-outline" title="Reminders" value={s.reminders ? `On · ${s.reminderTimes.length} a day` : 'Off'} onPress={() => go.navigate('Reminders')} last />
       </Panel>
 
-      <Panel title="Look">
-        <Item icon="contrast-outline" title="Theme" right={<Segmented label="Theme" options={[['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']]} value={mode} onChange={setMode} />} last />
+      <Panel S={S} title="Look">
+        <Item S={S} icon="contrast-outline" title="Theme" right={<Segmented dark={S.dark} label="Theme" options={[['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']]} value={mode} onChange={setMode} />} last />
       </Panel>
 
-      <Panel title="You">
-        <Item icon="person-outline" title="My details" sub="Name, goal and what helps" onPress={() => go.navigate('MyDetails')} />
-        <Item icon="sparkles-outline" title="Soothely Plus" sub="All resets, reads and walks" tint={COLORS.ember} value="Try" onPress={() => go.navigate('Plus')} last />
+      <Panel S={S} title="You">
+        <Item S={S} icon="person-outline" title="My details" sub="Name, goal and what helps" onPress={() => go.navigate('MyDetails')} />
+        <Item S={S} icon="sparkles-outline" title="Soothely Plus" sub="All resets, reads and walks" tint={COLORS.ember} value="Try" onPress={() => go.navigate('Plus')} last />
       </Panel>
 
-      <Panel title="Privacy and help">
-        <Item icon="shield-checkmark-outline" title="Privacy choices" sub="Analytics and emails" onPress={() => go.navigate('PrivacyChoices')} />
-        <Item icon="download-outline" title="Your data" sub="Download or delete" onPress={() => go.navigate('YourData')} />
-        <Item icon="help-circle-outline" title="Help and about" onPress={() => go.navigate('About')} />
-        <Item icon="call-outline" title="Get help now" sub="Free helplines, any time" tint={COLORS.beacon} onPress={() => go.navigate('Support')} last />
+      <Panel S={S} title="Privacy and help">
+        <Item S={S} icon="shield-checkmark-outline" title="Privacy choices" sub="Analytics and emails" onPress={() => go.navigate('PrivacyChoices')} />
+        <Item S={S} icon="download-outline" title="Your data" sub="Download or delete" onPress={() => go.navigate('YourData')} />
+        <Item S={S} icon="help-circle-outline" title="Help and about" onPress={() => go.navigate('About')} />
+        <Item S={S} icon="call-outline" title="Get help now" sub="Free helplines, any time" tint={COLORS.beacon} onPress={() => go.navigate('Support')} last />
       </Panel>
 
       {isStaticDemo() ? (
@@ -340,6 +346,7 @@ export function Settings({ navigation }) {
 }
 
 export function MyDetails({ navigation }) {
+  const SCENES = useScenes();
   const s = useStore();
   const [name, setName] = useState(s.name);
   const [goal, setGoal] = useState(s.goal);
@@ -355,11 +362,11 @@ export function MyDetails({ navigation }) {
     <Scene scene={S} sea={false} scroll contentStyle={{ paddingBottom: 130 }} footer={<Pill scene={S} title="Save changes" onPress={save} />}>
       <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} />
       <Poster size="d2" color={S.fg} style={{ marginTop: 16 }}>my <B>details.</B></Poster>
-      <Text style={styles.h4}>what should we call you?</Text>
-      <TextInput value={name} onChangeText={setName} placeholder="your name" placeholderTextColor="#9AA3AF" selectionColor={COLORS.ember} accessibilityLabel="Your name" style={styles.input} />
-      <Text style={styles.h4}>what brings you here?</Text>
+      <Text style={[styles.h4, { color: S.fg2 }]}>what should we call you?</Text>
+      <TextInput value={name} onChangeText={setName} placeholder="your name" placeholderTextColor={S.fg2} selectionColor={COLORS.ember} accessibilityLabel="Your name" style={[styles.input, { color: S.fg, borderBottomColor: S.dark ? 'rgba(244,239,230,0.25)' : 'rgba(18,24,38,0.2)' }]} />
+      <Text style={[styles.h4, { color: S.fg2 }]}>what brings you here?</Text>
       <PickList scene={S} size={22} options={GOALS.map(([k, , g]) => [k, g.toLowerCase()])} value={goal} onChange={setGoal} />
-      <Text style={styles.h4}>what usually helps?</Text>
+      <Text style={[styles.h4, { color: S.fg2 }]}>what usually helps?</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
         {HELPS.map(([k, , t]) => {
           const on = helps.includes(k);
@@ -370,13 +377,14 @@ export function MyDetails({ navigation }) {
           );
         })}
       </View>
-      <Text style={styles.h4}>voice for guided resets</Text>
+      <Text style={[styles.h4, { color: S.fg2 }]}>voice for guided resets</Text>
       <Choices scene={S} size={15} options={[['female', 'her voice'], ['male', 'his voice'], ['any', 'no preference']]} value={voice} onChange={setVoice} />
     </Scene>
   );
 }
 
 export function About({ navigation }) {
+  const SCENES = useScenes();
   const S = SCENES.mist;
   const chev = <Icon name="chev" size={16} color={S.fg2} />;
   return (
@@ -398,11 +406,12 @@ export function About({ navigation }) {
 // Decision (user, 2 Dec 2026): build the screen, look only. No payments are wired; the
 // buttons explain that. The lighthouse, guest mode and the first reset stay free.
 export function Plus() {
+  const SCENES = useScenes();
   const insets = useSafeAreaInsets();
   const [plan, setPlan] = useState('y');
   const [note, setNote] = useState(null);
   const S = SCENES.deep;
-  const line = 'rgba(244,239,230,0.16)';
+  const line = S.dark ? 'rgba(244,239,230,0.16)' : 'rgba(18,24,38,0.12)';
   const plans = [
     ['y', 'yearly', '7 days free · save 44%', '₹999'],
     ['m', 'monthly', 'cancel any time', '₹149'],
@@ -417,12 +426,12 @@ export function Plus() {
           right={<TextButton title="restore" color={S.fg} onPress={() => setNote('Restore checks your Google Play or App Store account. Purchases are not set up yet.')} label="Restore purchases" />}
         />
         <Poster color={S.fg} style={{ marginTop: 150 }}>go <B>deeper.</B></Poster>
-        <Body color="#B4BECC" style={{ marginTop: 10 }}>Soothely Plus</Body>
+        <Body color={S.fg2} style={{ marginTop: 10 }}>Soothely Plus</Body>
         <View style={{ marginTop: 18, gap: 6 }}>
           {['All 10 resets, in both voices', 'The full reads library, with bookmarks', 'Mindful walks with step goals'].map((b) => (
             <View key={b} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ width: 10, height: 2, borderRadius: 1, backgroundColor: COLORS.apricot }} />
-              <Text style={{ fontFamily: FONT.sans, fontSize: 14, color: '#C9D0DA' }}>{b}</Text>
+              <Text style={{ fontFamily: FONT.sans, fontSize: 14, color: S.fg }}>{b}</Text>
             </View>
           ))}
         </View>
@@ -432,10 +441,10 @@ export function Plus() {
             return (
               <Press key={k} onPress={() => setPlan(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${t}, ${pr}, ${sub}`} style={[styles.plan, { borderTopColor: line }]}>
                 <View>
-                  <Text style={{ fontFamily: on ? FONT.displaySemi : FONT.light, fontSize: 30, letterSpacing: -0.9, color: on ? COLORS.moon : '#9AA6B8' }}>{t}</Text>
-                  <Small color={on ? COLORS.moon : '#9AA6B8'} style={{ marginTop: 5 }}>{sub}</Small>
+                  <Text style={{ fontFamily: on ? FONT.displaySemi : FONT.light, fontSize: 30, letterSpacing: -0.9, color: on ? S.fg : S.fg2 }}>{t}</Text>
+                  <Small color={on ? S.fg : S.fg2} style={{ marginTop: 5 }}>{sub}</Small>
                 </View>
-                <Text style={{ fontFamily: on ? FONT.displaySemi : FONT.light, fontSize: 30, color: on ? COLORS.apricot : '#9AA6B8' }}>{pr}</Text>
+                <Text style={{ fontFamily: on ? FONT.displaySemi : FONT.light, fontSize: 30, color: on ? (S.dark ? COLORS.apricot : COLORS.ember) : S.fg2 }}>{pr}</Text>
               </Press>
             );
           })}
@@ -448,8 +457,8 @@ export function Plus() {
           onPress={() => setNote('You sign in first, then the Google Play or App Store sheet opens. Purchases are not set up yet.')}
           style={{ marginTop: 18, height: 56, borderRadius: 28 }}
         />
-        {note ? <Small color={COLORS.moon} style={{ marginTop: 10, fontSize: 13 }} accessibilityLiveRegion="polite">{note}</Small> : null}
-        <Small color="#8D99AB" style={{ marginTop: 10, fontSize: 11, lineHeight: 16 }}>
+        {note ? <Small color={S.fg} style={{ marginTop: 10, fontSize: 13 }} accessibilityLiveRegion="polite">{note}</Small> : null}
+        <Small color={S.fg2} style={{ marginTop: 10, fontSize: 11, lineHeight: 16 }}>
           {plan === 'y' ? 'Free for 7 days, then ₹999 a year.' : '₹149 a month.'} Renews automatically until you cancel in Google Play or the App Store, at least 24 hours before renewal. You’ll sign in first. Always free: the lighthouse, guest mode and your first reset. Sample prices.
         </Small>
       </ScrollView>

@@ -158,7 +158,7 @@ function Sea({
     };
   }, [turtle, tx, c, sy, t]);
 
-  const starList = useMemo(() => (stars ? makeStars(26, base0 - 40) : []), [stars, base0]);
+  const starList = useMemo(() => (stars && scene.dark ? makeStars(26, base0 - 40) : []), [stars, scene.dark, base0]);
   const svgStyle = { position: 'absolute', left: 0, top: 0, width: size.w * 2, height: size.h * DEEP };
   const vb = `0 0 ${2 * W} ${H * DEEP}`;
   const tw = 120 * sx;

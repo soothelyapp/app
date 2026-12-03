@@ -6,7 +6,7 @@ import Press from '../components/Press';
 import Sea, { Squig } from '../components/Sea';
 import { GoButton, HelpPill, Lockup, NAV_H, PAD } from '../components/v11';
 import { useStore } from '../store';
-import { COLORS, FONT, SCENES } from '../theme';
+import { COLORS, FONT, useScenes } from '../theme';
 import { THOUGHTS } from '../content';
 import { FEATURES } from '../features';
 import { tideStats, useTides } from '../tides';
@@ -18,7 +18,7 @@ function dayPart(h = new Date().getHours()) {
   if (h >= 17 && h < 21) return { hello: 'evening', scene: 'dusk', routine: 'Evening' };
   return { hello: 'evening', scene: 'night', routine: 'Evening' };
 }
-export const homeScene = () => SCENES[dayPart().scene];
+export const homeSceneKey = () => dayPart().scene;
 
 const ROUTINES = {
   Morning: ['Morning', 'morning glow', '5 affirmations', 3],
@@ -28,6 +28,7 @@ const ROUTINES = {
 // F15 to F18. Greeting, Sooth on the sea, the one big "soothe me" button, then scroll down
 // into deeper water for today's thought, your tides and the little tide pools (practices).
 export default function Home({ nav }) {
+  const SCENES = useScenes();
   const s = useStore();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -38,8 +39,8 @@ export default function Home({ nav }) {
   const part = dayPart();
   const S = SCENES[part.scene];
   const deep = S.sea[2];
-  const ink = S.dark ? COLORS.moon : COLORS.night;
-  const ink2 = S.dark ? '#B4BECC' : '#6A5348';
+  const ink = S.fg;
+  const ink2 = S.fg2;
   const line = S.dark ? 'rgba(244,239,230,0.12)' : 'rgba(18,24,38,0.1)';
   const topH = Math.max(520, height * 0.72);
   const name = (s.displayName || '').trim().toLowerCase();
@@ -84,8 +85,8 @@ export default function Home({ nav }) {
           <View style={[styles.soothe, { top: topH * (470 / 560) - 36 }]}>
             <GoButton scene={S} size={72} bg={COLORS.apricot} fg={COLORS.night} icon="play" label="Soothe me now, a 10-minute reset" onPress={() => nav.navigate('ComfortMe')} />
             <View>
-              <Text style={{ fontFamily: FONT.sansSemi, fontSize: 17, color: COLORS.moon }}>soothe me</Text>
-              <Text style={{ fontFamily: FONT.sans, fontSize: 13, color: '#D9DEE6' }}>a 10-minute reset</Text>
+              <Text style={{ fontFamily: FONT.sansSemi, fontSize: 17, color: S.dark || part.scene === 'dawn' ? COLORS.moon : COLORS.night }}>soothe me</Text>
+              <Text style={{ fontFamily: FONT.sans, fontSize: 13, color: S.dark || part.scene === 'dawn' ? '#EDEFF2' : COLORS.slate }}>a 10-minute reset</Text>
             </View>
           </View>
         </View>

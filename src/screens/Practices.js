@@ -9,7 +9,7 @@ import {
   B, Body, Choices, GoButton, Header, Lines, NAV_H, PAD, Poster, RoundButton, Row, Scene, Small, TextButton,
 } from '../components/v11';
 import { useStore } from '../store';
-import { COLORS, FONT, SCENES } from '../theme';
+import { COLORS, FONT, useScenes } from '../theme';
 import { AFFIRMATIONS, BREATHS, REFLECTIONS, TINY_RESETS, isCrisis } from '../content';
 
 const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
@@ -33,6 +33,7 @@ function HeartButton({ scene, on, onPress, size = 44 }) {
 
 /* ---------- Intro used by Morning Glow and Evening Unwind ---------- */
 function Intro({ scene, title, desc, bullets, onStart, sun }) {
+  const SCENES = useScenes();
   const S = SCENES[scene];
   const insets = useSafeAreaInsets();
   return (
@@ -96,6 +97,7 @@ export function Morning({ navigation }) {
 
 // Dawn sky, a rising sun over an apricot sea. One affirmation per page, lowercase.
 export function Affirmations({ navigation }) {
+  const SCENES = useScenes();
   const s = useStore();
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
@@ -156,6 +158,7 @@ function CrisisCard({ navigation }) {
 }
 
 export function Reflection({ navigation }) {
+  const SCENES = useScenes();
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState(REFLECTIONS.map(() => ''));
@@ -177,15 +180,15 @@ export function Reflection({ navigation }) {
           value={answers[i]}
           onChangeText={(t) => setAnswers((a) => a.map((x, j) => (j === i ? t : x)))}
           placeholder="Write a few words, or simply reflect in your mind."
-          placeholderTextColor="#A69BB0"
+          placeholderTextColor={S.fg2}
           selectionColor={COLORS.apricot}
           accessibilityLabel={REFLECTIONS[i]}
-          style={styles.area}
+          style={[styles.area, { color: S.fg, borderBottomColor: S.dark ? 'rgba(244,239,230,0.25)' : 'rgba(18,24,38,0.2)' }]}
         />
         {crisis ? <CrisisCard navigation={navigation} /> : null}
       </Scene>
       <View style={[styles.footRow, { bottom: insets.bottom + 30 }]}>
-        <Lines total={REFLECTIONS.length} index={i} color={COLORS.moon} fill />
+        <Lines total={REFLECTIONS.length} index={i} color={S.fg} fill />
         <GoButton scene={S} label={last ? 'Finish' : 'Next question'} onPress={() => (last ? navigation.replace('Complete', {}) : setI(i + 1))} />
       </View>
     </KeyboardAvoidingView>
@@ -200,6 +203,7 @@ const LOW = 640; // sea level at rest (design px)
 const HIGH = 250; // sea level at the top of a breath in
 
 export function Breathe({ navigation, route, nav, tab }) {
+  const SCENES = useScenes();
   const go = nav || navigation;
   const s = useStore();
   const insets = useSafeAreaInsets();
@@ -260,7 +264,7 @@ export function Breathe({ navigation, route, nav, tab }) {
     <Scene scene={S} sea={{ base: level.base, baseMs: level.ms, amp: 5, freq: 1.4, speed: 1, turtle: true, tx: 240, stars: true, face: 'calm' }}>
       <Header
         scene={S}
-        left={tab ? <Text style={styles.mini}>breathe</Text> : <RoundButton scene={S} label="Close" />}
+        left={tab ? <Text style={[styles.mini, { color: S.fg }]}>breathe</Text> : <RoundButton scene={S} label="Close" />}
       />
       <Poster size="d2" color={S.fg} style={{ marginTop: 14 }}>follow <B>the tide.</B></Poster>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
@@ -271,23 +275,23 @@ export function Breathe({ navigation, route, nav, tab }) {
       <View pointerEvents="none" style={styles.bw} accessibilityLiveRegion="polite">
         {running ? (
           <>
-            <Text style={styles.bwB}>{word}</Text>
-            <Text style={styles.bwS}>{left}</Text>
+            <Text style={[styles.bwB, { color: S.fg }]}>{word}</Text>
+            <Text style={[styles.bwS, { color: S.fg }]}>{left}</Text>
           </>
         ) : (
           <>
-            <Text style={[styles.bwB, { fontSize: 40, lineHeight: 44 }]}>ready?</Text>
-            <Text style={[styles.bwS, { fontSize: 16 }]}>{`${b.steps.map((x) => x[1]).join('·')} · in as the water rises`}</Text>
+            <Text style={[styles.bwB, { fontSize: 40, lineHeight: 44, color: S.fg }]}>ready?</Text>
+            <Text style={[styles.bwS, { fontSize: 16, color: S.fg }]}>{`${b.steps.map((x) => x[1]).join('·')} · in as the water rises`}</Text>
           </>
         )}
       </View>
 
       <View style={[styles.bstart, { bottom: navH + 40 }]}>
-        <GoButton scene={S} bg={COLORS.moon} fg={COLORS.night} icon={running ? 'pause' : 'play'} label={running ? 'Stop' : 'Start'} onPress={toggle} />
+        <GoButton scene={S} icon={running ? 'pause' : 'play'} label={running ? 'Stop' : 'Start'} onPress={toggle} />
         {cycles >= 2 ? (
           <TextButton
             title="i feel calmer, finish"
-            color={COLORS.moon}
+            color={S.fg}
             underline
             onPress={() => {
               stop();
@@ -309,6 +313,7 @@ export function BreatheSession(props) {
 
 /* ---------- Tiny Resets ---------- */
 export function TinyResets() {
+  const SCENES = useScenes();
   const [done, setDone] = useState([]);
   const S = SCENES.mist;
   return (

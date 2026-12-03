@@ -3,10 +3,10 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { BottomNav } from '../components/v11';
-import Home, { homeScene } from './Home';
+import Home, { homeSceneKey } from './Home';
 import { Breathe } from './Practices';
 import { MyJourney, Profile } from './Account';
-import { SCENES } from '../theme';
+import { useScenes } from '../theme';
 
 // v1.1 bottom nav: four text tabs, now · breathe · tides · me. No icons, no bar background;
 // a soft fade into the screen's own water keeps the labels readable.
@@ -41,7 +41,8 @@ export default function Tabs({ navigation, route }) {
     });
   };
   const nav = { navigate: (...a) => navigation.navigate(...a), setTab: change };
-  const scene = tab === 'home' ? homeScene() : tab === 'breathe' ? SCENES.night : SCENES.mist;
+  const SCENES = useScenes();
+  const scene = tab === 'home' ? SCENES[homeSceneKey()] : tab === 'breathe' ? SCENES.night : SCENES.mist;
   const bottom = scene.dark ? scene.sea[2] : scene.sky0;
   const render = (t) => (t === 'home' ? <Home nav={nav} /> : t === 'breathe' ? <Breathe nav={nav} tab /> : t === 'tides' ? <MyJourney nav={nav} tab /> : <Profile nav={nav} />);
 

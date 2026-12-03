@@ -266,14 +266,14 @@ export function Choices({ scene, options, value, onChange, gap = 14, size = 13.5
 }
 
 // Segmented control: equal pills, the chosen one filled. Easier to read and hit than text tabs.
-export function Segmented({ options, value, onChange, label }) {
+export function Segmented({ options, value, onChange, label, dark }) {
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: 'rgba(18,24,38,0.06)', borderRadius: 18, padding: 3 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: dark ? 'rgba(255,255,255,0.08)' : 'rgba(18,24,38,0.06)', borderRadius: 18, padding: 3 }}>
       {options.map(([k, l]) => {
         const on = k === value;
         return (
-          <Press key={k} onPress={() => onChange(k)} scaleTo={0.95} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l} hitSlop={4} style={{ minWidth: 52, height: 32, paddingHorizontal: 12, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? COLORS.night : 'transparent' }}>
-            <Text style={{ fontFamily: on ? FONT.sansSemi : FONT.sansMedium, fontSize: 13.5, color: on ? COLORS.moon : COLORS.slate }}>{l}</Text>
+          <Press key={k} onPress={() => onChange(k)} scaleTo={0.95} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l} hitSlop={4} style={{ minWidth: 52, height: 32, paddingHorizontal: 12, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (dark ? COLORS.moon : COLORS.night) : 'transparent' }}>
+            <Text style={{ fontFamily: on ? FONT.sansSemi : FONT.sansMedium, fontSize: 13.5, color: on ? (dark ? COLORS.night : COLORS.moon) : dark ? '#9AA6B8' : COLORS.slate }}>{l}</Text>
           </Press>
         );
       })}
@@ -282,7 +282,7 @@ export function Segmented({ options, value, onChange, label }) {
 }
 
 // Toggle in the design's style (night when on).
-export function Toggle({ value, onChange, label }) {
+export function Toggle({ value, onChange, label, dark }) {
   return (
     <Press
       onPress={() => onChange(!value)}
@@ -290,7 +290,7 @@ export function Toggle({ value, onChange, label }) {
       accessibilityLabel={label}
       accessibilityState={{ checked: !!value }}
       hitSlop={10}
-      style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: value ? COLORS.night : '#C5CDD6', justifyContent: 'center' }}
+      style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: value ? (dark ? COLORS.apricot : COLORS.night) : dark ? '#3A4560' : '#C5CDD6', justifyContent: 'center' }}
     >
       <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF', marginLeft: value ? 21 : 3 }} />
     </Press>

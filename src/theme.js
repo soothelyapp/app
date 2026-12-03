@@ -41,7 +41,24 @@ export const SCENES = {
   dawn: { sky: ['#F6E3D6', '#F5D0B5', '#FEA77A'], loc: [0, 0.6, 1], sky0: '#F6E3D6', sea: ['#EBA683', '#DE916F', '#C97C5D'], fg: '#161E33', fg2: '#6A5348', dark: false },
   mist: { sky: ['#EEF0F2', '#E3E7EB'], loc: [0, 1], sky0: '#E6E9EC', sea: ['#D3DAE1', '#BFC8D2', '#AEB8C4'], fg: '#161E33', fg2: '#5B6676', dark: false },
   deep: { sky: ['#0B1220', '#121A2E'], loc: [0, 1], sky0: '#0B1220', sea: ['#1A2440', '#121A30', '#0A101E'], fg: '#F7F1E5', fg2: '#9AA6B8', dark: true },
+  // Light-mode twins of the dark scenes: the same sea by day.
+  day: { sky: ['#EEF2F7', '#E2E9F1', '#D7E1EC'], loc: [0, 0.7, 1], sky0: '#EEF2F7', sea: ['#C6D3E1', '#AFC0D3', '#9AAEC5'], fg: '#161E33', fg2: '#56627A', dark: false },
+  glow: { sky: ['#F4ECEF', '#EEDCE2', '#F2CDB9'], loc: [0, 0.6, 1], sky0: '#F4ECEF', sea: ['#DCC6D0', '#CBB0BE', '#B99AAB'], fg: '#161E33', fg2: '#6B5563', dark: false },
 };
+
+// Which scene each one becomes in the other mode. Feeling seas keep their colours.
+const LIGHT_OF = { night: 'day', dusk: 'glow', deep: 'day' };
+const DARK_OF = { mist: 'night', dawn: 'dusk', day: 'night', glow: 'dusk' };
+
+// Scenes for the current theme (Light / Dark / Auto in me). Same keys as SCENES,
+// so a screen asks for "night" and gets the night sea in dark mode, the day sea in light.
+export function useScenes() {
+  const { c } = useTheme();
+  return useMemo(() => {
+    const map = c.dark ? DARK_OF : LIGHT_OF;
+    return Object.fromEntries(Object.keys(SCENES).map((k) => [k, SCENES[map[k] || k]]));
+  }, [c.dark]);
+}
 
 // Feeling seas (FEELS in the design). Keys match content.js FEELINGS.
 export const FEELS = {

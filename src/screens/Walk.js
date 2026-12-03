@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { B, Body, Choices, GoButton, Header, Icon, Pill, Poster, Row, RoundButton, Scene, Small, TextButton } from '../components/v11';
 import { useStore } from '../store';
 import { cancelNotification, ensureNotifications, notifyIn, notifyNow } from '../notify';
-import { COLORS, FONT, SCENES } from '../theme';
+import { COLORS, FONT, useScenes } from '../theme';
 
 /*
   Mindful walk tracker.
@@ -22,6 +22,7 @@ const human = (s) => (s < 60 ? `${Math.round(s)} sec` : `${Math.round(s / 60)} m
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export default function Walk({ navigation }) {
+  const SCENES = useScenes();
   const store = useStore();
   const [goal, setGoal] = useState(10);
   const [state, setState] = useState('idle'); // idle | running | paused | done
@@ -148,7 +149,7 @@ export default function Walk({ navigation }) {
       <Poster size="d2" color={S.fg} style={{ marginTop: 16 }}>mindful <B>walk.</B></Poster>
 
       <View style={styles.jt}>
-        <Text style={styles.clock} accessibilityLabel={state === 'done' ? `${human(elapsed)} walked` : `${human(remaining)} left`}>{state === 'done' ? fmt(elapsed) : fmt(remaining)}</Text>
+        <Text style={[styles.clock, { color: S.fg }]} accessibilityLabel={state === 'done' ? `${human(elapsed)} walked` : `${human(remaining)} left`}>{state === 'done' ? fmt(elapsed) : fmt(remaining)}</Text>
         <Small color={S.fg2} style={{ textAlign: 'right' }}>{state === 'done' ? 'walked' : `left of
 ${goal} minutes`}</Small>
       </View>
@@ -170,7 +171,7 @@ ${goal} minutes`}</Small>
 
       {state === 'idle' || state === 'done' ? (
         <>
-          <Text style={styles.h4}>how long would you like to walk?</Text>
+          <Text style={[styles.h4, { color: S.fg2 }]}>how long would you like to walk?</Text>
           <Choices scene={S} size={16} gap={22} options={GOALS.map((g) => [g, `${g} min`])} value={goal} onChange={setGoal} />
           <Pill scene={S} title={state === 'done' ? 'Walk again' : 'Start walk'} onPress={start} style={{ marginTop: 22 }} />
         </>
@@ -187,7 +188,7 @@ ${goal} minutes`}</Small>
         </Body>
       ) : null}
 
-      <Text style={styles.h4}>notifications</Text>
+      <Text style={[styles.h4, { color: S.fg2 }]}>notifications</Text>
       <Row
         scene={S}
         title={notifs === false ? 'notifications are off' : 'alert when the walk is done'}
@@ -213,7 +214,7 @@ ${goal} minutes`}</Small>
 
       {store.walks.length ? (
         <>
-          <Text style={styles.h4}>this session</Text>
+          <Text style={[styles.h4, { color: S.fg2 }]}>this session</Text>
           {store.walks.slice(0, 3).map((w) => (
             <Row key={w.id} scene={S} title={`${w.label} walk`} sub={`${w.steps} steps · goal ${w.goal} min`} />
           ))}

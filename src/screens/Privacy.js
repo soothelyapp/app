@@ -12,7 +12,7 @@ import { api, isStatic } from '../api';
 import { resetStaticData } from '../mockApi';
 import { sendSampleNudge } from '../nudges';
 import { ensureNotifications, notificationsBlocked } from '../notify';
-import { COLORS, FONT, SCENES, radius, type, useTheme } from '../theme';
+import { COLORS, FONT, radius, type, useTheme, useScenes } from '../theme';
 import Sea from '../components/Sea';
 import { B, Icon, PAD, PickList, Poster, Small, TextButton } from '../components/v11';
 
@@ -356,6 +356,7 @@ export function Reminders() {
 
 /* ---------- F4: blocked for under-18s. The crisis path stays open. ---------- */
 export function AgeBlocked() {
+  const SCENES = useScenes();
   const s = useStore();
   const insets = useSafeAreaInsets();
   const S = SCENES.mist;

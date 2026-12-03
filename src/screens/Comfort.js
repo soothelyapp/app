@@ -11,7 +11,7 @@ import {
   B, Body, GoButton, Header, LighthouseIcon, Lines, PAD, PauseIcon, PickList, PlayIcon, Poster, RoundButton, Scene, Small, TextButton,
 } from '../components/v11';
 import { useStore } from '../store';
-import { COLORS, FEELS, FONT, SCENES, feelScene } from '../theme';
+import { COLORS, FEELS, FONT, feelScene, useScenes } from '../theme';
 import { FEELINGS } from '../content';
 import { logReset, setFelt } from '../tides';
 
@@ -53,6 +53,7 @@ function Edge({ color, amp, i, speed = 1 }) {
 // Tap one and its water rises to cover the screen, then the reset opens on that feeling.
 // Listen or step by step follows the "reset style" setting in me.
 export function ComfortMe({ navigation }) {
+  const SCENES = useScenes();
   const s = useStore();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -151,6 +152,7 @@ export function FeelingIntro({ navigation, route }) {
 }
 
 export function ChooseMode({ navigation, route }) {
+  const SCENES = useScenes();
   const f = byKey(route.params?.k);
   const s = useStore();
   const [mode, setMode] = useState(s.mode);
@@ -313,6 +315,7 @@ const MOODS = [
 ];
 
 export function Complete({ navigation, route }) {
+  const SCENES = useScenes();
   const f = route.params?.k ? byKey(route.params.k) : null;
   const s = useStore();
   const insets = useSafeAreaInsets();
@@ -340,9 +343,9 @@ export function Complete({ navigation, route }) {
         {MOODS.map(([k, l, a]) => {
           const on = felt === k;
           return (
-            <Press key={k} haptic={false} onPress={() => choose(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l} style={[styles.mood, on && { backgroundColor: 'rgba(244,239,230,0.1)' }]}>
-              <Squig amp={a} color={on ? COLORS.moon : '#B4BECC'} />
-              <Text style={{ fontFamily: FONT.sansMedium, fontSize: 13, color: on ? COLORS.moon : '#B4BECC' }}>{l}</Text>
+            <Press key={k} haptic={false} onPress={() => choose(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l} style={[styles.mood, on && { backgroundColor: S.dark ? 'rgba(244,239,230,0.1)' : 'rgba(18,24,38,0.07)' }]}>
+              <Squig amp={a} color={on ? S.fg : S.fg2} />
+              <Text style={{ fontFamily: FONT.sansMedium, fontSize: 13, color: on ? S.fg : S.fg2 }}>{l}</Text>
             </Press>
           );
         })}
@@ -362,9 +365,9 @@ export function Complete({ navigation, route }) {
           </View>
         ) : (
           <>
-            {m ? <Small color="#B4BECC" style={{ fontSize: 13 }}>Saved to your tides for today.</Small> : null}
-            {f && !m ? <Small color="#B4BECC" style={{ fontSize: 13, marginBottom: 4 }}>{`One tiny reset: ${lower(f.tiny)}`}</Small> : null}
-            <TextButton title="back to now" color={COLORS.moon} size={17} arrow onPress={() => navigation.popToTop()} />
+            {m ? <Small color={S.fg2} style={{ fontSize: 13 }}>Saved to your tides for today.</Small> : null}
+            {f && !m ? <Small color={S.fg2} style={{ fontSize: 13, marginBottom: 4 }}>{`One tiny reset: ${lower(f.tiny)}`}</Small> : null}
+            <TextButton title="back to now" color={S.fg} size={17} arrow onPress={() => navigation.popToTop()} />
           </>
         )}
       </View>

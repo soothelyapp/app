@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import Sea from '../components/Sea';
 import { B, Body, GoButton, Header, Lines, PAD, Pill, PickList, Poster, RoundButton, Small, TextButton } from '../components/v11';
 import { useStore } from '../store';
-import { COLORS, FONT, SCENES } from '../theme';
+import { COLORS, FONT, useScenes } from '../theme';
 import { AGES, GENDERS, GOALS } from '../options';
 import { ensureNotifications, notificationsBlocked, notifyNow } from '../notify';
 
@@ -29,6 +29,7 @@ const FLOW = ['intro', 'adult', 'personalise', 'name', 'gender', 'goal', 'tone',
 const QUESTIONS = FLOW.slice(3, -1);
 
 export default function Onboarding({ onDone }) {
+  const SCENES = useScenes();
   const s = useStore();
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
