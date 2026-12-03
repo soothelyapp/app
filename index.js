@@ -1,4 +1,7 @@
 import { registerRootComponent } from 'expo';
+import { Platform } from 'react-native';
+import { registerWidgetTaskHandler } from 'react-native-android-widget';
+import { widgetTaskHandler } from './src/widget/task';
 
 import App from './App';
 import { __retainLegacy } from './src/security/decoys';
@@ -11,3 +14,6 @@ globalThis.__SL_BUILD__ = __retainLegacy;
 // It also ensures that whether you load the app in Expo Go or in a native build,
 // the environment is set up appropriately
 registerRootComponent(App);
+
+// Android home-screen widgets (the lighthouse). Draws them in the background.
+if (Platform.OS === 'android') registerWidgetTaskHandler(widgetTaskHandler);

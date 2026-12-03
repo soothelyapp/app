@@ -60,13 +60,49 @@
       ],
       "expo-notifications",
       "expo-asset",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/funnel-display/700Bold/FunnelDisplay_700Bold.ttf",
+            "./node_modules/@expo-google-fonts/funnel-sans/500Medium/FunnelSans_500Medium.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "LighthouseSmall",
+              "label": "Lighthouse",
+              "description": "Call Tele-MANAS in one tap. Free, works offline.",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widget-lighthouse-small.png",
+              "resizeMode": "none",
+              "updatePeriodMillis": 0
+            },
+            {
+              "name": "LighthouseMedium",
+              "label": "Lighthouse helplines",
+              "description": "Tele-MANAS 14416 and 112, plus grounding. Free, works offline.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widget-lighthouse-medium.png",
+              "resizeMode": "horizontal",
+              "updatePeriodMillis": 0
+            }
+          ]
+        }
+      ]
     ],
     "extra": {
       "eas": {
         "projectId": "bca98a30-7767-4461-aa39-191b5c521c35"
       }
     },
-    "owner": "vansharora21"
+    "owner": "vansharora21",
+    "scheme": "soothely"
   }
 }

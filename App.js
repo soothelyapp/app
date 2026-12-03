@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
@@ -103,6 +103,23 @@ function Root() {
     // A link to a screen this version doesn't have (old or removed) gets the planned page.
     if (screen) navRef.navigate(SCREENS[screen] ? screen : 'NotFound');
   }, [response, phase, navReady]);
+  // Links from the home-screen widget: soothely://support (the lighthouse) and
+  // soothely://grounding. Kept until the app is ready, then opened once.
+  const [link, setLink] = useState(null); // { url } — a new object per tap, so repeats open too
+  const linkDone = useRef(null);
+  useEffect(() => {
+    Linking.getInitialURL().then((url) => url && setLink({ url })).catch(() => {});
+    const sub = Linking.addEventListener('url', ({ url }) => setLink({ url }));
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    if (!link || linkDone.current === link || phase !== 'app' || !navReady) return;
+    linkDone.current = link;
+    const path = link.url.replace(/^soothely:\/\//, '').split(/[?#]/)[0].replace(/\/$/, '');
+    const screen = { support: 'Support', grounding: 'Grounding' }[path];
+    if (screen) navRef.navigate(screen);
+  }, [link, phase, navReady]);
+
   const navTheme = {
     ...(c.dark ? DarkTheme : DefaultTheme),
     colors: { ...(c.dark ? DarkTheme : DefaultTheme).colors, background: c.bg, card: c.card, text: c.text, primary: c.accent, border: c.separator },
