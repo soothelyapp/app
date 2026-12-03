@@ -16,7 +16,6 @@ import { tideStats, useTides } from '../tides';
 import { DemoTools } from './Privacy';
 import { isStatic } from '../api';
 import Sooth from '../components/Sooth';
-import Ionicons from '@expo/vector-icons/Ionicons';
 
 const isStaticDemo = () => isStatic;
 
@@ -215,29 +214,40 @@ export function MyJourney({ nav, navigation, tab }) {
   return (
     <Scene scene={S} sea={false} scroll bottomInset={tab ? NAV_H + insets.bottom : 0}>
       <Header scene={S} left={tab ? <Text style={[styles.mini, { color: S.fg }]}>tides</Text> : <RoundButton scene={S} icon="back" label="Back" />} />
-      <View style={styles.bign}>
-        <Text style={[styles.bignN, { color: S.fg }]}>{st.streak}</Text>
-        <Text style={[styles.bignL, { color: S.fg }]}>{`${st.streak === 1 ? 'day' : 'days'}\nin a row`}</Text>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 28, marginTop: 22 }}>
-        {[[st.minutes, 'calm minutes'], [st.resets, 'resets'], [s.saved.length, 'saved']].map(([v, l]) => (
-          <View key={l}>
-            <Text style={{ fontFamily: FONT.displaySemi, fontSize: 26, letterSpacing: -0.8, paddingRight: 2, color: S.fg }}>{v}</Text>
-            <Small color={S.fg2}>{l}</Small>
+      {/* First run: no resets logged yet, so say what fills this page instead of showing zeros. */}
+      {st.resets === 0 ? (
+        <View style={{ marginTop: 18 }}>
+          <Poster size="d2" color={S.fg}>your tide starts with <B>your first reset.</B></Poster>
+          <Body color={S.fg2} style={{ marginTop: 12, maxWidth: 310 }}>Each reset you finish shows up here as water, one line a day. Flatter water means you felt calmer.</Body>
+          <Pill scene={S} title="soothe me now" onPress={() => go.navigate('ComfortMe')} style={{ marginTop: 20 }} />
+        </View>
+      ) : (
+        <>
+          <View style={styles.bign}>
+            <Text style={[styles.bignN, { color: S.fg }]}>{st.streak}</Text>
+            <Text style={[styles.bignL, { color: S.fg }]}>{`${st.streak === 1 ? 'day' : 'days'}\nin a row`}</Text>
           </View>
-        ))}
-      </View>
-      <Small color={S.fg2} style={{ marginTop: 28, marginBottom: 6 }}>this week, as water</Small>
-      {st.week.map((d) => (
+          <View style={{ flexDirection: 'row', gap: 28, marginTop: 22 }}>
+            {[[st.minutes, 'calm minutes'], [st.resets, 'resets'], [s.saved.length, 'saved']].map(([v, l]) => (
+              <View key={l}>
+                <Text style={{ fontFamily: FONT.displaySemi, fontSize: 26, letterSpacing: -0.8, paddingRight: 2, color: S.fg }}>{v}</Text>
+                <Small color={S.fg2}>{l}</Small>
+              </View>
+            ))}
+          </View>
+        </>
+      )}
+      {st.resets === 0 ? null : <Small color={S.fg2} style={{ marginTop: 28, marginBottom: 6 }}>this week, as water</Small>}
+      {st.resets === 0 ? null : st.week.map((d) => (
         <View key={d.label} style={[styles.wd, { borderTopColor: line }]} accessibilityLabel={`${d.label}: ${d.amp === null ? 'no reset' : d.felt || 'reset done'}`}>
           <Text style={{ width: 52, fontFamily: d.today ? FONT.sansSemi : FONT.sans, fontSize: 13, color: S.fg }}>{d.label}</Text>
           <View style={{ flex: 1 }}>
             <Squig amp={d.amp ?? 0} color={d.amp === null ? S.fg2 : S.fg} w={200} h={26} f={3} width="100%" opacity={d.amp === null ? 0.5 : 1} />
           </View>
-          <Text style={{ width: 70, textAlign: 'right', fontFamily: FONT.sans, fontSize: 12, color: S.fg2 }}>{d.felt || (d.today ? 'not yet' : '—')}</Text>
+          <Text style={{ width: 70, textAlign: 'right', fontFamily: FONT.sans, fontSize: 12, color: S.fg2 }}>{d.felt || (d.today ? 'not yet' : '')}</Text>
         </View>
       ))}
-      <Small color={S.fg2} style={{ marginTop: 12 }}>Flatter water means you felt calmer after a reset. A blank line is just a day off.</Small>
+      {st.resets === 0 ? null : <Small color={S.fg2} style={{ marginTop: 12 }}>Flatter water means you felt calmer after a reset. A blank line is just a day off.</Small>}
 
       <Text style={[styles.h4, { color: S.fg2, marginTop: 30 }]}>saved</Text>
       <SavedList nav={go} scene={S} />
@@ -260,7 +270,7 @@ function Panel({ title, children, S }) {
 function Item({ icon, title, sub, value, right, onPress, last, tint, S }) {
   const body = (
     <>
-      <View style={[styles.itemIcon, S.dark && { backgroundColor: 'rgba(255,255,255,0.08)' }]}><Ionicons name={icon} size={19} color={tint || S.fg} /></View>
+      <View style={[styles.itemIcon, S.dark && { backgroundColor: 'rgba(255,255,255,0.08)' }]}><Icon name={icon} size={19} color={tint || S.fg} /></View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.itemTitle, { color: S.fg }]}>{title}</Text>
         {sub ? <Text style={[styles.itemSub, { color: S.fg2 }]}>{sub}</Text> : null}
@@ -308,26 +318,26 @@ export function Profile({ nav, navigation, stack }) {
       )}
 
       <Panel S={S} title="Your resets">
-        <Item S={S} icon="mic-outline" title="Voice" right={<Segmented dark={S.dark} label="Voice" options={[['female', 'Her'], ['male', 'His']]} value={s.voice === 'male' ? 'male' : 'female'} onChange={s.setVoice} />} />
-        <Item S={S} icon="play-circle-outline" title="Reset style" right={<Segmented dark={S.dark} label="Reset style" options={[['audio', 'Listen'], ['steps', 'Steps']]} value={s.mode} onChange={s.setMode} />} />
-        <Item S={S} icon="musical-notes-outline" title="Sea sounds" sub="Soft music in the background" right={<Toggle dark={S.dark} value={s.music} onChange={s.setMusic} label="Sea sounds" />} />
-        <Item S={S} icon="notifications-outline" title="Reminders" value={s.reminders ? `On · ${s.reminderTimes.length} a day` : 'Off'} onPress={() => go.navigate('Reminders')} last />
+        <Item S={S} icon="mic" title="Voice" right={<Segmented dark={S.dark} label="Voice" options={[['female', 'Her'], ['male', 'His']]} value={s.voice === 'male' ? 'male' : 'female'} onChange={s.setVoice} />} />
+        <Item S={S} icon="playc" title="Reset style" right={<Segmented dark={S.dark} label="Reset style" options={[['audio', 'Listen'], ['steps', 'Steps']]} value={s.mode} onChange={s.setMode} />} />
+        <Item S={S} icon="music" title="Sea sounds" sub="Soft music in the background" right={<Toggle dark={S.dark} value={s.music} onChange={s.setMusic} label="Sea sounds" />} />
+        <Item S={S} icon="bell" title="Reminders" value={s.reminders ? `On · ${s.reminderTimes.length} a day` : 'Off'} onPress={() => go.navigate('Reminders')} last />
       </Panel>
 
       <Panel S={S} title="Look">
-        <Item S={S} icon="contrast-outline" title="Theme" right={<Segmented dark={S.dark} label="Theme" options={[['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']]} value={mode} onChange={setMode} />} last />
+        <Item S={S} icon="contrast" title="Theme" right={<Segmented dark={S.dark} label="Theme" options={[['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']]} value={mode} onChange={setMode} />} last />
       </Panel>
 
       <Panel S={S} title="You">
-        <Item S={S} icon="person-outline" title="My details" sub="Name, goal and what helps" onPress={() => go.navigate('MyDetails')} />
-        <Item S={S} icon="sparkles-outline" title="Soothely Plus" sub="All resets, reads and walks" tint={COLORS.ember} value="Try" onPress={() => go.navigate('Plus')} last />
+        <Item S={S} icon="person" title="My details" sub="Name, goal and what helps" onPress={() => go.navigate('MyDetails')} />
+        <Item S={S} icon="waves" title="Soothely Plus" sub="All resets, reads and walks" tint={COLORS.ember} value="Try" onPress={() => go.navigate('Plus')} last />
       </Panel>
 
       <Panel S={S} title="Privacy and help">
-        <Item S={S} icon="shield-checkmark-outline" title="Privacy choices" sub="Analytics and emails" onPress={() => go.navigate('PrivacyChoices')} />
-        <Item S={S} icon="download-outline" title="Your data" sub="Download or delete" onPress={() => go.navigate('YourData')} />
-        <Item S={S} icon="help-circle-outline" title="Help and about" onPress={() => go.navigate('About')} />
-        <Item S={S} icon="call-outline" title="Get help now" sub="Free helplines, any time" tint={COLORS.beacon} onPress={() => go.navigate('Support')} last />
+        <Item S={S} icon="shield" title="Privacy choices" sub="Analytics and emails" onPress={() => go.navigate('PrivacyChoices')} />
+        <Item S={S} icon="download" title="Your data" sub="Download or delete" onPress={() => go.navigate('YourData')} />
+        <Item S={S} icon="help" title="Help and about" onPress={() => go.navigate('About')} />
+        <Item S={S} icon="phone" title="Get help now" sub="Free helplines, any time" tint={COLORS.beacon} onPress={() => go.navigate('Support')} last />
       </Panel>
 
       {isStaticDemo() ? (
@@ -435,7 +445,9 @@ export function Plus() {
             </View>
           ))}
         </View>
-        <View style={{ marginTop: 22 }} accessibilityRole="radiogroup">
+        {/* Prices are placeholders until purchases exist: say so where the prices are, not in fine print. */}
+        <Small color={S.fg} style={{ marginTop: 22, fontFamily: FONT.sansSemi, fontSize: 13 }}>Sample prices. Plus isn’t on sale yet.</Small>
+        <View style={{ marginTop: 10 }} accessibilityRole="radiogroup">
           {plans.map(([k, t, sub, pr]) => {
             const on = plan === k;
             return (
@@ -459,7 +471,7 @@ export function Plus() {
         />
         {note ? <Small color={S.fg} style={{ marginTop: 10, fontSize: 13 }} accessibilityLiveRegion="polite">{note}</Small> : null}
         <Small color={S.fg2} style={{ marginTop: 10, fontSize: 11, lineHeight: 16 }}>
-          {plan === 'y' ? 'Free for 7 days, then ₹999 a year.' : '₹149 a month.'} Renews automatically until you cancel in Google Play or the App Store, at least 24 hours before renewal. You’ll sign in first. Always free: the lighthouse, guest mode and your first reset. Sample prices.
+          {plan === 'y' ? 'Free for 7 days, then ₹999 a year.' : '₹149 a month.'} Renews automatically until you cancel in Google Play or the App Store, at least 24 hours before renewal. You’ll sign in first. Always free: the lighthouse, guest mode and your first reset.
         </Small>
       </ScrollView>
     </View>

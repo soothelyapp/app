@@ -114,7 +114,7 @@ export default function Onboarding({ onDone }) {
         </View>
         <View style={[styles.foot, { bottom: insets.bottom + 30 }]}>
           <Lines total={INTRO.length} index={page} color={S.fg} />
-          <GoButton scene={S} onPress={nextPage} label={page < INTRO.length - 1 ? 'Next' : 'Get started'} />
+          <GoButton scene={S} onPress={nextPage} label={page < INTRO.length - 1 ? 'Next' : 'Set up my space'} />
         </View>
       </>,
     );
@@ -186,7 +186,7 @@ export default function Onboarding({ onDone }) {
     foot = (
       <>
         <Pill scene={S} title="Begin my 10-minute reset" onPress={() => finish('ComfortMe')} />
-        <TextButton title="Explore home" color={S.fg} onPress={() => finish(null)} style={{ alignSelf: 'center', marginTop: 4 }} />
+        <TextButton title="Look around first" color={S.fg} onPress={() => finish(null)} style={{ alignSelf: 'center', marginTop: 4 }} />
       </>
     );
   } else {
@@ -198,7 +198,7 @@ export default function Onboarding({ onDone }) {
             value={s.name}
             onChangeText={s.setName}
             placeholder="your name"
-            placeholderTextColor="#9AA3AF"
+            placeholderTextColor={COLORS.slate}
             selectionColor={COLORS.ember}
             returnKeyType="done"
             onSubmitEditing={next}

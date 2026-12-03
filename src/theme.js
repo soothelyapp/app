@@ -61,11 +61,13 @@ export function useScenes() {
 }
 
 // Feeling seas (FEELS in the design). Keys match content.js FEELINGS.
+// band: a deeper shade for the soothe me band where the sea is too light for small
+// moonlight text (WCAG AA 4.5:1). Falls back to sea.
 export const FEELS = {
   anxious: { sky: ['#F7DCC6', '#F0BE9C'], sea: '#E39B74', amp: 20, freq: 2.6, speed: 2.4, lite: false, title: 'settling anxious thoughts' },
-  sad: { sky: ['#C9D3E2', '#9EAECA'], sea: '#6F86A6', amp: 7, freq: 1.2, speed: 0.7, lite: true, title: 'sitting gently with sadness' },
-  lonely: { sky: ['#DCD5E8', '#B6A9CF'], sea: '#8E7FB0', amp: 9, freq: 1.5, speed: 0.9, lite: true, title: 'you are not alone out here' },
-  angry: { sky: ['#EDC6BC', '#D9998D'], sea: '#B4675F', amp: 22, freq: 3.2, speed: 2.8, lite: true, title: 'letting the heat cool' },
+  sad: { sky: ['#C9D3E2', '#9EAECA'], sea: '#6F86A6', band: '#596B85', amp: 7, freq: 1.2, speed: 0.7, lite: true, title: 'sitting gently with sadness' },
+  lonely: { sky: ['#DCD5E8', '#B6A9CF'], sea: '#8E7FB0', band: '#72668D', amp: 9, freq: 1.5, speed: 0.9, lite: true, title: 'you are not alone out here' },
+  angry: { sky: ['#EDC6BC', '#D9998D'], sea: '#B4675F', band: '#90524C', amp: 22, freq: 3.2, speed: 2.8, lite: true, title: 'letting the heat cool' },
   overwhelmed: { sky: ['#C2C8D3', '#8E98AA'], sea: '#46526A', amp: 28, freq: 1.9, speed: 1.8, lite: true, title: 'one wave at a time' },
 };
 
@@ -79,7 +81,7 @@ export function shade(h, p) {
 
 export function feelScene(key) {
   const f = FEELS[key] || FEELS.anxious;
-  return { sky: f.sky, loc: [0, 1], sky0: f.sky[0], sea: [shade(f.sea, 0.12), f.sea, shade(f.sea, -0.18)], fg: '#161E33', fg2: 'rgba(18,24,38,0.62)', dark: false };
+  return { sky: f.sky, loc: [0, 1], sky0: f.sky[0], sea: [shade(f.sea, 0.12), f.sea, shade(f.sea, -0.18)], fg: '#161E33', fg2: 'rgba(18,24,38,0.85)', dark: false };
 }
 
 // Semantic tokens for screens that are not drawn in v1.1 (forms, reading, account).

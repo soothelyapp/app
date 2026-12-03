@@ -5,7 +5,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContext } from '@react-navigation/native';
 import Svg, { Path, Rect } from 'react-native-svg';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import Press from './Press';
 import Sea, { squigPath } from './Sea';
 import Sooth from './Sooth';
@@ -64,6 +63,22 @@ const IC = {
   heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
   refresh: 'M20 11a8 8 0 0 0-14.6-4M4 13a8 8 0 0 0 14.6 4M4 4v4h4M20 20v-4h-4',
   chev: 'M9 5l7 7-7 7',
+  // Bottom bar and me-tab icons, drawn in the same 24-grid, 1.8 round stroke as the rest,
+  // so the app has one icon voice instead of a stock library next to its own set.
+  home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5',
+  leaf: 'M20 4C10 4 5 9 5 16c0 1.4.3 2.6.8 3.6C13 19 20 14 20 4zM5.8 19.6 12 13',
+  drop: 'M12 3.5c3.5 4.2 6 7.6 6 10.5a6 6 0 0 1-12 0c0-2.9 2.5-6.3 6-10.5z',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0',
+  contrast: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 7h4M12 11h5.5M12 15h5M12 19h2',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .9-1 1.6v.4M12 17h.01',
+  mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21',
+  music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
+  playc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM10 8.5v7l5.5-3.5z',
+  shield: 'M12 3l7 3v5.5c0 4.5-3 8-7 9.5-4-1.5-7-5-7-9.5V6zM9 12l2.2 2.2L15.5 10',
+  // Plus = "go deeper": waves, the app's own motif, instead of a generic sparkle.
+  waves: 'M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0',
 };
 export function Icon({ name, size = 20, color, fill = 'none', strokeWidth = 1.8 }) {
   return (
@@ -272,7 +287,7 @@ export function Segmented({ options, value, onChange, label, dark }) {
       {options.map(([k, l]) => {
         const on = k === value;
         return (
-          <Press key={k} onPress={() => onChange(k)} scaleTo={0.95} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l} hitSlop={4} style={{ minWidth: 52, height: 32, paddingHorizontal: 12, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (dark ? COLORS.moon : COLORS.night) : 'transparent' }}>
+          <Press key={k} onPress={() => onChange(k)} scaleTo={0.95} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l} hitSlop={6} style={{ minWidth: 52, height: 32, paddingHorizontal: 12, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (dark ? COLORS.moon : COLORS.night) : 'transparent' }}>
             <Text style={{ fontFamily: on ? FONT.sansSemi : FONT.sansMedium, fontSize: 13.5, color: on ? (dark ? COLORS.night : COLORS.moon) : dark ? '#9AA6B8' : COLORS.slate }}>{l}</Text>
           </Press>
         );
@@ -300,7 +315,7 @@ export function Toggle({ value, onChange, label, dark }) {
 // --- bottom nav: a floating night pill with icons; the active tab sits in a moonlight
 // circle that slides between tabs. Screen readers get the tab names.
 export const NAV_H = 98; // pill (70) + gap above the home indicator
-const NAV_ICONS = { home: 'home-outline', breathe: 'leaf-outline', tides: 'water-outline', me: 'person-outline' };
+const NAV_ICONS = { home: 'home', breathe: 'leaf', tides: 'drop', me: 'person' };
 export function BottomNav({ scene, tabs, value, onChange }) {
   const insets = useSafeAreaInsets();
   const [w, setW] = useState(0);
@@ -330,7 +345,7 @@ export function BottomNav({ scene, tabs, value, onChange }) {
         const on = k === value;
         return (
           <Press key={k} haptic onPress={() => onChange(k)} scaleTo={0.9} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={l} style={s.navItem}>
-            <Ionicons name={NAV_ICONS[k] || 'ellipse-outline'} size={21} color={on ? COLORS.night : 'rgba(247,241,229,0.72)'} />
+            <Icon name={NAV_ICONS[k] || 'drop'} size={21} color={on ? COLORS.night : 'rgba(247,241,229,0.72)'} />
             <Text style={{ fontFamily: on ? FONT.sansSemi : FONT.sansMedium, fontSize: 11, marginTop: 2, color: on ? COLORS.night : 'rgba(247,241,229,0.72)' }}>{l}</Text>
           </Press>
         );

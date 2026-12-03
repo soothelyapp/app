@@ -93,6 +93,7 @@ export function ComfortMe({ navigation }) {
           {ORDER.map((k, i) => {
             const f = byKey(k);
             const fl = FEELS[k];
+            const band = fl.band || fl.sea;
             const ink = fl.lite ? COLORS.moon : COLORS.night;
             return (
               <Press
@@ -101,14 +102,14 @@ export function ComfortMe({ navigation }) {
                 onPress={() => begin(k)}
                 scaleTo={0.99}
                 accessibilityRole="button"
-                accessibilityLabel={`${f.label}. ${f.line}. Begin my 10-minute reset`}
-                style={[styles.band, { backgroundColor: fl.sea, flex: 1, paddingBottom: i === ORDER.length - 1 ? insets.bottom + 6 : 0 }]}
+                accessibilityLabel={`${f.label}. ${f.line.replace(/\.$/, '')}. Begin my 10-minute reset`}
+                style={[styles.band, { backgroundColor: band, flex: 1, paddingBottom: i === ORDER.length - 1 ? insets.bottom + 6 : 0 }]}
               >
-                <Edge color={fl.sea} amp={fl.amp} i={i} speed={fl.speed} />
+                <Edge color={band} amp={fl.amp} i={i} speed={fl.speed} />
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontFamily: FONT.displaySemi, fontSize: 30, lineHeight: 34, letterSpacing: -1, paddingRight: 4, color: ink }}>{f.label.toLowerCase()}</Text>
-                    <Text style={{ fontFamily: FONT.sans, fontSize: 13, color: ink, opacity: 0.78, marginTop: 4 }}>{f.line}</Text>
+                    <Text style={{ fontFamily: FONT.sans, fontSize: 13, color: ink, marginTop: 4 }}>{f.line}</Text>
                   </View>
                   <View style={[styles.beginDot, { width: 40, height: 40, backgroundColor: fl.lite ? 'rgba(247,241,229,0.18)' : 'rgba(22,30,51,0.12)' }]}>
                     <PlayIcon size={16} color={ink} />
@@ -124,7 +125,7 @@ export function ComfortMe({ navigation }) {
           pointerEvents="none"
           style={[
             styles.flood,
-            { height: height + 60, backgroundColor: look.sea, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [flood.from, -40] }) }] },
+            { height: height + 60, backgroundColor: look.band || look.sea, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [flood.from, -40] }) }] },
           ]}
         >
           <Edge color={look.sea} amp={look.amp * 2} i={2} speed={look.speed * 2} />
@@ -219,7 +220,6 @@ export function AudioJourney({ navigation, route }) {
   const prog = p.duration ? Math.min(1, p.current / p.duration) : 0;
   const si = Math.min(4, Math.floor(prog * 5));
   const st = f.steps[si];
-  const total = Math.max(1, Math.round(p.duration / 60));
   const cap = useState(() => new Animated.Value(1))[0];
   useEffect(() => {
     cap.setValue(0);
@@ -234,7 +234,7 @@ export function AudioJourney({ navigation, route }) {
       <ResetTop f={f} S={S} s={s}>
         <View style={styles.jt}>
           <Text style={[styles.clock, { color: S.fg }]} accessibilityLabel={`${fmt(p.duration - p.current)} left`}>{p.loaded ? fmt(p.duration - p.current) : '–:––'}</Text>
-          <Small color={S.fg2} style={{ textAlign: 'right' }}>{`left of\n${total} ${total === 1 ? 'minute' : 'minutes'}`}</Small>
+          <Small color={S.fg2} style={{ textAlign: 'right' }}>{p.loaded ? `left of\n${fmt(p.duration)}` : ''}</Small>
         </View>
         <Marks index={si} color={S.fg} />
         <Small color={S.fg2} style={{ marginTop: 26, fontFamily: FONT.sansMedium, fontSize: 13 }}>{`${si + 1} · ${st.title.toLowerCase()}`}</Small>
@@ -268,7 +268,15 @@ export function AudioJourney({ navigation, route }) {
           <Small color="#E8E4DC" style={{ fontSize: 11.5 }}>demo narration</Small>
           <TextButton title="finish now" color={COLORS.moon} size={12} underline onPress={() => navigation.replace('Complete', { k: f.key })} style={{ minHeight: 36 }} />
         </View>
-        {p.error ? <Small color={COLORS.moon}>Audio could not play: {String(p.error)}</Small> : null}
+        {p.error ? (
+          <View style={{ marginTop: 10, alignItems: 'center' }} accessibilityLiveRegion="polite">
+            <Small color={COLORS.moon} style={{ textAlign: 'center' }}>The voice couldn’t play just now. Check your volume and connection, or read the same steps instead.</Small>
+            <View style={{ flexDirection: 'row', gap: 22 }}>
+              <TextButton title="try again" color={COLORS.moon} size={13} underline onPress={p.toggle} />
+              <TextButton title="read the steps" color={COLORS.moon} size={13} underline onPress={() => navigation.replace('StepJourney', { k: f.key })} />
+            </View>
+          </View>
+        ) : null}
       </View>
     </Scene>
   );
