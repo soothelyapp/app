@@ -42,7 +42,7 @@ function Still({ size, mono, small }) {
 /*
   Swimming Sooth: the same artwork split into layers that move on their own.
   cream[0] is the head, cream[1] the front flipper under the head, cream[2] the middle
-  flipper, cream[3] the back flipper. Flippers sit under the shell; the head sits on top.
+  flipper, cream[3] the back flipper. Shell first, then flippers and head on top, as in the artwork.
   The blush lines are left out while swimming.
 */
 const [HEAD, F_FRONT, F_MID, F_BACK] = SOOTH_P.cream;
@@ -165,10 +165,6 @@ function Swimming({ size, label, face = 'open' }) {
   const rot = (a, b) => stroke.interpolate({ inputRange: [0, 1], outputRange: [`${a}deg`, `${b}deg`] });
   return (
     <View accessibilityRole="image" accessibilityLabel={label} style={{ width: size, height: size * SOOTH_RATIO }}>
-      {/* back flippers, under the shell */}
-      <Part size={size} parts={[F_BACK]} fill={COLORS.moon} style={{ transformOrigin: origin(PIVOT.back), transform: [{ rotate: rot(10, -14) }] }} />
-      <Part size={size} parts={[F_MID]} fill={COLORS.moon} style={{ transformOrigin: origin(PIVOT.mid), transform: [{ rotate: rot(-6, 16) }] }} />
-      <Part size={size} parts={[F_FRONT]} fill={COLORS.moon} style={{ transformOrigin: origin(PIVOT.front), transform: [{ rotate: rot(-8, 18) }] }} />
       {/* shell, with a tiny rise on each stroke */}
       <Part
         size={size}
@@ -176,6 +172,10 @@ function Swimming({ size, label, face = 'open' }) {
         fill={COLORS.apricot}
         style={{ transform: [{ translateY: stroke.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.012] }) }] }}
       />
+      {/* flippers sit on top of the shell, as in the artwork */}
+      <Part size={size} parts={[F_BACK]} fill={COLORS.moon} style={{ transformOrigin: origin(PIVOT.back), transform: [{ rotate: rot(10, -14) }] }} />
+      <Part size={size} parts={[F_MID]} fill={COLORS.moon} style={{ transformOrigin: origin(PIVOT.mid), transform: [{ rotate: rot(-6, 16) }] }} />
+      <Part size={size} parts={[F_FRONT]} fill={COLORS.moon} style={{ transformOrigin: origin(PIVOT.front), transform: [{ rotate: rot(-8, 18) }] }} />
       {/* head: reaches forward on the glide, tucks a little on the pull; the face rides with it */}
       <Animated.View
         pointerEvents="none"

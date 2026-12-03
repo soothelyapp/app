@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   jt: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 22 },
-  clock: { fontFamily: FONT.light, fontSize: 76, lineHeight: 72, letterSpacing: -3.8, fontVariant: ['tabular-nums'] },
+  clock: { fontFamily: FONT.light, fontSize: 76, lineHeight: 80, letterSpacing: -3.2, paddingRight: 6, fontVariant: ['tabular-nums'] },
   cap: { marginTop: 8, fontFamily: FONT.light, fontSize: 29, lineHeight: 31, letterSpacing: -0.9, minHeight: 130 },
   ctrl: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   rw: { flexDirection: 'row', alignItems: 'center', gap: 34 },

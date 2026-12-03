@@ -33,6 +33,9 @@ export default function Onboarding({ onDone }) {
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
   const [page, setPage] = useState(0);
+  // The page we're leaving stays on top and fades out, so skies blend instead of jumping.
+  const [leaving, setLeaving] = useState(null);
+  const leaveFade = useState(() => new Animated.Value(0))[0];
   const fade = useState(() => new Animated.Value(1))[0];
   const step = FLOW[i];
 
@@ -58,6 +61,9 @@ export default function Onboarding({ onDone }) {
     const nextPage = () => {
       if (page < INTRO.length - 1) {
         fade.setValue(0);
+        setLeaving(page);
+        leaveFade.setValue(1);
+        Animated.timing(leaveFade, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(({ finished }) => finished && setLeaving(null));
         setPage(page + 1);
       } else next();
     };
@@ -65,6 +71,11 @@ export default function Onboarding({ onDone }) {
       <View style={{ flex: 1, backgroundColor: S.sky0 }}>
         <StatusBar style={S.dark ? 'light' : 'dark'} />
         <Sea key={p.scene} scene={S} base={540} amp={p.amp} freq={1.6} speed={1.2} turtle tx={p.tx} stars={p.stars} face={p.face} />
+        {leaving !== null ? (
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: leaveFade }]}>
+            <Sea key={`out-${INTRO[leaving].scene}`} scene={SCENES[INTRO[leaving].scene]} base={540} amp={INTRO[leaving].amp} freq={1.6} speed={1.2} turtle tx={INTRO[leaving].tx} stars={INTRO[leaving].stars} face={INTRO[leaving].face} />
+          </Animated.View>
+        ) : null}
         <Animated.View style={[anim, pad]}>
           <Header
             scene={S}
@@ -77,7 +88,7 @@ export default function Onboarding({ onDone }) {
             <View style={{ flexDirection: 'row', gap: 26, marginTop: 22 }}>
               {s.helplines.slice(0, 2).map((h) => (
                 <View key={h.number}>
-                  <Text style={{ fontFamily: FONT.bold, fontSize: 34, letterSpacing: -1, color: S.fg }}>{h.display || h.number}</Text>
+                  <Text style={{ fontFamily: FONT.bold, fontSize: 34, letterSpacing: -1, paddingRight: 4, color: S.fg }}>{h.display || h.number}</Text>
                   <Small color={S.fg2}>{h.number === '112' ? 'Emergency' : h.name}</Small>
                 </View>
               ))}
@@ -225,7 +236,7 @@ export default function Onboarding({ onDone }) {
           {s.helplines.map((h) => (
             <View key={h.number} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: FONT.bold, fontSize: 40, letterSpacing: -1.6, color: S.fg }}>{h.display || h.number}</Text>
+                <Text style={{ fontFamily: FONT.bold, fontSize: 40, letterSpacing: -1.6, paddingRight: 4, color: S.fg }}>{h.display || h.number}</Text>
                 <Small color={S.fg2}>{`${h.name} · ${h.note}`}</Small>
               </View>
               <Pill scene={S} title="call" onPress={() => Linking.openURL(`tel:${h.number}`)} style={{ height: 44, paddingHorizontal: 18 }} />
@@ -271,7 +282,7 @@ export default function Onboarding({ onDone }) {
   return (
     <View style={{ flex: 1, backgroundColor: S.sky0 }}>
       <StatusBar style="dark" />
-      <Sea scene={S} base={step === 'done' ? 540 : 720} amp={step === 'done' ? 3 : 4} freq={1.4} speed={0.8} turtle={step === 'done'} tx={250} face="happy" />
+      <Sea key={step === 'done' ? 'done' : 'q'} scene={S} base={step === 'done' ? 540 : 720} amp={step === 'done' ? 3 : 4} freq={1.4} speed={0.8} turtle={step === 'done'} tx={250} face="happy" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={[{ flex: 1 }, pad, { paddingBottom: insets.bottom + 24 }]}>
           <Header scene={S} left={step === 'done' ? <View /> : <RoundButton scene={S} icon="back" label="Back" onPress={() => go(i - 1)} />} help={false} />

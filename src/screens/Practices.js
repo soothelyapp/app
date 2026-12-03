@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
   area: { marginTop: 18, minHeight: 120, fontFamily: FONT.sans, fontSize: 16, lineHeight: 23, color: COLORS.moon, borderBottomWidth: 1, borderBottomColor: 'rgba(244,239,230,0.25)', paddingVertical: 10, textAlignVertical: 'top' },
   mini: { fontFamily: FONT.bold, fontSize: 19, letterSpacing: -0.6, color: COLORS.moon },
   bw: { position: 'absolute', left: 0, right: 0, top: '32%', alignItems: 'center' },
-  bwB: { fontFamily: FONT.light, fontSize: 64, lineHeight: 66, letterSpacing: -3, color: COLORS.moon },
+  bwB: { fontFamily: FONT.light, fontSize: 64, lineHeight: 70, letterSpacing: -2.4, paddingHorizontal: 6, color: COLORS.moon },
   bwS: { fontFamily: FONT.light, fontSize: 30, color: COLORS.moon, opacity: 0.85, fontVariant: ['tabular-nums'] },
   bstart: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });

@@ -63,6 +63,7 @@ export default function Splash({ onDone, leaving, onGone }) {
 
 const styles = StyleSheet.create({
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center' },
-  name: { fontFamily: FONT.bold, fontSize: 56, lineHeight: 60, letterSpacing: -2.8, color: '#F7F1E5', marginTop: 18 },
-  tag: { fontFamily: FONT.light, fontSize: 18, color: '#B4BECC', marginTop: 6 },
+  // Full width + centred: Android clips the last letter of tight, shrink-wrapped text.
+  name: { alignSelf: 'stretch', textAlign: 'center', fontFamily: FONT.bold, fontSize: 56, lineHeight: 64, letterSpacing: -2.2, color: '#F7F1E5', marginTop: 18 },
+  tag: { alignSelf: 'stretch', textAlign: 'center', fontFamily: FONT.light, fontSize: 18, color: '#B4BECC', marginTop: 6 },
 });

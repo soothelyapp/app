@@ -135,6 +135,6 @@ const styles = StyleSheet.create({
   quoteMark: { fontFamily: FONT.bold, fontSize: 44, lineHeight: 34, color: COLORS.apricot, marginTop: 14 },
   q: { fontFamily: FONT.light, fontSize: 25, lineHeight: 29.5, letterSpacing: -0.6 },
   streak: { marginTop: 26, flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  streakN: { fontFamily: FONT.bold, fontSize: 64, lineHeight: 60, letterSpacing: -3.2, color: COLORS.apricot },
+  streakN: { fontFamily: FONT.bold, fontSize: 64, lineHeight: 66, letterSpacing: -3.2, paddingRight: 6, color: COLORS.apricot },
   pool: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 56 },
 });

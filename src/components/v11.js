@@ -138,7 +138,7 @@ export function Lockup({ scene, title = 'soothely', mark = true }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
       {mark ? <Sooth size={38} label="Soothely" /> : null}
-      <Text style={{ fontFamily: FONT.bold, fontSize: 19, letterSpacing: -0.6, color: scene.fg }}>{title}</Text>
+      <Text style={{ fontFamily: FONT.bold, fontSize: 19, letterSpacing: -0.6, paddingRight: 2, color: scene.fg }}>{title}</Text>
     </View>
   );
 }

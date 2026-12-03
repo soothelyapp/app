@@ -212,7 +212,7 @@ export function MyJourney({ nav, navigation, tab }) {
       <View style={{ flexDirection: 'row', gap: 28, marginTop: 22 }}>
         {[[st.minutes, 'calm minutes'], [st.resets, 'resets'], [s.saved.length, 'saved']].map(([v, l]) => (
           <View key={l}>
-            <Text style={{ fontFamily: FONT.displaySemi, fontSize: 26, letterSpacing: -0.8, color: S.fg }}>{v}</Text>
+            <Text style={{ fontFamily: FONT.displaySemi, fontSize: 26, letterSpacing: -0.8, paddingRight: 2, color: S.fg }}>{v}</Text>
             <Small color={S.fg2}>{l}</Small>
           </View>
         ))}
@@ -414,15 +414,15 @@ export function Plus() {
 const styles = StyleSheet.create({
   lhWrap: { height: 240 },
   beam: { position: 'absolute', right: 56, top: -5, width: 420, height: 120 },
-  num: { fontFamily: FONT.bold, fontSize: 54, lineHeight: 54, letterSpacing: -2.6, color: COLORS.moon },
+  num: { fontFamily: FONT.bold, fontSize: 54, lineHeight: 58, letterSpacing: -2.6, paddingRight: 8, color: COLORS.moon },
   callPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: COLORS.beacon },
   alt: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 56 },
-  gnum: { fontFamily: FONT.light, fontSize: 260, lineHeight: 230, letterSpacing: -20, color: COLORS.night, marginTop: 30 },
+  gnum: { fontFamily: FONT.light, fontSize: 260, lineHeight: 250, letterSpacing: -8, paddingRight: 16, color: COLORS.night, marginTop: 30 },
   gsense: { fontFamily: FONT.light, fontSize: 32, lineHeight: 33, letterSpacing: -1.1, color: COLORS.night, marginTop: 10 },
   foot: { position: 'absolute', left: PAD, right: PAD, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mini: { fontFamily: FONT.bold, fontSize: 19, letterSpacing: -0.6, color: COLORS.night },
   bign: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 22 },
-  bignN: { fontFamily: FONT.bold, fontSize: 120, lineHeight: 104, letterSpacing: -8, color: COLORS.night },
+  bignN: { fontFamily: FONT.bold, fontSize: 120, lineHeight: 118, letterSpacing: -6, paddingRight: 10, color: COLORS.night },
   bignL: { fontFamily: FONT.light, fontSize: 22, lineHeight: 24, letterSpacing: -0.4, color: COLORS.night, paddingBottom: 6 },
   wd: { flexDirection: 'row', alignItems: 'center', height: 40, borderTopWidth: StyleSheet.hairlineWidth },
   h4: { fontFamily: FONT.sansMedium, fontSize: 13, color: COLORS.slate, marginTop: 22, marginBottom: 6 },

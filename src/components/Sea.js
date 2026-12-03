@@ -63,7 +63,8 @@ function Sea({
 
   // Whole cycles per width so the slide loops without a seam.
   const f = Math.max(1, Math.round(freq));
-  const a = Math.round(amp * 2) / 2;
+  // Coarse steps above 4 px so a calming sea redraws (and re-links Sooth) rarely.
+  const a = amp > 4 ? Math.round(amp / 2) * 2 : Math.round(amp * 2) / 2;
   const base0 = useState(base)[0];
   const c = useMemo(() => ({ base: base0, amp: a, f }), [base0, a, f]);
   const paths = useMemo(() => [seaPath(c, 0), seaPath(c, 1), seaPath(c, 2), crestPath(c)], [c]);
@@ -148,7 +149,8 @@ function Sea({
       const y2 = waveY(x + 8, c, 0);
       inputRange.push(p);
       ys.push((y - 58) * sy);
-      rot.push(`${((Math.atan2(y2 - y, 8) * 180) / Math.PI * 0.6).toFixed(1)}deg`);
+      // Follow the slope gently: a real turtle rides a swell, it doesn't nose-dive into it.
+      rot.push(`${Math.max(-7, Math.min(7, ((Math.atan2(y2 - y, 8) * 180) / Math.PI) * 0.35)).toFixed(1)}deg`);
     }
     return {
       y: t.interpolate({ inputRange, outputRange: ys }),
