@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, Linking, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -34,18 +34,24 @@ export default function Onboarding({ onDone }) {
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
   const [page, setPage] = useState(0);
-  // The page we're leaving stays on top and fades out, so skies blend instead of jumping.
-  const [leaving, setLeaving] = useState(null);
-  const leaveFade = useState(() => new Animated.Value(0))[0];
   const fade = useState(() => new Animated.Value(1))[0];
+  const busy = useRef(false);
   const step = FLOW[i];
 
-  const go = (n) => {
-    Animated.timing(fade, { toValue: 0, duration: 130, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => setI(n));
+  // Every change of step or welcome page: the words and buttons dip out, the step changes
+  // (its sea cross-fades underneath, see Crossfade), then the new words rise in.
+  const swap = (apply) => {
+    if (busy.current) return;
+    busy.current = true;
+    Animated.timing(fade, { toValue: 0, duration: 170, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
+      busy.current = false;
+      apply();
+    });
   };
   useEffect(() => {
-    Animated.timing(fade, { toValue: 1, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(fade, { toValue: 1, duration: 380, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [i, page, fade]);
+  const go = (n) => swap(() => setI(n));
   const next = () => go(i + 1);
   const to = (id) => go(FLOW.indexOf(id));
   const finish = (target) => {
@@ -53,31 +59,36 @@ export default function Onboarding({ onDone }) {
     onDone(target);
   };
   const pad = { paddingTop: insets.top + 8, paddingHorizontal: PAD };
-  const anim = { flex: 1, opacity: fade };
+  const anim = { flex: 1, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] };
+
+  // The sea behind each step. Steps that share a sea share a key, so it keeps rolling;
+  // a new key cross-fades over the old one.
+  const seaKey = step === 'intro' ? `intro-${page}` : step === 'done' ? 'done' : 'mist';
+  const renderSea = (k) => {
+    if (k.startsWith('intro-')) {
+      const p = INTRO[Number(k.slice(6))];
+      return <Sea scene={SCENES[p.scene]} base={540} amp={p.amp} freq={1.6} speed={1.2} turtle tx={p.tx} stars={p.stars} face={p.face} />;
+    }
+    if (k === 'done') return <Sea scene={SCENES.mist} base={540} amp={3} freq={1.4} speed={0.8} turtle tx={250} face="happy" />;
+    return <Sea scene={SCENES.mist} base={720} amp={4} freq={1.4} speed={0.8} />;
+  };
+  const frame = (S, content) => (
+    <View style={{ flex: 1, backgroundColor: S.sky0 }}>
+      <StatusBar style={S.dark ? 'light' : 'dark'} />
+      <Crossfade id={seaKey} render={renderSea} />
+      <Animated.View style={anim}>{content}</Animated.View>
+    </View>
+  );
 
   // ---------- Welcome: three pages ----------
   if (step === 'intro') {
     const p = INTRO[page];
     const S = SCENES[p.scene];
-    const nextPage = () => {
-      if (page < INTRO.length - 1) {
-        fade.setValue(0);
-        setLeaving(page);
-        leaveFade.setValue(1);
-        Animated.timing(leaveFade, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(({ finished }) => finished && setLeaving(null));
-        setPage(page + 1);
-      } else next();
-    };
-    return (
-      <View style={{ flex: 1, backgroundColor: S.sky0 }}>
-        <StatusBar style={S.dark ? 'light' : 'dark'} />
-        <Sea key={p.scene} scene={S} base={540} amp={p.amp} freq={1.6} speed={1.2} turtle tx={p.tx} stars={p.stars} face={p.face} />
-        {leaving !== null ? (
-          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: leaveFade }]}>
-            <Sea key={`out-${INTRO[leaving].scene}`} scene={SCENES[INTRO[leaving].scene]} base={540} amp={INTRO[leaving].amp} freq={1.6} speed={1.2} turtle tx={INTRO[leaving].tx} stars={INTRO[leaving].stars} face={INTRO[leaving].face} />
-          </Animated.View>
-        ) : null}
-        <Animated.View style={[anim, pad]}>
+    const nextPage = () => (page < INTRO.length - 1 ? swap(() => setPage(page + 1)) : next());
+    return frame(
+      S,
+      <>
+        <View style={[{ flex: 1 }, pad]}>
           <Header
             scene={S}
             left={<Small color={S.fg2} style={{ fontFamily: FONT.sansMedium, fontSize: 13 }}>{`${page + 1} of ${INTRO.length}`}</Small>}
@@ -100,12 +111,12 @@ export default function Onboarding({ onDone }) {
               By continuing, you agree to our <Text style={{ textDecorationLine: 'underline' }}>Terms</Text> and <Text style={{ textDecorationLine: 'underline' }}>Privacy Policy</Text>.
             </Small>
           ) : null}
-        </Animated.View>
+        </View>
         <View style={[styles.foot, { bottom: insets.bottom + 30 }]}>
           <Lines total={INTRO.length} index={page} color={S.fg} />
           <GoButton scene={S} onPress={nextPage} label={page < INTRO.length - 1 ? 'Next' : 'Get started'} />
         </View>
-      </View>
+      </>,
     );
   }
 
@@ -117,11 +128,10 @@ export default function Onboarding({ onDone }) {
       s.setAge(k);
     };
     const chosen = AGES.some(([k]) => k === s.age) ? s.age : null;
-    return (
-      <View style={{ flex: 1, backgroundColor: S.sky0 }}>
-        <StatusBar style="dark" />
-        <Sea scene={S} base={700} amp={4} freq={1.4} speed={0.8} />
-        <Animated.View style={[anim, pad]}>
+    return frame(
+      S,
+      <>
+        <View style={[{ flex: 1 }, pad]}>
           <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" onPress={() => go(0)} />} help={false} />
           <ScrollView contentContainerStyle={{ paddingBottom: 160 }} showsVerticalScrollIndicator={false}>
             <Poster size="d2" color={S.fg} style={{ marginTop: 18 }}>first, <B>how old are you?</B></Poster>
@@ -130,7 +140,7 @@ export default function Onboarding({ onDone }) {
               <PickList scene={S} options={[['u18', 'under 18'], ...AGES]} value={chosen} onChange={pick} />
             </View>
           </ScrollView>
-        </Animated.View>
+        </View>
         <View style={[styles.foot, { bottom: insets.bottom + 30 }]}>
           <Small color={S.fg2} style={{ maxWidth: 170 }}>No sign-up. You can save your progress later.</Small>
           <GoButton
@@ -143,7 +153,7 @@ export default function Onboarding({ onDone }) {
             }}
           />
         </View>
-      </View>
+      </>,
     );
   }
 
@@ -280,23 +290,44 @@ export default function Onboarding({ onDone }) {
       );
   }
 
-  return (
-    <View style={{ flex: 1, backgroundColor: S.sky0 }}>
-      <StatusBar style="dark" />
-      <Sea key={step === 'done' ? 'done' : 'q'} scene={S} base={step === 'done' ? 540 : 720} amp={step === 'done' ? 3 : 4} freq={1.4} speed={0.8} turtle={step === 'done'} tx={250} face="happy" />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={[{ flex: 1 }, pad, { paddingBottom: insets.bottom + 24 }]}>
-          <Header scene={S} left={step === 'done' ? <View /> : <RoundButton scene={S} icon="back" label="Back" onPress={() => go(i - 1)} />} help={false} />
-          <Animated.View style={anim}>
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              {body}
-            </ScrollView>
-            {foot}
-          </Animated.View>
-        </View>
-      </KeyboardAvoidingView>
-    </View>
+  return frame(
+    S,
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={[{ flex: 1 }, pad, { paddingBottom: insets.bottom + 24 }]}>
+        <Header scene={S} left={step === 'done' ? <View /> : <RoundButton scene={S} icon="back" label="Back" onPress={() => go(i - 1)} />} help={false} />
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {body}
+        </ScrollView>
+        {foot}
+      </View>
+    </KeyboardAvoidingView>,
   );
+}
+
+// Keeps the outgoing layer mounted on top and fades it away, so the new one shows through.
+// The outgoing layer keeps its key, so it isn't remounted: its waves keep rolling as it fades.
+function Crossfade({ id, render, duration = 650 }) {
+  const [shown, setShown] = useState(id);
+  const [ghost, setGhost] = useState(null);
+  const v = useState(() => new Animated.Value(1))[0];
+  if (id !== shown) {
+    setGhost(shown);
+    setShown(id);
+  }
+  useLayoutEffect(() => {
+    if (ghost === null) return undefined;
+    v.setValue(1);
+    const a = Animated.timing(v, { toValue: 0, duration, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    a.start(({ finished }) => finished && setGhost(null));
+    return () => a.stop();
+  }, [ghost, v, duration]);
+  return [
+    // Same component type in both roles, or React would remount it when it starts leaving.
+    <Animated.View key={shown} pointerEvents="none" style={StyleSheet.absoluteFill}>{render(shown)}</Animated.View>,
+    ghost !== null && ghost !== shown ? (
+      <Animated.View key={ghost} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: v }]}>{render(ghost)}</Animated.View>
+    ) : null,
+  ];
 }
 
 const styles = StyleSheet.create({
