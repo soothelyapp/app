@@ -265,6 +265,22 @@ export function Choices({ scene, options, value, onChange, gap = 14, size = 13.5
   );
 }
 
+// Segmented control: equal pills, the chosen one filled. Easier to read and hit than text tabs.
+export function Segmented({ options, value, onChange, label }) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: 'rgba(18,24,38,0.06)', borderRadius: 18, padding: 3 }}>
+      {options.map(([k, l]) => {
+        const on = k === value;
+        return (
+          <Press key={k} onPress={() => onChange(k)} scaleTo={0.95} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l} hitSlop={4} style={{ minWidth: 52, height: 32, paddingHorizontal: 12, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? COLORS.night : 'transparent' }}>
+            <Text style={{ fontFamily: on ? FONT.sansSemi : FONT.sansMedium, fontSize: 13.5, color: on ? COLORS.moon : COLORS.slate }}>{l}</Text>
+          </Press>
+        );
+      })}
+    </View>
+  );
+}
+
 // Toggle in the design's style (night when on).
 export function Toggle({ value, onChange, label }) {
   return (

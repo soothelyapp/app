@@ -20,14 +20,32 @@ const ORDER = ['anxious', 'sad', 'lonely', 'angry', 'overwhelmed']; // as in the
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 
-// Wavy top edge of a feeling band (edge() in the design).
-function Edge({ color, amp, i }) {
-  let d = 'M0 10 ';
-  for (let x = 0; x <= 360; x += 6) d += `L${x} ${(5 + Math.min(4, amp / 6) * Math.sin((x / 360) * Math.PI * 2 * (2 + i * 0.4) + i)).toFixed(1)} `;
+// Wavy top edge of a feeling band (edge() in the design). Drawn over two widths with a
+// whole number of waves, then slid sideways and looped, so each band's water moves:
+// choppy feelings faster, heavy ones slower, neighbours in opposite directions.
+function Edge({ color, amp, i, speed = 1 }) {
+  const { width } = useWindowDimensions();
+  const still = useReducedMotion();
+  const t = useState(() => new Animated.Value(0))[0];
+  const cycles = 2 + (i % 2);
+  const h = Math.min(4, amp / 6);
+  let d = 'M0 12 ';
+  for (let x = 0; x <= 720; x += 6) d += `L${x} ${(6 + h * Math.sin((x / 360) * Math.PI * 2 * cycles + i)).toFixed(1)} `;
+  useEffect(() => {
+    if (still) return undefined;
+    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: Math.round(9000 / Math.max(0.5, speed)), easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [t, speed, still]);
+  const x = t.interpolate({ inputRange: [0, 1], outputRange: i % 2 ? [-width, 0] : [0, -width] });
   return (
-    <Svg width="100%" height={10} viewBox="0 0 360 10" preserveAspectRatio="none" style={styles.edge}>
-      <Path d={`${d}L360 10Z`} fill={color} />
-    </Svg>
+    <View pointerEvents="none" style={styles.edge}>
+      <Animated.View style={{ width: width * 2, height: 12, transform: [{ translateX: x }] }}>
+        <Svg width={width * 2} height={12} viewBox="0 0 720 12" preserveAspectRatio="none">
+          <Path d={`${d}L720 12Z`} fill={color} />
+        </Svg>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -85,7 +103,7 @@ export function ComfortMe({ navigation }) {
                 accessibilityLabel={`${f.label}. ${f.line}. Begin my 10-minute reset`}
                 style={[styles.band, { backgroundColor: fl.sea, flex: 1, paddingBottom: i === ORDER.length - 1 ? insets.bottom + 6 : 0 }]}
               >
-                <Edge color={fl.sea} amp={fl.amp} i={i} />
+                <Edge color={fl.sea} amp={fl.amp} i={i} speed={fl.speed} />
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontFamily: FONT.displaySemi, fontSize: 30, lineHeight: 34, letterSpacing: -1, paddingRight: 4, color: ink }}>{f.label.toLowerCase()}</Text>
@@ -108,7 +126,7 @@ export function ComfortMe({ navigation }) {
             { height: height + 60, backgroundColor: look.sea, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [flood.from, -40] }) }] },
           ]}
         >
-          <Edge color={look.sea} amp={look.amp * 2} i={2} />
+          <Edge color={look.sea} amp={look.amp * 2} i={2} speed={look.speed * 2} />
         </Animated.View>
       ) : null}
     </View>
@@ -356,7 +374,7 @@ export function Complete({ navigation, route }) {
 
 const styles = StyleSheet.create({
   band: { justifyContent: 'center', paddingHorizontal: PAD, paddingTop: 6 },
-  edge: { position: 'absolute', left: 0, right: 0, top: -9 },
+  edge: { position: 'absolute', left: 0, right: 0, top: -11, height: 12, overflow: 'hidden' },
   flood: { position: 'absolute', left: 0, right: 0, top: 0 },
   begin: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   beginDot: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
