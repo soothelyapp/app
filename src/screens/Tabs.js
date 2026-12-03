@@ -48,21 +48,21 @@ export default function Tabs({ navigation, route }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: scene.sky0 }}>
-      {[0, 1].map((i) =>
+      {/* Layering by draw order only (no zIndex): Android mis-orders views whose zIndex
+          changes at runtime, which hid the bottom bar. Old tab, new tab, fade, then the bar. */}
+      {[1 - active, active].map((i) =>
         slots[i] ? (
           <Animated.View
             key={`slot-${i}`}
             pointerEvents={i === active ? 'auto' : 'none'}
-            style={[StyleSheet.absoluteFill, { opacity: fades[i], zIndex: i === active ? 2 : 1 }]}
+            style={[StyleSheet.absoluteFill, { opacity: fades[i] }]}
           >
             {render(slots[i])}
           </Animated.View>
         ) : null,
       )}
-      <LinearGradient pointerEvents="none" colors={[`${bottom}00`, bottom, bottom]} locations={[0, 0.4, 1]} style={[styles.fade, { zIndex: 3 }]} />
-      <View style={{ ...StyleSheet.absoluteFillObject, zIndex: 4 }} pointerEvents="box-none">
-        <BottomNav scene={scene} tabs={TABS} value={tab} onChange={change} />
-      </View>
+      <LinearGradient pointerEvents="none" colors={[`${bottom}00`, bottom, bottom]} locations={[0, 0.4, 1]} style={styles.fade} />
+      <BottomNav scene={scene} tabs={TABS} value={tab} onChange={change} />
     </View>
   );
 }
