@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
@@ -48,6 +48,13 @@ function Root() {
   const [splashGone, setSplashGone] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   const [onboarded, setOnboarded] = useState(false);
+  const [obLeaving, setObLeaving] = useState(false);
+  const obFade = useState(() => new Animated.Value(1))[0];
+  useEffect(() => {
+    if (!obLeaving) return;
+    obFade.setValue(1);
+    Animated.timing(obFade, { toValue: 0, duration: 650, delay: 120, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(() => setObLeaving(false));
+  }, [obLeaving, obFade]);
   const pending = useRef(null);
   const [fontsLoaded, fontError] = useFonts({
     FunnelDisplay_300Light, FunnelDisplay_400Regular, FunnelDisplay_500Medium, FunnelDisplay_600SemiBold, FunnelDisplay_700Bold,
@@ -107,14 +114,6 @@ function Root() {
       <BackgroundMusic enabled={phase === 'app' && s.music} />
       {/* Hidden from screen readers while a status page covers it. */}
       <View style={{ flex: 1 }} aria-hidden={!!s.appStatus && phase !== 'splash'} importantForAccessibility={s.appStatus && phase !== 'splash' ? 'no-hide-descendants' : 'auto'}>
-      {phase === 'onboarding' ? (
-        <Onboarding
-          onDone={(target) => {
-            pending.current = target;
-            setOnboarded(true);
-          }}
-        />
-      ) : null}
       {phase === 'app' ? (
         <NavigationContainer
           ref={navRef}
@@ -132,6 +131,18 @@ function Root() {
             ))}
           </Stack.Navigator>
         </NavigationContainer>
+      ) : null}
+      {/* Onboarding stays on top of the app for a moment and fades away into it. */}
+      {phase === 'onboarding' || obLeaving ? (
+        <Animated.View pointerEvents={obLeaving ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, { opacity: obFade }]}>
+          <Onboarding
+            onDone={(target) => {
+              pending.current = target;
+              setObLeaving(true);
+              setOnboarded(true);
+            }}
+          />
+        </Animated.View>
       ) : null}
       {phase === 'blocked' ? <AgeBlocked /> : null}
       </View>

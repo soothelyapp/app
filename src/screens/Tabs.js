@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -20,26 +20,48 @@ const TABS = [
 ];
 
 export default function Tabs({ navigation, route }) {
-  const [tab, setTab] = useState(route?.params?.tab || 'home');
-  const fade = useState(() => new Animated.Value(1))[0];
+  // Two slots so the old tab stays on screen while the new one fades in over it:
+  // a true crossfade, with no blank frame and no remount of the tab you're leaving.
+  const [slots, setSlots] = useState([route?.params?.tab || 'home', null]);
+  const [active, setActive] = useState(0);
+  const fades = useState(() => [new Animated.Value(1), new Animated.Value(0)])[0];
+  const busy = useRef(false);
+  const tab = slots[active];
   const change = (t) => {
-    if (t === tab) return;
+    if (t === tab || busy.current) return;
+    busy.current = true;
     Haptics.selectionAsync();
-    fade.setValue(0);
-    setTab(t);
-    Animated.timing(fade, { toValue: 1, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    const next = 1 - active;
+    setSlots((sl) => { const n = [...sl]; n[next] = t; return n; });
+    setActive(next);
+    fades[next].setValue(0);
+    Animated.timing(fades[next], { toValue: 1, duration: 320, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(() => {
+      setSlots((sl) => { const n = [...sl]; n[1 - next] = null; return n; });
+      busy.current = false;
+    });
   };
   const nav = { navigate: (...a) => navigation.navigate(...a), setTab: change };
   const scene = tab === 'home' ? homeScene() : tab === 'breathe' ? SCENES.night : SCENES.mist;
   const bottom = scene.dark ? scene.sea[2] : scene.sky0;
+  const render = (t) => (t === 'home' ? <Home nav={nav} /> : t === 'breathe' ? <Breathe nav={nav} tab /> : t === 'tides' ? <MyJourney nav={nav} tab /> : <Profile nav={nav} />);
 
   return (
     <View style={{ flex: 1, backgroundColor: scene.sky0 }}>
-      <Animated.View style={{ flex: 1, opacity: fade }}>
-        {tab === 'home' ? <Home nav={nav} /> : tab === 'breathe' ? <Breathe nav={nav} tab /> : tab === 'tides' ? <MyJourney nav={nav} tab /> : <Profile nav={nav} />}
-      </Animated.View>
-      <LinearGradient pointerEvents="none" colors={[`${bottom}00`, bottom, bottom]} locations={[0, 0.4, 1]} style={styles.fade} />
-      <BottomNav scene={scene} tabs={TABS} value={tab} onChange={change} />
+      {[0, 1].map((i) =>
+        slots[i] ? (
+          <Animated.View
+            key={`slot-${i}`}
+            pointerEvents={i === active ? 'auto' : 'none'}
+            style={[StyleSheet.absoluteFill, { opacity: fades[i], zIndex: i === active ? 2 : 1 }]}
+          >
+            {render(slots[i])}
+          </Animated.View>
+        ) : null,
+      )}
+      <LinearGradient pointerEvents="none" colors={[`${bottom}00`, bottom, bottom]} locations={[0, 0.4, 1]} style={[styles.fade, { zIndex: 3 }]} />
+      <View style={{ ...StyleSheet.absoluteFillObject, zIndex: 4 }} pointerEvents="box-none">
+        <BottomNav scene={scene} tabs={TABS} value={tab} onChange={change} />
+      </View>
     </View>
   );
 }
