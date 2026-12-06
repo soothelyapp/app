@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError } from './apiError';
 import { AGES } from './options';
+import { AFFIRMATIONS, THOUGHTS } from './content';
+import { READS } from './reads';
 
 /*
   Static mode (FEATURES.staticMode): the same calls as the real API, answered on the phone.
@@ -32,6 +34,8 @@ const fresh = () => ({
   profile: blankProfile(),
   account: null, // { email, emailVerified, hasPassword, google }
   consents: [],
+  saved: [], // [{ id, savedAt }], newest first
+  activity: [], // events as sent by logActivity
   // Accounts that "exist on the server", for log-in and the email_taken check.
   accounts: {
     'demo@soothely.app': {
@@ -125,6 +129,58 @@ function applyProfile(fields) {
   if (fields.ageRange && !AGES.some(([k]) => k === fields.ageRange)) fail(400, 'invalid_input', 'Unknown age range');
   const { confirmAdult, ...rest } = fields;
   db.profile = { ...db.profile, ...rest, ...(confirmAdult ? { adultConfirmed: true } : {}), updatedAt: now() };
+}
+
+/* ---------- Sync helpers (same rules as backend/src/routes/sync.ts) ---------- */
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ITEM_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const KINDS = new Set(['checkin', 'session', 'walk', 'read']);
+const MOOD_SCORE = { struggling: 1, calmer: 2, better: 3 };
+const localTz = () => -new Date().getTimezoneOffset();
+const localDay = (d, tz) => new Date(d.getTime() + tz * 60000).toISOString().slice(0, 10);
+const history = () => {
+  db.saved ??= [];
+  db.activity ??= [];
+};
+
+// Port of backend/src/lib/journey.ts, so My Journey looks the same in static mode.
+function journeyOf(events, tz) {
+  const rows = events.map((e) => ({ ...e, at: new Date(e.occurredAt) }));
+  const days = new Set(rows.map((r) => localDay(r.at, tz)));
+  const today = localDay(new Date(), tz);
+  const dayBefore = (day) => new Date(Date.parse(`${day}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
+  let cursor = days.has(today) ? today : dayBefore(today);
+  let streak = 0;
+  while (days.has(cursor)) {
+    streak++;
+    cursor = dayBefore(cursor);
+  }
+  const week = [];
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date(Date.parse(`${today}T00:00:00Z`) - i * DAY_MS).toISOString().slice(0, 10);
+    const onDay = rows.filter((r) => localDay(r.at, tz) === date);
+    const scores = onDay.filter((r) => r.kind === 'checkin').map((r) => MOOD_SCORE[r.data?.result] ?? 0).filter(Boolean);
+    week.push({
+      date,
+      minutes: onDay.reduce((n, r) => n + (r.minutes || 0), 0),
+      checkins: scores.length,
+      mood: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null,
+    });
+  }
+  const monthAgo = Date.now() - 30 * DAY_MS;
+  const moodsLast30Days = { better: 0, calmer: 0, struggling: 0 };
+  for (const r of rows) if (r.kind === 'checkin' && r.at.getTime() >= monthAgo && r.data?.result in moodsLast30Days) moodsLast30Days[r.data.result]++;
+  return {
+    calmMinutes: rows.reduce((n, r) => n + (r.minutes || 0), 0),
+    resets: rows.filter((r) => r.kind === 'session').length,
+    walks: rows.filter((r) => r.kind === 'walk').length,
+    checkins: rows.filter((r) => r.kind === 'checkin').length,
+    streak,
+    week,
+    moodsLast30Days,
+  };
 }
 
 export const mockApi = {
@@ -280,8 +336,8 @@ export const mockApi = {
       user: { id: db.userId, kind: 'member' },
       account: { email: db.account.email, emailVerified: db.account.emailVerified },
       profile: db.profile,
-      favourites: [],
-      history: [],
+      favourites: db.saved ?? [],
+      history: db.activity ?? [],
       consents: db.consents,
       note: 'Static demo: sample data from this phone.',
     };
@@ -290,7 +346,7 @@ export const mockApi = {
     await load();
     await wait(700);
     if (db.account) delete db.accounts[db.account.email];
-    Object.assign(db, { userId: 'guest-local', profile: blankProfile(), account: null, consents: [] });
+    Object.assign(db, { userId: 'guest-local', profile: blankProfile(), account: null, consents: [], saved: [], activity: [] });
     await save();
   },
   async consent() {
@@ -313,6 +369,80 @@ export const mockApi = {
     await load();
     await wait(150);
     return { history: [...db.consents].reverse() };
+  },
+
+  /* ---------- Session, content, sync ---------- */
+
+  async refresh() {
+    await wait(100);
+    return { token: 'static-token' };
+  },
+  async bootstrap(tz = localTz()) {
+    await load();
+    history();
+    await wait(150);
+    return {
+      user: { id: db.userId, kind: db.account ? 'member' : 'guest' },
+      account: db.account,
+      profile: db.profile,
+      consent: consentView(),
+      saved: { items: db.saved },
+      journey: journeyOf(db.activity, tz),
+    };
+  },
+  async content() {
+    await wait(150);
+    return {
+      version: 'bundled',
+      reads: READS.map(({ mins, ...r }) => ({ ...r, minutes: mins })),
+      thoughts: THOUGHTS.map((text, i) => ({ id: `thought-${i}`, text })),
+      affirmations: AFFIRMATIONS.map((text, i) => ({ id: `aff-${i}`, text })),
+    };
+  },
+  async saved() {
+    await load();
+    history();
+    return { items: db.saved };
+  },
+  async updateSaved({ add = [], remove = [] } = {}) {
+    await load();
+    history();
+    if (!add.length && !remove.length) fail(400, 'invalid_input', 'Nothing to change');
+    if ([...add, ...remove].some((id) => !ITEM_ID.test(id))) fail(400, 'invalid_input', 'Invalid item id');
+    const adding = [...new Set(add)].filter((id) => !remove.includes(id) && !db.saved.some((s) => s.id === id));
+    const next = [...adding.map((id) => ({ id, savedAt: now() })), ...db.saved.filter((s) => !remove.includes(s.id))];
+    if (next.length > 500) fail(400, 'too_many_saved', 'You can save up to 500 items.');
+    db.saved = next;
+    await save();
+    return { items: db.saved };
+  },
+  async logActivity(events) {
+    await load();
+    history();
+    if (!Array.isArray(events) || events.length < 1 || events.length > 100) fail(400, 'invalid_input', 'Send 1 to 100 events.');
+    for (const e of events) {
+      if (!UUID.test(e?.id ?? '') || !KINDS.has(e?.kind) || Number.isNaN(Date.parse(e?.occurredAt))) fail(400, 'invalid_input', 'Invalid event');
+    }
+    const known = new Set(db.activity.map((e) => e.id));
+    const fresh = events.filter((e) => !known.has(e.id)).map((e) => ({ minutes: 0, data: {}, ...e }));
+    db.activity = [...db.activity, ...fresh];
+    await save();
+    return { stored: fresh.length, synced: events.map((e) => e.id) };
+  },
+  async activity({ before, limit = 100 } = {}) {
+    await load();
+    history();
+    const sorted = [...db.activity]
+      .filter((e) => !before || e.occurredAt < before)
+      .sort((a, b) => (a.occurredAt < b.occurredAt ? 1 : -1));
+    const page = sorted.slice(0, limit);
+    return { events: page, next: sorted.length > limit ? page[page.length - 1].occurredAt : null };
+  },
+  async journey(tz = localTz()) {
+    await load();
+    history();
+    await wait(150);
+    return journeyOf(db.activity, tz);
   },
 };
 

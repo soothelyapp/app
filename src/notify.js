@@ -10,6 +10,11 @@ import { LEGACY_ENDPOINTS, LEGACY_KEYS } from './security/decoys';
 
 let ready = null;
 const channels = new Set();
+
+// expo-notifications 58 defines the AndroidImportance enum in a submodule but does NOT
+// re-export it from the package index, so `Notifications.AndroidImportance` is undefined
+// at runtime. Reference the numeric values directly (HIGH = 6, DEFAULT = 5) to avoid a crash.
+const IMPORTANCE = { HIGH: 6, DEFAULT: 5 };
 // Android drops a notification sent to a channel that doesn't exist, so callers only name
 // a channel that was created; otherwise the system default channel is used.
 export const channelIf = (id) => (Platform.OS === 'android' && channels.has(id) ? { channelId: id } : {});
@@ -38,8 +43,8 @@ export function ensureNotifications() {
           console.warn('[notify] channel', id, 'failed', e?.message);
         }
       };
-      await make('walk', { name: 'Walks and reminders', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 200, 120, 200] });
-      await make('nudges', { name: 'Tips and offers', importance: Notifications.AndroidImportance.DEFAULT });
+      await make('walk', { name: 'Walks and reminders', importance: IMPORTANCE.HIGH, vibrationPattern: [0, 200, 120, 200] });
+      await make('nudges', { name: 'Tips and offers', importance: IMPORTANCE.DEFAULT });
     }
     try {
       const current = await Notifications.getPermissionsAsync();

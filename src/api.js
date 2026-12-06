@@ -50,6 +50,9 @@ async function request(method, path, { body, token, timeout = 10000 } = {}) {
 
 let token = null;
 
+// The phone's offset from UTC in minutes (India = 330), so My Journey counts local days.
+const localTz = () => -new Date().getTimezoneOffset();
+
 /** Returns a valid token, creating an anonymous guest account on first launch. */
 async function session() {
   if (token) return token;
@@ -117,6 +120,36 @@ const realApi = {
   consent: () => authed('GET', '/v1/me/consent'),
   setConsent: (purpose, granted, policyVersion) => authed('POST', '/v1/me/consent', { purpose, granted, policyVersion }),
   consentHistory: () => authed('GET', '/v1/me/consent/history'),
+
+  // Session upkeep: swap the stored token for a fresh one (call once a day or on launch).
+  async refresh() {
+    const data = await authed('POST', '/v1/auth/refresh', {});
+    token = data.token;
+    await tokenStore.set(token);
+    return data;
+  },
+
+  // App start in one call: { user, account, profile, consent, saved, journey }.
+  bootstrap: (tz = localTz()) => authed('GET', `/v1/me/bootstrap?tz=${tz}`),
+
+  // Managed content (F43): { version, reads, thoughts, affirmations }. Reads use `minutes`
+  // (the bundled reads.js uses `mins`). Keep content.js / reads.js as the offline fallback.
+  content: () => request('GET', '/v1/content'),
+
+  // Cloud sync (F13, F23, F29, F35, F37)
+  saved: () => authed('GET', '/v1/me/saved'),
+  updateSaved: ({ add = [], remove = [] }) => authed('POST', '/v1/me/saved', { add, remove }),
+  // events: up to 100 of { id (uuid made on the phone), kind, occurredAt (ISO), minutes, data }.
+  // Answer { stored, synced: [ids] }: forget the synced ids from the phone's queue.
+  logActivity: (events) => authed('POST', '/v1/me/activity', { events }),
+  activity: ({ before, limit } = {}) => {
+    const q = new URLSearchParams();
+    if (before) q.set('before', before);
+    if (limit) q.set('limit', String(limit));
+    const qs = q.toString();
+    return authed('GET', `/v1/me/activity${qs ? `?${qs}` : ''}`);
+  },
+  journey: (tz = localTz()) => authed('GET', `/v1/me/journey?tz=${tz}`),
 };
 
 export const api = FEATURES.staticMode ? mockApi : realApi;
