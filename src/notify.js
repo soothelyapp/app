@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { api } from './api';
 import { LEGACY_ENDPOINTS, LEGACY_KEYS } from './security/decoys';
+import { posthogLog } from './config/posthog';
 
 // Local notifications work in Expo Go; server push (registerForPush) needs an EAS build.
 // Every call is wrapped so a missing permission or an unsupported platform (web)
@@ -49,13 +50,21 @@ export function ensureNotifications() {
     try {
       const current = await Notifications.getPermissionsAsync();
       console.log('[notify] current permission', current.status, 'canAskAgain', current.canAskAgain);
-      if (current.granted) return true;
+      if (current.granted) {
+        posthogLog.info('notifications_permission_available', { permission_source: 'existing' });
+        return true;
+      }
       const asked = await Notifications.requestPermissionsAsync();
       console.log('[notify] after asking', asked.status, 'canAskAgain', asked.canAskAgain);
       lastBlocked = !asked.granted && asked.canAskAgain === false;
+      posthogLog.info('notifications_permission_resolved', {
+        granted: !!asked.granted,
+        can_ask_again: !!asked.canAskAgain,
+      });
       return !!asked.granted;
     } catch (e) {
       console.warn('[notify] permission request failed', e?.message);
+      posthogLog.warn('notifications_permission_request_failed');
       return false;
     }
   })();
@@ -89,6 +98,7 @@ export async function registerForPush() {
       }).catch(() => {});
     }
     await api.registerPushToken(data, Platform.OS);
+    posthogLog.info('push_registration_completed', { platform: Platform.OS });
     return true;
   } catch {
     return false;

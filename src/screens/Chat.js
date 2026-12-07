@@ -13,6 +13,7 @@ import { radius, shadow, type, useTheme } from '../theme';
 // Replies are chosen by simple keyword matching; no data leaves the phone.
 
 import { CRISIS } from '../content';
+import { posthog } from '../config/posthog';
 
 const TOPICS = [
   {
@@ -153,6 +154,7 @@ export default function Chat({ navigation }) {
     const t = raw.trim();
     if (!t || typing) return;
     Haptics.selectionAsync();
+    posthog?.capture('chat_message_sent');
     setText('');
     setChips([]);
     setMsgs((m) => [...m, { id: `u${Date.now()}`, from: 'me', text: t }]);

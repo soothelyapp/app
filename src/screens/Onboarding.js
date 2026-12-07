@@ -8,6 +8,7 @@ import { useStore } from '../store';
 import { COLORS, FONT, useScenes } from '../theme';
 import { AGES, GENDERS, GOALS } from '../options';
 import { ensureNotifications, notificationsBlocked, notifyNow } from '../notify';
+import { posthog } from '../config/posthog';
 
 // F2 to F7: three welcome pages (night, dusk, dawn), the 18+ gate (F4, BR-02), then the
 // optional questions. Look only changed in v1.1; flow and saved answers are the same.
@@ -56,6 +57,7 @@ export default function Onboarding({ onDone }) {
   const to = (id) => go(FLOW.indexOf(id));
   const finish = (target) => {
     s.completeOnboarding();
+    posthog?.capture('onboarding_completed');
     onDone(target);
   };
   const pad = { paddingTop: insets.top + 8, paddingHorizontal: PAD };

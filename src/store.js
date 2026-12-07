@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { api, cache } from './api';
 import { HELPLINES } from './content';
 import { useTheme } from './theme';
+import { posthog } from './config/posthog';
 
 /*
   App state. The profile (onboarding answers and settings) lives on the server
@@ -63,6 +64,17 @@ const fromServer = (p) => {
   return out;
 };
 const answers = (p) => Object.fromEntries(FIELDS.map((k) => [k, k === 'name' ? p.name.trim() || null : p[k]]));
+
+// The API's user id is the account's stable identifier. Keep contact information on
+// the person record rather than attaching it to individual events.
+const identifyAccount = (user, account) => {
+  const distinctId = typeof user?.id === 'string' ? user.id.trim() : '';
+  if (!distinctId || !account) return null;
+
+  const email = typeof account.email === 'string' ? account.email.trim() : '';
+  posthog?.identify(distinctId, email ? { $set: { email } } : undefined);
+  return distinctId;
+};
 
 export function StoreProvider({ children }) {
   const theme = useTheme();
@@ -149,6 +161,7 @@ export function StoreProvider({ children }) {
   // After any sign-in: the server has merged this phone's guest data into the account.
   const applySession = useCallback((data) => {
     setAccount(data.account);
+    cache.set('userId', identifyAccount(data.user, data.account));
     pending.current = {};
     cache.set('pending', null);
     apply({ ...fromServer(data.profile), adultConfirmed: data.profile?.adultConfirmed || profileRef.current.adultConfirmed });
@@ -158,7 +171,9 @@ export function StoreProvider({ children }) {
 
   // Signing out or deleting leaves a fresh guest, so the welcome flow (with the 18+ gate) starts again.
   const resetToGuest = useCallback(() => {
+    posthog?.reset();
     setAccount(null);
+    cache.set('userId', null);
     pending.current = {};
     cache.set('pending', null);
     cache.set('onboardingPending', null);
@@ -180,38 +195,49 @@ export function StoreProvider({ children }) {
     }
   }, []);
 
+  const authenticate = useCallback(async (request, authenticationMethod) => {
+    const session = applySession(await request());
+    posthog?.capture('account_authenticated', { authentication_method: authenticationMethod });
+    return session;
+  }, [applySession]);
+
   const auth = useMemo(() => ({
-    signUp: async (input) => applySession(await api.signUp(input)),
-    logIn: async (input) => applySession(await api.logIn(input)),
-    logInWithCode: async (input) => applySession(await api.logInWithCode(input)),
-    logInWithGoogle: async (input) => applySession(await api.logInWithGoogle(input)),
-    resetPassword: async (input) => applySession(await api.resetPassword(input)),
-    changePassword: async (input) => applySession(await api.changePassword(input)),
+    signUp: async (input) => authenticate(() => api.signUp(input), 'email_signup'),
+    logIn: async (input) => authenticate(() => api.logIn(input), 'password'),
+    logInWithCode: async (input) => authenticate(() => api.logInWithCode(input), 'email_code'),
+    logInWithGoogle: async (input) => authenticate(() => api.logInWithGoogle(input), 'google'),
+    resetPassword: async (input) => authenticate(() => api.resetPassword(input), 'password_recovery'),
+    changePassword: async (input) => authenticate(() => api.changePassword(input), 'password_change'),
     verifyEmail: async (code) => {
       const { account: a } = await api.verifyEmail(code);
       setAccount(a);
+      posthog?.capture('account_email_verified');
       return a;
     },
     signOut: async () => {
       await api.logOut();
+      posthog?.capture('account_signed_out');
       resetToGuest();
     },
     deleteAccount: async () => {
       await api.deleteAccount();
       resetToGuest();
     },
-  }), [applySession, resetToGuest, setAccount]);
+  }), [authenticate, resetToGuest, setAccount]);
 
   // Launch: saved copy first, then the server.
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [cachedProfile, cachedPending, cachedConfig, cachedOnboarding, cachedAccount, cachedBlocked, cachedTimes] = await Promise.all([
+      const [cachedProfile, cachedPending, cachedConfig, cachedOnboarding, cachedAccount, cachedUserId, cachedBlocked, cachedTimes] = await Promise.all([
         cache.get('profile'), cache.get('pending'), cache.get('config'), cache.get('onboardingPending'),
-        cache.get('account'), cache.get('ageBlocked'), cache.get('reminderTimes'),
+        cache.get('account'), cache.get('userId'), cache.get('ageBlocked'), cache.get('reminderTimes'),
       ]);
       if (!alive) return;
-      if (cachedAccount) setAccountState(cachedAccount);
+      if (cachedAccount) {
+        setAccountState(cachedAccount);
+        identifyAccount({ id: cachedUserId }, cachedAccount);
+      }
       if (cachedBlocked) setAgeBlockedState(true);
       if (Array.isArray(cachedTimes)) setReminderTimesState(cachedTimes);
       if (cachedProfile) apply({ ...DEFAULTS, ...cachedProfile });
@@ -225,9 +251,12 @@ export function StoreProvider({ children }) {
           cache.set('onboardingPending', null);
         }
         await flush();
-        const { profile: p, account: a } = await api.me();
+        const { profile: p, account: a, user } = await api.me();
         if (!alive) return;
         setAccount(a);
+        const identifiedUserId = identifyAccount(user, a);
+        cache.set('userId', identifiedUserId);
+        if (!identifiedUserId) posthog?.reset();
         // Changes still waiting to be sent win over the server copy.
         const { confirmAdult: _c, ...waiting } = pending.current;
         apply({ ...fromServer(p), ...waiting, adultConfirmed: !!p?.adultConfirmed || profileRef.current.adultConfirmed });

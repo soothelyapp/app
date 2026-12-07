@@ -14,6 +14,7 @@ import { useStore } from '../store';
 import { COLORS, FEELS, FONT, feelScene, useScenes } from '../theme';
 import { FEELINGS } from '../content';
 import { logReset, setFelt } from '../tides';
+import { posthog } from '../config/posthog';
 
 const byKey = (k) => FEELINGS.find((f) => f.key === k) || FEELINGS[0];
 const ORDER = ['anxious', 'sad', 'lonely', 'angry', 'overwhelmed']; // as in the design, calm to heavy
@@ -225,6 +226,9 @@ export function AudioJourney({ navigation, route }) {
     cap.setValue(0);
     Animated.timing(cap, { toValue: 1, duration: 800, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
   }, [si, cap]);
+  useEffect(() => {
+    posthog?.capture('reset_started', { reset_mode: 'audio' });
+  }, []);
 
   return (
     <Scene
@@ -293,6 +297,9 @@ export function StepJourney({ navigation, route }) {
   const st = f.steps[i];
   const last = i === f.steps.length - 1;
   const prog = i / (f.steps.length - 1);
+  useEffect(() => {
+    posthog?.capture('reset_started', { reset_mode: 'steps' });
+  }, []);
   return (
     <Scene scene={S} sea={{ base: 560, amp: look.amp * (1 - prog) + 1.5, freq: look.freq, speed: look.speed * (1 - prog * 0.7), turtle: true, tx: 180, face: prog < 0.5 ? (look.amp >= 15 ? 'worried' : 'open') : 'calm' }}>
       <ResetTop f={f} S={S} s={s}>
@@ -332,6 +339,7 @@ export function Complete({ navigation, route }) {
   const S = SCENES.dusk;
   useEffect(() => {
     s.completeSession();
+    posthog?.capture('reset_completed', { completion_type: f ? 'guided_reset' : 'practice' });
     // A practice from the list counts a few minutes; a full reset counts ten.
     logReset(f ? 10 : 3).then(setEntry);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
