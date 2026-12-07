@@ -11,6 +11,7 @@ import {
 import { useStore } from '../store';
 import { COLORS, FONT, useScenes } from '../theme';
 import { AFFIRMATIONS, BREATHS, REFLECTIONS, TINY_RESETS, isCrisis } from '../content';
+import { posthog } from '../config/posthog';
 
 const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 
@@ -247,6 +248,7 @@ export function Breathe({ navigation, route, nav, tab }) {
     if (running) stop();
     else {
       setRunning(true);
+      posthog?.capture('breathing_session_started');
       run(0);
     }
   };
@@ -295,6 +297,7 @@ export function Breathe({ navigation, route, nav, tab }) {
             underline
             onPress={() => {
               stop();
+              posthog?.capture('breathing_session_completed');
               go.navigate('Complete', {});
             }}
           />
