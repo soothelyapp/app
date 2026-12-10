@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import Svg, { Path } from 'react-native-svg';
@@ -14,6 +14,7 @@ import { useStore } from '../store';
 import { COLORS, FEELS, FONT, feelScene, useScenes } from '../theme';
 import { FEELINGS } from '../content';
 import { logReset, setFelt } from '../tides';
+import { events, queueEvents, uuid } from '../live';
 
 const byKey = (k) => FEELINGS.find((f) => f.key === k) || FEELINGS[0];
 const ORDER = ['anxious', 'sad', 'lonely', 'angry', 'overwhelmed']; // as in the design, calm to heavy
@@ -329,17 +330,43 @@ export function Complete({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const [felt, setFeltState] = useState(null);
   const [entry, setEntry] = useState(null);
+  // One check-in per Complete screen. The server keeps the first copy of an event id, so the
+  // answer is sent once: a few seconds after the last tap, or sooner if the person leaves the
+  // screen or the app goes to the background (so closing the app doesn't lose it).
+  const checkin = useRef({ id: uuid(), felt: null, at: null, sent: false });
+  const sendTimer = useRef(null);
+  const feeling = f?.key;
+  const sendCheckin = useCallback(() => {
+    clearTimeout(sendTimer.current);
+    const c = checkin.current;
+    if (!c.felt || c.sent) return;
+    checkin.current = { ...c, sent: true };
+    queueEvents([events.checkin({ id: c.id, occurredAt: c.at, felt: c.felt, feeling })]);
+  }, [feeling]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') sendCheckin();
+    });
+    return () => sub.remove();
+  }, [sendCheckin]);
   const S = SCENES.dusk;
   useEffect(() => {
     s.completeSession();
     // A practice from the list counts a few minutes; a full reset counts ten.
-    logReset(f ? 10 : 3).then(setEntry);
+    const practice = route.params?.practice ?? 'comfort';
+    logReset(f ? 10 : 3, { practice, ref: f?.key ?? route.params?.ref }).then(setEntry);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    return () => sendCheckin();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const m = MOODS.find((x) => x[0] === felt);
   const choose = (k) => {
     Haptics.selectionAsync();
     setFeltState(k);
+    if (!checkin.current.sent) {
+      checkin.current = { ...checkin.current, felt: k, at: new Date().toISOString() };
+      clearTimeout(sendTimer.current);
+      sendTimer.current = setTimeout(sendCheckin, 4000);
+    }
     if (entry) setFelt(entry, k);
   };
   return (

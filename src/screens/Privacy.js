@@ -400,6 +400,7 @@ export function DemoTools({ navigation }) {
         <ListRow icon="cloud-offline-outline" title="No internet" onPress={() => preview('offline')} />
         <ListRow icon="arrow-up-circle-outline" title="Update required" onPress={() => preview('update')} />
         <ListRow icon="bandage-outline" title="Something went wrong" onPress={() => preview('error')} />
+        <ListRow icon="shield-outline" title="Rooted or jailbroken phone" onPress={() => preview('rooted')} />
         <ListRow icon="compass-outline" title="Page not found" onPress={() => navigation.navigate('NotFound')} last />
       </Group>
       <Group title="Demo mode (static app, no server)">

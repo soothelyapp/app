@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError } from './apiError';
-import { AGES } from './options';
-import { AFFIRMATIONS, THOUGHTS } from './content';
+import { AGES, GENDERS, GOALS, HELPS } from './options';
+import { AFFIRMATIONS, HELPLINES, THOUGHTS } from './content';
 import { READS } from './reads';
 
 /*
@@ -186,7 +186,15 @@ function journeyOf(events, tz) {
 export const mockApi = {
   async config() {
     await wait(150);
-    return { policyVersion: POLICY_VERSION, minimumAge: 18, appStatus: { maintenance: false, until: null, minAppVersion: '1.0.0' } };
+    // Same shape as GET /v1/config: options as { key, label }, plus the active helplines.
+    const opts = (list) => list.map((t) => ({ key: t[0], label: t[t.length - 1] }));
+    return {
+      options: { genders: opts(GENDERS), ageRanges: opts(AGES), goals: opts(GOALS), helps: opts(HELPS) },
+      helplines: HELPLINES.map((h) => ({ display: null, ...h })),
+      policyVersion: POLICY_VERSION,
+      minimumAge: 18,
+      appStatus: { maintenance: false, until: null, minAppVersion: '1.0.0' },
+    };
   },
   async me() {
     await load();

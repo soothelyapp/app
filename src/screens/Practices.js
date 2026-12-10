@@ -10,7 +10,8 @@ import {
 } from '../components/v11';
 import { useStore } from '../store';
 import { COLORS, FONT, useScenes } from '../theme';
-import { AFFIRMATIONS, BREATHS, REFLECTIONS, TINY_RESETS, isCrisis } from '../content';
+import { BREATHS, REFLECTIONS, TINY_RESETS, isCrisis } from '../content';
+import { useContent } from '../live';
 
 const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 
@@ -103,22 +104,26 @@ export function Affirmations({ navigation }) {
   const [i, setI] = useState(0);
   const fade = useState(() => new Animated.Value(1))[0];
   const S = SCENES.dawn;
+  // Live affirmations (admin-managed), with the bundled ones as the offline fallback.
+  const affs = useContent().affirmations;
   const show = (n) => {
-    if (n >= AFFIRMATIONS.length) return navigation.replace('Complete', {});
+    if (n >= affs.length) return navigation.replace('Complete', { practice: 'morning' });
     Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => {
       setI(n);
       Animated.timing(fade, { toValue: 1, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     });
   };
-  const id = `aff-${i}`;
+  // The list can shrink when fresh content arrives; stay on a real item.
+  const a = affs[Math.min(i, affs.length - 1)];
+  const id = a.id;
   return (
     <Scene scene={S} sea={{ base: 540, amp: 4, freq: 1.2, speed: 0.6, behind: <Sun /> }}>
-      <Header scene={S} left={<RoundButton scene={S} label="Close" />} right={<Small color={S.fg2}>{`morning glow · ${i + 1} of ${AFFIRMATIONS.length}`}</Small>} />
-      <Animated.Text style={[styles.aff, { color: S.fg, opacity: fade }]} accessibilityLiveRegion="polite">{AFFIRMATIONS[i].toLowerCase()}</Animated.Text>
+      <Header scene={S} left={<RoundButton scene={S} label="Close" />} right={<Small color={S.fg2}>{`morning glow · ${Math.min(i, affs.length - 1) + 1} of ${affs.length}`}</Small>} />
+      <Animated.Text style={[styles.aff, { color: S.fg, opacity: fade }]} accessibilityLiveRegion="polite">{a.text.toLowerCase()}</Animated.Text>
       <View style={[styles.footRow, { bottom: insets.bottom + 34 }]}>
         <HeartButton scene={S} on={s.isSaved(id)} onPress={() => s.toggleSaved(id)} />
         <Small color="#6A5348">say it slowly</Small>
-        <GoButton scene={S} size={64} bg={COLORS.night} fg={COLORS.moon} label={i === AFFIRMATIONS.length - 1 ? 'Finish' : 'Next affirmation'} onPress={() => show(i + 1)} />
+        <GoButton scene={S} size={64} bg={COLORS.night} fg={COLORS.moon} label={i >= affs.length - 1 ? 'Finish' : 'Next affirmation'} onPress={() => show(i + 1)} />
       </View>
     </Scene>
   );
@@ -189,7 +194,7 @@ export function Reflection({ navigation }) {
       </Scene>
       <View style={[styles.footRow, { bottom: insets.bottom + 30 }]}>
         <Lines total={REFLECTIONS.length} index={i} color={S.fg} fill />
-        <GoButton scene={S} label={last ? 'Finish' : 'Next question'} onPress={() => (last ? navigation.replace('Complete', {}) : setI(i + 1))} />
+        <GoButton scene={S} label={last ? 'Finish' : 'Next question'} onPress={() => (last ? navigation.replace('Complete', { practice: 'evening' }) : setI(i + 1))} />
       </View>
     </KeyboardAvoidingView>
   );
@@ -295,7 +300,7 @@ export function Breathe({ navigation, route, nav, tab }) {
             underline
             onPress={() => {
               stop();
-              go.navigate('Complete', {});
+              go.navigate('Complete', { practice: 'breathe', ref: b.key });
             }}
           />
         ) : (

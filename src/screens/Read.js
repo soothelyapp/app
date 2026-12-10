@@ -7,13 +7,15 @@ import Press from '../components/Press';
 import { Badge, Button, Gradient, Group, IconButton, ListRow, Page, TopBar } from '../components/ui';
 import { useStore } from '../store';
 import { radius, type, useTheme } from '../theme';
-import { READS } from '../reads';
+import { useContent } from '../live';
 
 const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, serif' });
 const SIZES = [15, 17, 19, 21];
 
 /* ---------- Library ---------- */
 export function ReadList({ navigation }) {
+  // Live reads (admin-managed); the bundled ones are the offline fallback.
+  const { reads: READS } = useContent();
   const { c } = useTheme();
   const s = useStore();
   const [topic, setTopic] = useState('All');
@@ -77,6 +79,7 @@ export function ReadList({ navigation }) {
 
 /* ---------- Reader ---------- */
 export function Reader({ navigation, route }) {
+  const { reads: READS } = useContent();
   const r = READS.find((x) => x.id === route.params.id) || READS[0];
   const { c } = useTheme();
   const s = useStore();
@@ -96,7 +99,7 @@ export function Reader({ navigation, route }) {
   };
 
   const finish = () => {
-    s.markRead?.(r.id);
+    s.markRead?.(r.id, r.mins);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     navigation.replace('Reader', { id: next.id });
   };

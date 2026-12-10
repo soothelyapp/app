@@ -18,7 +18,7 @@ import { radius, type, useTheme } from '../theme';
 // Store page once the app is published (set the real ids before release).
 const STORE_URL = Platform.select({
   ios: 'https://apps.apple.com/app/id0000000000',
-  default: 'https://play.google.com/store/apps/details?id=in.soothely.app',
+  default: 'https://play.google.com/store/apps/details?id=com.soothely.app',
 });
 
 const PAGES = {
@@ -41,6 +41,14 @@ const PAGES = {
     title: 'Time to update Soothely',
     body: () => 'This version is no longer supported. Update to keep using Soothely. It only takes a moment, and your progress is kept.',
     primary: 'Update now',
+  },
+  // Rooted or jailbroken phone (FEATURES.blockRooted). No way past it, but the helpline stays.
+  rooted: {
+    icon: 'shield-outline',
+    title: 'Soothely can’t run on this phone',
+    body: () => 'This phone looks rooted or jailbroken. To keep your private wellbeing data safe, Soothely only runs on unmodified phones. If you need to talk to someone, the helpline below works any time.',
+    // Shown only on the demo-mode preview (App.js passes no close action for the real case).
+    secondary: 'Close preview',
   },
   error: {
     icon: 'bandage-outline',
@@ -75,7 +83,7 @@ function HelpStrip() {
   );
 }
 
-/** Full-screen status page. `kind`: maintenance | offline | update | error | notfound. */
+/** Full-screen status page. `kind`: maintenance | offline | update | rooted | error | notfound. */
 export function StatusScreen({ kind, until, onPrimary, onSecondary, extra }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
@@ -99,7 +107,7 @@ export function StatusScreen({ kind, until, onPrimary, onSecondary, extra }) {
           {extra}
         </View>
         <HelpStrip />
-        {primary ? <Button title={p.primary} onPress={primary} style={{ marginTop: 14 }} /> : null}
+        {primary && p.primary ? <Button title={p.primary} onPress={primary} style={{ marginTop: 14 }} /> : null}
         {p.secondary && onSecondary ? <Button variant="text" title={p.secondary} onPress={onSecondary} style={{ marginTop: 6 }} /> : null}
       </View>
     </Gradient>

@@ -6,7 +6,7 @@ import Sea from '../components/Sea';
 import { B, Body, GoButton, Header, Lines, PAD, Pill, PickList, Poster, RoundButton, Small, TextButton } from '../components/v11';
 import { useStore } from '../store';
 import { COLORS, FONT, useScenes } from '../theme';
-import { AGES, GENDERS, GOALS } from '../options';
+import { useOptions } from '../live';
 import { ensureNotifications, notificationsBlocked, notifyNow } from '../notify';
 
 // F2 to F7: three welcome pages (night, dusk, dawn), the 18+ gate (F4, BR-02), then the
@@ -31,6 +31,8 @@ const QUESTIONS = FLOW.slice(3, -1);
 export default function Onboarding({ onDone }) {
   const SCENES = useScenes();
   const s = useStore();
+  // Bundled keys and icons, with any labels the admin renamed (GET /v1/config).
+  const { AGES, GENDERS, GOALS } = useOptions();
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
   const [page, setPage] = useState(0);

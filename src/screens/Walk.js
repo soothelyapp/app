@@ -132,7 +132,7 @@ export default function Walk({ navigation }) {
     if (!reachedGoal) cancelNotification(notifId.current);
     notifId.current = null;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    store.addWalk({ id: Date.now(), label: human(total), steps: stepsRef.current, goal });
+    store.addWalk({ id: Date.now(), label: human(total), steps: stepsRef.current, goal, seconds: total });
   }
 
   const pct = Math.min(1, elapsed / (goal * 60));

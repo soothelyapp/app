@@ -170,7 +170,7 @@ function Root() {
             kind={s.appStatus.kind}
             until={s.appStatus.until}
             onPrimary={s.appStatus.kind === 'update' && !s.appStatus.preview ? undefined : s.appStatus.preview ? s.dismissStatus : s.checkStatus}
-            onSecondary={s.appStatus.kind === 'update' ? undefined : s.dismissStatus}
+            onSecondary={s.appStatus.kind === 'update' || (s.appStatus.kind === 'rooted' && !s.appStatus.preview) ? undefined : s.dismissStatus}
             extra={s.appStatus.preview ? <Text style={{ textAlign: 'center', color: c.tertiary, marginTop: 12 }}>Preview (demo mode). Buttons close it.</Text> : null}
           />
         </View>

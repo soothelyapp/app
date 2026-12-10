@@ -10,8 +10,8 @@ import {
 } from '../components/v11';
 import { useStore } from '../store';
 import { COLORS, FONT, useTheme, useScenes } from '../theme';
-import { AFFIRMATIONS, BREATHS, FEELINGS, GROUNDING } from '../content';
-import { GOALS, HELPS } from '../options';
+import { BREATHS, FEELINGS, GROUNDING } from '../content';
+import { useContent, useOptions } from '../live';
 import { tideStats, useTides } from '../tides';
 import { DemoTools } from './Privacy';
 import { isStatic } from '../api';
@@ -154,7 +154,7 @@ export function Grounding({ navigation }) {
           label={last ? 'Finish' : 'Done, next sense'}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            if (last) navigation.replace('Complete', {});
+            if (last) navigation.replace('Complete', { practice: 'grounding' });
             else setI(i + 1);
           }}
         />
@@ -170,7 +170,8 @@ export function SavedList({ nav, scene }) {
   const S = scene || SCENES.mist;
   const feelings = FEELINGS.filter((f) => s.isSaved(f.key));
   const breaths = BREATHS.filter((b) => s.isSaved(b.key));
-  const affs = AFFIRMATIONS.map((a, i) => [a, `aff-${i}`]).filter(([, id]) => s.isSaved(id));
+  // Live affirmations, matched by their own id so favourites survive the admin reordering them.
+  const affs = useContent().affirmations.filter((a) => s.isSaved(a.id)).map((a) => [a.text, a.id]);
   const empty = !feelings.length && !breaths.length && !affs.length;
   return (
     <View>
@@ -358,6 +359,7 @@ export function Settings({ navigation }) {
 export function MyDetails({ navigation }) {
   const SCENES = useScenes();
   const s = useStore();
+  const { GOALS, HELPS } = useOptions();
   const [name, setName] = useState(s.name);
   const [goal, setGoal] = useState(s.goal);
   const [helps, setHelps] = useState(s.helps);

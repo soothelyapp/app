@@ -7,7 +7,7 @@ import Sea, { Squig } from '../components/Sea';
 import { GoButton, HelpPill, Lockup, NAV_H, PAD } from '../components/v11';
 import { useStore } from '../store';
 import { COLORS, FONT, useScenes } from '../theme';
-import { THOUGHTS } from '../content';
+import { useContent } from '../live';
 import { FEATURES } from '../features';
 import { tideStats, useTides } from '../tides';
 
@@ -35,6 +35,8 @@ export default function Home({ nav }) {
   const tides = useTides();
   const stats = tideStats(tides);
   const [t, setT] = useState(0);
+  // Live thoughts of the day (admin-managed); the bundled ones are the offline fallback.
+  const { thoughts } = useContent();
   const fade = useState(() => new Animated.Value(1))[0];
   const part = dayPart();
   const S = SCENES[part.scene];
@@ -47,7 +49,7 @@ export default function Home({ nav }) {
 
   const nextThought = () => {
     Animated.timing(fade, { toValue: 0, duration: 140, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
-      setT((x) => (x + 1) % THOUGHTS.length);
+      setT((x) => (x + 1) % thoughts.length);
       Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     });
   };
@@ -99,7 +101,7 @@ export default function Home({ nav }) {
             </Press>
           </View>
           <Text style={styles.quoteMark}>“</Text>
-          <Animated.Text style={[styles.q, { color: ink, opacity: fade }]}>{THOUGHTS[t]}</Animated.Text>
+          <Animated.Text style={[styles.q, { color: ink, opacity: fade }]}>{thoughts[t % thoughts.length].text}</Animated.Text>
 
           {stats.streak > 0 ? (
             <Press onPress={() => nav.setTab('tides')} accessibilityRole="button" accessibilityLabel={`${stats.streak} days in a row. See your tides`} style={styles.streak}>

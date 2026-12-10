@@ -1,16 +1,22 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import Constants from 'expo-constants';
+import * as Device from 'expo-device';
+import { FEATURES } from './features';
 import { api, cache } from './api';
 import { HELPLINES } from './content';
+import { clearActivityQueue, events, flushActivity, loadContent, queueEvents, setLiveOptions } from './live';
+import { clearTides, importActivity } from './tides';
 import { useTheme } from './theme';
 
 /*
-  App state. The profile (onboarding answers and settings) lives on the server
-  (or in static mode, in the sample data on the phone; see src/mockApi.js):
-  - on launch it shows the saved copy at once, then refreshes from GET /v1/me
-  - every change is saved on the phone and sent to PATCH /v1/me/profile (batched)
+  App state. Everything lives on the server (or in static mode, in the sample data on the
+  phone; see src/mockApi.js), with a saved copy on the phone so the app opens instantly:
+  - on launch it shows the saved copy at once, then refreshes from GET /v1/me/bootstrap
+  - profile changes are sent to PATCH /v1/me/profile (batched)
+  - favourites go to POST /v1/me/saved; finished resets, check-ins, reads and walks go to
+    POST /v1/me/activity (through the queue in live.js)
   - if the phone is offline, changes wait and are sent on the next launch
-  Saved items, sessions, reads and walks are still phone-only for now.
 */
 
 const Ctx = createContext(null);
@@ -73,16 +79,107 @@ export function StoreProvider({ children }) {
   const [account, setAccountState] = useState(null);
   const [ageBlocked, setAgeBlockedState] = useState(false);
   const [reminderTimes, setReminderTimesState] = useState(DEFAULT_TIMES);
-  const [appStatus, setAppStatus] = useState(null); // { kind, until } or null
+  const [appStatus, setAppStatusRaw] = useState(null); // { kind, until } or null
+  // A rooted or jailbroken phone keeps its notice: no other status or "dismiss" replaces it.
+  const rooted = useRef(false);
+  const setAppStatus = useCallback((st) => {
+    if (!rooted.current) setAppStatusRaw(st);
+  }, []);
   const profileRef = useRef(DEFAULTS);
   const pending = useRef({});
   const timer = useRef(null);
 
-  // Phone-only state (not synced yet).
-  const [saved, setSaved] = useState(['box', 'aff-1', 'anxious']);
+  // Favourites (synced), reads finished (synced as read events), walks this session.
+  const [saved, setSavedState] = useState([]);
+  const savedRef = useRef([]);
+  const savedPending = useRef({ add: [], remove: [] });
   const [sessions, setSessions] = useState(0);
-  const [read, setRead] = useState([]);
+  const [read, setReadState] = useState([]);
   const [walks, setWalks] = useState([]);
+
+  const setSaved = useCallback((ids) => {
+    savedRef.current = ids;
+    setSavedState(ids);
+    cache.set('saved', ids);
+  }, []);
+  const readRef = useRef([]);
+  const setRead = useCallback((ids) => {
+    readRef.current = ids;
+    setReadState(ids);
+    cache.set('read', ids);
+  }, []);
+
+  // Sends waiting favourite changes; offline changes wait for the next try.
+  const flushSaved = useCallback(async () => {
+    const { add, remove } = savedPending.current;
+    if (!add.length && !remove.length) return;
+    savedPending.current = { add: [], remove: [] };
+    cache.set('savedPending', null);
+    try {
+      const { items } = await api.updateSaved({ add, remove });
+      // The server copy wins, except for changes made while this request was out.
+      const p = savedPending.current;
+      setSaved([...new Set([...p.add, ...items.map((x) => x.id)])].filter((id) => !p.remove.includes(id)));
+    } catch (e) {
+      if (e?.status === 400) {
+        // Rejected (e.g. the item was removed): show the server's list instead of the guess.
+        try {
+          const { items } = await api.saved();
+          const p = savedPending.current;
+          setSaved([...new Set([...p.add, ...items.map((x) => x.id)])].filter((id) => !p.remove.includes(id)));
+        } catch {
+          // offline: the next pull corrects it
+        }
+        return;
+      }
+      const p = savedPending.current;
+      savedPending.current = {
+        add: [...new Set([...add.filter((id) => !p.remove.includes(id)), ...p.add])],
+        remove: [...new Set([...remove.filter((id) => !p.add.includes(id)), ...p.remove])],
+      };
+      cache.set('savedPending', savedPending.current);
+    }
+  }, [setSaved]);
+
+  const toggleSaved = useCallback((id) => {
+    const on = savedRef.current.includes(id);
+    setSaved(on ? savedRef.current.filter((x) => x !== id) : [id, ...savedRef.current]);
+    const p = savedPending.current;
+    savedPending.current = on
+      ? { add: p.add.filter((x) => x !== id), remove: [...new Set([...p.remove, id])] }
+      : { add: [...new Set([...p.add, id])], remove: p.remove.filter((x) => x !== id) };
+    cache.set('savedPending', savedPending.current);
+    flushSaved();
+  }, [flushSaved, setSaved]);
+
+  // Pulls favourites and history from the server (launch and after any sign-in).
+  // userId: whose history this is (from the session or bootstrap), so another person's
+  // log on this phone is replaced rather than merged.
+  const pullHistory = useCallback(async (savedItems, userId) => {
+    try {
+      // Send anything waiting first, so the server's history includes it.
+      await flushActivity();
+      await flushSaved();
+      const items = savedItems ?? (await api.saved()).items;
+      const p = savedPending.current;
+      setSaved([...new Set([...p.add, ...items.map((x) => x.id)])].filter((id) => !p.remove.includes(id)));
+      const evs = [];
+      let before;
+      // Up to 400 events: enough for My Journey's streak and the week.
+      for (let n = 0; n < 4; n++) {
+        const page = await api.activity({ before, limit: 100 });
+        evs.push(...page.events);
+        if (!page.next) break;
+        before = page.next;
+      }
+      const { switched } = await importActivity(evs, { owner: userId });
+      // Only the last 400 events come back, so older reads are kept unless the person changed.
+      const fromServer = evs.filter((e) => e.kind === 'read').map((e) => e.data?.readId).filter(Boolean);
+      setRead([...new Set([...(switched ? [] : readRef.current), ...fromServer])]);
+    } catch {
+      // offline: keep the phone's copy
+    }
+  }, [flushSaved, setRead, setSaved]);
 
   const apply = useCallback((next) => {
     profileRef.current = next;
@@ -153,8 +250,10 @@ export function StoreProvider({ children }) {
     cache.set('pending', null);
     apply({ ...fromServer(data.profile), adultConfirmed: data.profile?.adultConfirmed || profileRef.current.adultConfirmed });
     setOnline(true);
+    // The account may hold favourites and history from another phone: fetch them.
+    pullHistory(undefined, data.user?.id);
     return data;
-  }, [apply, setAccount]);
+  }, [apply, pullHistory, setAccount]);
 
   // Signing out or deleting leaves a fresh guest, so the welcome flow (with the 18+ gate) starts again.
   const resetToGuest = useCallback(() => {
@@ -163,7 +262,16 @@ export function StoreProvider({ children }) {
     cache.set('pending', null);
     cache.set('onboardingPending', null);
     apply({ ...DEFAULTS });
-  }, [apply, setAccount]);
+    // The account's favourites and history stay on the server, not on this phone. History
+    // still waiting to be sent (signed out while offline) must not go to the next guest.
+    clearActivityQueue();
+    savedPending.current = { add: [], remove: [] };
+    cache.set('savedPending', null);
+    setSaved([]);
+    setRead([]);
+    setWalks([]);
+    clearTides();
+  }, [apply, setAccount, setRead, setSaved]);
 
   // "Try again" on a status page: asks the server again.
   const checkStatus = useCallback(async () => {
@@ -178,7 +286,7 @@ export function StoreProvider({ children }) {
       if (e?.code === 'maintenance') setAppStatus({ kind: 'maintenance', until: clock(e.details?.until) });
       else if (e?.code === 'offline') setOnline(false);
     }
-  }, []);
+  }, [setAppStatus]);
 
   const auth = useMemo(() => ({
     signUp: async (input) => applySession(await api.signUp(input)),
@@ -193,22 +301,36 @@ export function StoreProvider({ children }) {
       return a;
     },
     signOut: async () => {
+      // Send what is waiting to the account before the phone becomes a guest again.
+      await Promise.allSettled([flushActivity(), flushSaved()]);
       await api.logOut();
       resetToGuest();
     },
     deleteAccount: async () => {
       await api.deleteAccount();
+      await clearActivityQueue();
       resetToGuest();
     },
-  }), [applySession, resetToGuest, setAccount]);
+  }), [applySession, flushSaved, resetToGuest, setAccount]);
 
   // Launch: saved copy first, then the server.
   useEffect(() => {
     let alive = true;
+    // Rooted / jailbroken check (FEATURES.blockRooted): release builds on phones only.
+    if (FEATURES.blockRooted && !__DEV__ && Platform.OS !== 'web') {
+      Device.isRootedExperimentalAsync()
+        .then((yes) => {
+          if (!yes || !alive) return;
+          rooted.current = true;
+          setAppStatusRaw({ kind: 'rooted' });
+        })
+        .catch(() => {}); // can't tell (no read access): let the app run
+    }
     (async () => {
-      const [cachedProfile, cachedPending, cachedConfig, cachedOnboarding, cachedAccount, cachedBlocked, cachedTimes] = await Promise.all([
+      const [cachedProfile, cachedPending, cachedConfig, cachedOnboarding, cachedAccount, cachedBlocked, cachedTimes, cachedSaved, cachedSavedPending, cachedRead] = await Promise.all([
         cache.get('profile'), cache.get('pending'), cache.get('config'), cache.get('onboardingPending'),
         cache.get('account'), cache.get('ageBlocked'), cache.get('reminderTimes'),
+        cache.get('saved'), cache.get('savedPending'), cache.get('read'),
       ]);
       if (!alive) return;
       if (cachedAccount) setAccountState(cachedAccount);
@@ -216,22 +338,31 @@ export function StoreProvider({ children }) {
       if (Array.isArray(cachedTimes)) setReminderTimesState(cachedTimes);
       if (cachedProfile) apply({ ...DEFAULTS, ...cachedProfile });
       if (cachedConfig?.helplines?.length) setHelplines(cachedConfig.helplines);
+      if (cachedConfig?.options) setLiveOptions(cachedConfig.options);
       if (cachedPending) pending.current = cachedPending;
+      if (Array.isArray(cachedSaved)) setSaved(cachedSaved);
+      if (cachedSavedPending) savedPending.current = cachedSavedPending;
+      if (Array.isArray(cachedRead)) { readRef.current = cachedRead; setReadState(cachedRead); }
       if (cachedProfile) setReady(true);
+      loadContent();
 
+      let savedItems;
       try {
         if (cachedOnboarding) {
           await api.completeOnboarding(cachedOnboarding);
           cache.set('onboardingPending', null);
         }
         await flush();
-        const { profile: p, account: a } = await api.me();
+        // App start in one call: profile, account and favourites.
+        const { user: u, profile: p, account: a, saved: sv } = await api.bootstrap();
         if (!alive) return;
         setAccount(a);
+        savedItems = sv?.items;
         // Changes still waiting to be sent win over the server copy.
         const { confirmAdult: _c, ...waiting } = pending.current;
         apply({ ...fromServer(p), ...waiting, adultConfirmed: !!p?.adultConfirmed || profileRef.current.adultConfirmed });
         setOnline(true);
+        pullHistory(savedItems, u?.id);
       } catch (e) {
         if (!alive) return;
         if (e?.code === 'maintenance') setAppStatus({ kind: 'maintenance', until: clock(e.details?.until) });
@@ -244,6 +375,7 @@ export function StoreProvider({ children }) {
         if (!alive) return;
         const st = statusFrom(cfg);
         if (st) setAppStatus(st);
+        if (cfg?.options) setLiveOptions(cfg.options);
         if (!cfg?.helplines?.length) return;
         setHelplines(cfg.helplines);
         cache.set('config', cfg);
@@ -301,18 +433,29 @@ export function StoreProvider({ children }) {
       onboardingCompleted: p.onboardingCompleted,
       completeOnboarding,
       displayName: p.name.trim() || 'friend',
-      // Phone-only.
+      // Resets finished this session (the full history is in tides.js).
       sessions,
       completeSession: () => setSessions((n) => n + 1),
+      // Favourites (F29, F35), synced.
       saved,
       isSaved: (id) => saved.includes(id),
-      toggleSaved: (id) => setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id])),
+      toggleSaved,
+      // Reads (F13): each finished read is a read event.
       isRead: (id) => read.includes(id),
-      markRead: (id) => setRead((r) => (r.includes(id) ? r : [...r, id])),
+      markRead: (id, mins = 3) => {
+        // Counted once: finishing a read again doesn't add another read event.
+        if (read.includes(id)) return;
+        setRead([...read, id]);
+        queueEvents([events.read({ minutes: mins, readId: id })]);
+      },
+      // Walks (F37): listed for this session, each one sent as a walk event.
       walks,
-      addWalk: (w) => setWalks((x) => [w, ...x]),
+      addWalk: (w) => {
+        setWalks((x) => [w, ...x]);
+        queueEvents([events.walk({ minutes: (w.seconds ?? 0) / 60, steps: w.steps, goalMinutes: w.goal })]);
+      },
     };
-  }, [profile, ready, online, helplines, account, auth, confirmAdult, ageBlocked, setAgeBlocked, reminderTimes, setReminderTimes, appStatus, checkStatus, update, completeOnboarding, sessions, saved, read, walks]);
+  }, [profile, ready, online, helplines, account, auth, confirmAdult, ageBlocked, setAgeBlocked, reminderTimes, setReminderTimes, appStatus, setAppStatus, checkStatus, update, completeOnboarding, sessions, saved, toggleSaved, read, setRead, walks]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
