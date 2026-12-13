@@ -8,6 +8,7 @@ import { HELPLINES } from './content';
 import { clearActivityQueue, events, flushActivity, loadContent, queueEvents, setLiveOptions } from './live';
 import { clearTides, importActivity } from './tides';
 import { useTheme } from './theme';
+import { restoreAnalyticsConsent, setAnalyticsConsent, track } from './analytics';
 
 /*
   App state. Everything lives on the server (or in static mode, in the sample data on the
@@ -289,7 +290,11 @@ export function StoreProvider({ children }) {
   }, [setAppStatus]);
 
   const auth = useMemo(() => ({
-    signUp: async (input) => applySession(await api.signUp(input)),
+    signUp: async (input) => {
+      const r = await applySession(await api.signUp(input));
+      track('account_created');
+      return r;
+    },
     logIn: async (input) => applySession(await api.logIn(input)),
     logInWithCode: async (input) => applySession(await api.logInWithCode(input)),
     logInWithGoogle: async (input) => applySession(await api.logInWithGoogle(input)),
@@ -345,6 +350,7 @@ export function StoreProvider({ children }) {
       if (Array.isArray(cachedRead)) { readRef.current = cachedRead; setReadState(cachedRead); }
       if (cachedProfile) setReady(true);
       loadContent();
+      restoreAnalyticsConsent(); // the last choice on this phone, until the server answers
 
       let savedItems;
       try {
@@ -353,9 +359,11 @@ export function StoreProvider({ children }) {
           cache.set('onboardingPending', null);
         }
         await flush();
-        // App start in one call: profile, account and favourites.
-        const { user: u, profile: p, account: a, saved: sv } = await api.bootstrap();
+        // App start in one call: profile, account, favourites and consent.
+        const { user: u, profile: p, account: a, saved: sv, consent: cons } = await api.bootstrap();
         if (!alive) return;
+        // Analytics follows the server's record of the person's choice (FR-10).
+        if (cons?.consents?.analytics) setAnalyticsConsent(cons.consents.analytics.granted);
         setAccount(a);
         savedItems = sv?.items;
         // Changes still waiting to be sent win over the server copy.

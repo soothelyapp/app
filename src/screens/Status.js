@@ -7,6 +7,7 @@ import Press from '../components/Press';
 import { Button, Gradient, H, Hills, P } from '../components/ui';
 import { useStore } from '../store';
 import { HELPLINES } from '../content';
+import { reportCrash } from '../monitoring';
 import { radius, type, useTheme } from '../theme';
 
 /*
@@ -131,7 +132,7 @@ export class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    // F44: Sentry for the app goes here at wiring time (with personal data scrubbed).
+    reportCrash(error, info?.componentStack); // F44: Sentry, personal data scrubbed (monitoring.js)
     if (__DEV__) console.error('Soothely crashed', error, info?.componentStack);
   }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, cache } from './api';
+import { trackActivity } from './analytics';
 import { AFFIRMATIONS, THOUGHTS } from './content';
 import { READS } from './reads';
 import { AGES, GENDERS, GOALS, HELPS } from './options';
@@ -138,8 +139,10 @@ async function loadQueue() {
 export async function queueEvents(events) {
   const q = await loadQueue();
   const known = new Set(q.map((e) => e.id));
-  queue = [...q, ...events.filter((e) => !known.has(e.id))];
+  const fresh = events.filter((e) => !known.has(e.id));
+  queue = [...q, ...fresh];
   cache.set(QUEUE, queue);
+  trackActivity(fresh); // consent-gated; does nothing unless analytics is on
   return flushActivity();
 }
 

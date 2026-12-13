@@ -28,6 +28,11 @@ import { Support, Helplines, Grounding, MyDetails, MyJourney, Settings, About, P
 import { SignIn, SignUp, VerifyEmail, LogIn, CodeLogin, ForgotPassword, ChangePassword } from './src/screens/Auth';
 import { Account, PrivacyChoices, YourData, DeleteAccount, Reminders, AgeBlocked } from './src/screens/Privacy';
 import { ErrorBoundary, NotFound, StatusScreen } from './src/screens/Status';
+import { initMonitoring } from './src/monitoring';
+import { trackScreen } from './src/analytics';
+
+// F44: crash reports start before anything renders (off without a DSN, and in development).
+initMonitoring();
 
 const Stack = createNativeStackNavigator();
 const navRef = createNavigationContainerRef();
@@ -139,7 +144,10 @@ function Root() {
             if (pending.current) navRef.navigate(pending.current);
             pending.current = null;
             setNavReady(true);
+            trackScreen(navRef.getCurrentRoute()?.name);
           }}
+          // Screen names only, and only after analytics consent (analytics.js).
+          onStateChange={() => trackScreen(navRef.getCurrentRoute()?.name)}
         >
           <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade', animationDuration: 320, contentStyle: { backgroundColor: c.bg }, gestureEnabled: true, fullScreenGestureEnabled: true }}>
             <Stack.Screen name="Tabs" component={Tabs} />

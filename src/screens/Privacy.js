@@ -14,6 +14,7 @@ import { sendSampleNudge } from '../nudges';
 import { ensureNotifications, notificationsBlocked } from '../notify';
 import { COLORS, FONT, radius, type, useTheme, useScenes } from '../theme';
 import Sea from '../components/Sea';
+import { setAnalyticsConsent } from '../analytics';
 import { B, Icon, PAD, PickList, Poster, Small, TextButton } from '../components/v11';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -104,6 +105,7 @@ export function PrivacyChoices({ navigation }) {
     run(async () => {
       Haptics.selectionAsync();
       setView(await api.setConsent(purpose, granted, view.policyVersion));
+      if (purpose === 'analytics') setAnalyticsConsent(granted); // starts or stops PostHog (analytics.js)
       if (history) setHistory((await api.consentHistory()).history);
     });
 
