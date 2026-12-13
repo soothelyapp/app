@@ -138,6 +138,14 @@ export function PrivacyChoices({ navigation }) {
               sub="Share anonymous usage stats (which screens are used). Never what you write or how you feel."
               right={sw(cons.analytics.granted, (v) => set('analytics', v))}
             />
+            {/* Separate from usage stats (DPDP: one purpose per consent). Off until the person says yes. */}
+            <ListRow
+              icon="flask-outline"
+              tint="mint"
+              title="Help mental-health research"
+              sub="Let your check-ins and practice history be studied together with everyone else's, with your name, email and account removed. Never shared or sold. Turn it off any time."
+              right={sw(cons.research?.granted, (v) => set('research', v), !cons.research)}
+            />
             <ListRow
               icon="mail-outline"
               tint="sun"
@@ -165,7 +173,7 @@ export function PrivacyChoices({ navigation }) {
                   key={`${h.purpose}-${h.at}-${i}`}
                   icon={h.granted ? 'checkmark-circle-outline' : 'close-circle-outline'}
                   tint={h.granted ? 'mint' : 'rose'}
-                  title={`${{ privacy: 'Privacy policy', analytics: 'Usage stats', marketing_email: 'Emails' }[h.purpose]}: ${h.granted ? 'yes' : 'no'}`}
+                  title={`${{ privacy: 'Privacy policy', analytics: 'Usage stats', research: 'Research', marketing_email: 'Emails' }[h.purpose]}: ${h.granted ? 'yes' : 'no'}`}
                   sub={when(h.at)}
                   right={<View />}
                   last={i === history.length - 1}

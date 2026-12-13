@@ -15,7 +15,7 @@ import { READS } from './reads';
 export const DEMO_CODE = '123456';
 export const POLICY_VERSION = '2026-11-27';
 const KEY = 'soothely.static-db';
-const PURPOSES = ['privacy', 'analytics', 'marketing_email'];
+const PURPOSES = ['privacy', 'analytics', 'marketing_email', 'research'];
 
 const wait = (ms = 450) => new Promise((r) => setTimeout(r, ms));
 const now = () => new Date().toISOString();
