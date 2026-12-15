@@ -217,7 +217,7 @@ export function AudioJourney({ navigation, route }) {
   const S = feelScene(f.key);
   const look = FEELS[f.key];
   const voice = s.voice === 'male' ? 'male' : 'female';
-  const p = useVoicePlayer(voice, { onFinish: () => navigation.replace('Complete', { k: f.key }) });
+  const p = useVoicePlayer(voice, { feeling: f.key, onFinish: () => navigation.replace('Complete', { k: f.key }) });
   const prog = p.duration ? Math.min(1, p.current / p.duration) : 0;
   const si = Math.min(4, Math.floor(prog * 5));
   const st = f.steps[si];
@@ -266,7 +266,7 @@ export function AudioJourney({ navigation, route }) {
           })}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 }}>
-          <Small color="#E8E4DC" style={{ fontSize: 11.5 }}>demo narration</Small>
+          {p.demo ? <Small color="#E8E4DC" style={{ fontSize: 11.5 }}>demo narration</Small> : null}
           <TextButton title="finish now" color={COLORS.moon} size={12} underline onPress={() => navigation.replace('Complete', { k: f.key })} style={{ minHeight: 36 }} />
         </View>
         {p.error ? (

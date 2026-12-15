@@ -9,7 +9,8 @@ import { AGES, GENDERS, GOALS, HELPS } from './options';
   The bridge between screens and the server's live data. Screens read from here, never from
   api.* or the bundled files directly. It works the same in static mode (mockApi answers)
   and when connected (Render answers):
-  - content: managed reads, thoughts and affirmations (F43). Opens with the saved copy, then
+  - content: managed reads, thoughts and affirmations (F43), and the list of published
+    narration tracks (F20–F22; components/VoicePlayer.js plays them). Opens with the saved copy, then
     refreshes from GET /v1/content. The bundled files are the offline fallback only.
   - option labels: admins can rename onboarding choices; keys and icons stay bundled.
   - activity queue: history events for POST /v1/me/activity, kept on the phone until sent.
@@ -35,6 +36,8 @@ const BUNDLED = {
   reads: READS,
   thoughts: THOUGHTS.map((text, i) => ({ id: `thought-${i}`, text })),
   affirmations: AFFIRMATIONS.map((text, i) => ({ id: `aff-${i}`, text })),
+  // Narration for the guided resets. None bundled: the app then plays its demo voice.
+  audio: [],
 };
 
 // Server reads use `minutes`; screens use `mins`. Empty lists fall back to the bundled ones.
@@ -47,6 +50,7 @@ function normalize(c) {
     reads: reads.length ? reads : BUNDLED.reads,
     thoughts: list(c.thoughts).length ? list(c.thoughts) : BUNDLED.thoughts,
     affirmations: list(c.affirmations).length ? list(c.affirmations) : BUNDLED.affirmations,
+    audio: (c.audio ?? []).filter((t) => t?.feeling && t?.voice && /^[0-9a-f]{6,64}$/.test(t?.version ?? '')),
   };
 }
 
