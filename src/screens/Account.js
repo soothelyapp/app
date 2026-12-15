@@ -16,6 +16,10 @@ import { tideStats, useTides } from '../tides';
 import { DemoTools } from './Privacy';
 import { isStatic } from '../api';
 import Sooth from '../components/Sooth';
+import Constants from 'expo-constants';
+import * as Application from 'expo-application';
+import { STORE_URL } from './Status';
+import LICENSES from '../licenses.json';
 
 const isStaticDemo = () => isStatic;
 
@@ -395,20 +399,95 @@ export function MyDetails({ navigation }) {
   );
 }
 
+// Support address from the build settings (EXPO_PUBLIC_SUPPORT_EMAIL). The client supplies it;
+// until then "contact us" says so instead of opening an empty email.
+const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL || '';
+const appVersion = () => {
+  const v = Constants.expoConfig?.version ?? '1.0.0';
+  const build = Application.nativeBuildVersion;
+  return build ? `Version ${v} (build ${build})` : `Version ${v}`;
+};
+
 export function About({ navigation }) {
   const SCENES = useScenes();
   const S = SCENES.mist;
   const chev = <Icon name="chev" size={16} color={S.fg2} />;
+  const [note, setNote] = useState(null);
+  const contact = () => {
+    if (!SUPPORT_EMAIL) return setNote('Our support email is being set up. For urgent help, the lighthouse is always one tap away.');
+    return Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Soothely (${appVersion()})`)}`).catch(() => setNote(`Write to us at ${SUPPORT_EMAIL}`));
+  };
+  // The store page (screens/Status.js STORE_URL). Before the listing is live it shows "not found".
+  const rate = () => Linking.openURL(STORE_URL).catch(() => setNote('Couldn’t open the app store on this phone.'));
   return (
     <Scene scene={S} sea={{ base: 720, amp: 3, freq: 1.3, speed: 0.6 }} scroll>
       <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} />
       <Poster size="d2" color={S.fg} style={{ marginTop: 16 }}>need a hand? <B>you’re not alone.</B></Poster>
       <Pill scene={S} title="Go to the lighthouse" onPress={() => navigation.navigate('Support')} style={{ marginTop: 18 }} />
       <View style={{ marginTop: 20 }}>
-        <Row scene={S} title="help and FAQs" right={chev} />
-        <Row scene={S} title="contact us" right={chev} />
-        <Row scene={S} title="rate soothely" right={chev} />
-        <Row scene={S} title="about soothely" sub="Version 1.0 (MVP demo)" />
+        <Row scene={S} title="help and FAQs" right={chev} onPress={() => navigation.navigate('Help')} />
+        <Row scene={S} title="contact us" sub={SUPPORT_EMAIL || 'Email address coming soon'} right={chev} onPress={contact} />
+        <Row scene={S} title="rate soothely" sub="Opens Google Play" right={chev} onPress={rate} />
+        <Row scene={S} title="open-source licences" right={chev} onPress={() => navigation.navigate('Licenses')} />
+        <Row scene={S} title="about soothely" sub={appVersion()} divider={false} />
+      </View>
+      {note ? <Small color={S.fg} style={{ marginTop: 12, fontSize: 13 }} accessibilityLiveRegion="polite">{note}</Small> : null}
+    </Scene>
+  );
+}
+
+/* ---------- Help and FAQs ---------- */
+// Answers come from how the app works today. Add the client's own questions here as they arrive.
+const FAQS = [
+  ['Is Soothely free?', 'The lighthouse, guest mode and your first reset are always free. Soothely Plus, for the full library, isn’t on sale yet.'],
+  ['Do I need an account?', 'No. As a guest, your progress stays on this phone. “Save my progress” in me creates an account, so your resets and saved items move with you to a new phone.'],
+  ['Is Soothely therapy?', 'No. Soothely is a self-help app for adults: short resets, breathing and grounding. If you feel unsafe, call Tele-MANAS on 14416 (free, any time) or 112 in an emergency.'],
+  ['Who can see my data?', 'You choose. Privacy choices in me controls usage stats, research and emails, all off until you turn them on. Your data, in me, lets you download or delete everything.'],
+  ['How do I change reminders, the voice or the theme?', 'All of these are in the me tab: Reminders, Voice and Theme. Changes apply straight away.'],
+];
+
+export function Help() {
+  const SCENES = useScenes();
+  const S = SCENES.mist;
+  const [open, setOpen] = useState(null);
+  const line = S.dark ? 'rgba(244,239,230,0.14)' : 'rgba(18,24,38,0.09)';
+  return (
+    <Scene scene={S} sea={false} scroll>
+      <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} />
+      <Poster size="d2" color={S.fg} style={{ marginTop: 16 }}>help and <B>questions.</B></Poster>
+      <View style={{ marginTop: 18 }}>
+        {FAQS.map(([q, a], i) => {
+          const on = open === i;
+          return (
+            <View key={q} style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: line }}>
+              <Press onPress={() => setOpen(on ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityLabel={q} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 12, gap: 12 }}>
+                <Text style={{ flex: 1, fontFamily: FONT.display, fontSize: 18, letterSpacing: -0.3, color: S.fg }}>{q}</Text>
+                <View style={{ transform: [{ rotate: on ? '90deg' : '0deg' }] }}><Icon name="chev" size={16} color={S.fg2} /></View>
+              </Press>
+              {on ? <Body color={S.fg2} style={{ paddingBottom: 14 }}>{a}</Body> : null}
+            </View>
+          );
+        })}
+      </View>
+    </Scene>
+  );
+}
+
+/* ---------- Open-source licences ---------- */
+// From src/licenses.json (npm run licenses). Fonts: Funnel Display and Funnel Sans, SIL Open Font License 1.1.
+export function Licenses() {
+  const SCENES = useScenes();
+  const S = SCENES.mist;
+  return (
+    <Scene scene={S} sea={false} scroll>
+      <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} />
+      <Poster size="d2" color={S.fg} style={{ marginTop: 16 }}>built with <B>open source.</B></Poster>
+      <Small color={S.fg2} style={{ marginTop: 8 }}>Soothely uses these packages. Thank you to everyone who makes them. Tap one to read its licence.</Small>
+      <View style={{ marginTop: 14 }}>
+        {LICENSES.map((l) => (
+          <Row key={l.name} scene={S} title={l.name} titleStyle={{ fontSize: 15 }} sub={`${l.version} · ${l.license}`} onPress={() => Linking.openURL(l.url)} />
+        ))}
+        <Row scene={S} title="Funnel Display, Funnel Sans" titleStyle={{ fontSize: 15 }} sub="Fonts · SIL Open Font License 1.1" divider={false} />
       </View>
     </Scene>
   );

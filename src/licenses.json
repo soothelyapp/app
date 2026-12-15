@@ -1,0 +1,200 @@
+[
+  {
+    "name": "@expo-google-fonts/funnel-display",
+    "version": "0.4.1",
+    "license": "MIT AND OFL-1.1",
+    "url": "https://github.com/expo/google-fonts/tree/master/font-packages/funnel-display#readme"
+  },
+  {
+    "name": "@expo-google-fonts/funnel-sans",
+    "version": "0.4.2",
+    "license": "MIT AND OFL-1.1",
+    "url": "https://github.com/expo/google-fonts/tree/master/font-packages/funnel-sans#readme"
+  },
+  {
+    "name": "@expo/vector-icons",
+    "version": "15.1.1",
+    "license": "MIT",
+    "url": "https://expo.github.io/vector-icons"
+  },
+  {
+    "name": "@react-native-async-storage/async-storage",
+    "version": "2.2.0",
+    "license": "MIT",
+    "url": "https://github.com/react-native-async-storage/async-storage#readme"
+  },
+  {
+    "name": "@react-navigation/native",
+    "version": "7.5.2",
+    "license": "MIT",
+    "url": "https://reactnavigation.org"
+  },
+  {
+    "name": "@react-navigation/native-stack",
+    "version": "7.21.1",
+    "license": "MIT",
+    "url": "https://github.com/software-mansion/react-native-screens#readme"
+  },
+  {
+    "name": "@sentry/react-native",
+    "version": "8.28.1",
+    "license": "MIT",
+    "url": "https://github.com/getsentry/sentry-react-native"
+  },
+  {
+    "name": "expo",
+    "version": "58.0.26",
+    "license": "MIT",
+    "url": "https://github.com/expo/expo/tree/main/packages/expo"
+  },
+  {
+    "name": "expo-application",
+    "version": "58.1.2",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/application/"
+  },
+  {
+    "name": "expo-asset",
+    "version": "58.0.21",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/asset/"
+  },
+  {
+    "name": "expo-audio",
+    "version": "58.0.12",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/audio/"
+  },
+  {
+    "name": "expo-build-properties",
+    "version": "58.0.12",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/build-properties"
+  },
+  {
+    "name": "expo-constants",
+    "version": "58.0.16",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/constants/"
+  },
+  {
+    "name": "expo-device",
+    "version": "58.0.5",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/device/"
+  },
+  {
+    "name": "expo-file-system",
+    "version": "58.0.18",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/filesystem/"
+  },
+  {
+    "name": "expo-font",
+    "version": "58.0.12",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/font/"
+  },
+  {
+    "name": "expo-haptics",
+    "version": "58.0.8",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/haptics/"
+  },
+  {
+    "name": "expo-linear-gradient",
+    "version": "58.0.4",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/linear-gradient/"
+  },
+  {
+    "name": "expo-localization",
+    "version": "58.0.5",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/localization/"
+  },
+  {
+    "name": "expo-notifications",
+    "version": "58.1.9",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/notifications/"
+  },
+  {
+    "name": "expo-secure-store",
+    "version": "58.0.3",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/securestore/"
+  },
+  {
+    "name": "expo-sensors",
+    "version": "58.0.5",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/sensors/"
+  },
+  {
+    "name": "expo-splash-screen",
+    "version": "58.0.14",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/splash-screen/"
+  },
+  {
+    "name": "expo-status-bar",
+    "version": "58.0.5",
+    "license": "MIT",
+    "url": "https://docs.expo.dev/versions/latest/sdk/status-bar/"
+  },
+  {
+    "name": "posthog-react-native",
+    "version": "5.2.1",
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/posthog-react-native"
+  },
+  {
+    "name": "react",
+    "version": "19.3.0",
+    "license": "MIT",
+    "url": "https://react.dev/"
+  },
+  {
+    "name": "react-dom",
+    "version": "19.3.0",
+    "license": "MIT",
+    "url": "https://react.dev/"
+  },
+  {
+    "name": "react-native",
+    "version": "0.88.1",
+    "license": "MIT",
+    "url": "https://reactnative.dev/"
+  },
+  {
+    "name": "react-native-android-widget",
+    "version": "0.26.0",
+    "license": "MIT",
+    "url": "https://github.com/sAleksovski/react-native-android-widget#readme"
+  },
+  {
+    "name": "react-native-safe-area-context",
+    "version": "5.11.1",
+    "license": "MIT",
+    "url": "https://github.com/AppAndFlow/react-native-safe-area-context#readme"
+  },
+  {
+    "name": "react-native-screens",
+    "version": "4.30.1",
+    "license": "MIT",
+    "url": "https://github.com/software-mansion/react-native-screens#readme"
+  },
+  {
+    "name": "react-native-svg",
+    "version": "15.16.0",
+    "license": "MIT",
+    "url": "https://github.com/software-mansion/react-native-svg"
+  },
+  {
+    "name": "react-native-web",
+    "version": "0.21.4",
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/react-native-web"
+  }
+]

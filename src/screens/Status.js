@@ -17,7 +17,7 @@ import { radius, type, useTheme } from '../theme';
 */
 
 // Store page once the app is published (set the real ids before release).
-const STORE_URL = Platform.select({
+export const STORE_URL = Platform.select({
   ios: 'https://apps.apple.com/app/id0000000000',
   default: 'https://play.google.com/store/apps/details?id=com.soothely.app',
 });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { AppState, Linking, Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { useStore } from '../store';
 import { api, isStatic } from '../api';
 import { resetStaticData } from '../mockApi';
 import { sendSampleNudge } from '../nudges';
+import * as Notifications from 'expo-notifications';
 import { ensureNotifications, notificationsBlocked } from '../notify';
 import { COLORS, FONT, radius, type, useTheme, useScenes } from '../theme';
 import Sea from '../components/Sea';
@@ -307,6 +308,16 @@ export function Reminders() {
   const { c } = useTheme();
   const s = useStore();
   const [sent, setSent] = useState(null);
+  // Reminders can be on in the app while the phone blocks notifications (turned off later in
+  // system settings). Check on open and whenever the person comes back from settings.
+  const [allowed, setAllowed] = useState(true);
+  useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
+    const check = () => Notifications.getPermissionsAsync().then((p) => setAllowed(!!p.granted)).catch(() => {});
+    check();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
+    return () => sub.remove();
+  }, []);
   const picked = s.reminderTimes;
   const toggle = (t) => {
     Haptics.selectionAsync();
@@ -336,6 +347,12 @@ export function Reminders() {
           last
         />
       </Group>
+      {s.reminders && !allowed ? (
+        <Card tint="sun" style={{ marginBottom: 14, gap: 10 }}>
+          <Text style={[type.subhead, { color: c.text }]}>Notifications are off for Soothely on this phone, so reminders can’t appear.</Text>
+          <Button variant="outline" icon="settings-outline" title="Open phone settings" onPress={() => Linking.openSettings()} />
+        </Card>
+      ) : null}
       {s.reminders ? (
         <>
           <Text style={[type.footnote, { color: c.secondary, fontWeight: '600', marginLeft: 4, marginBottom: 10 }]}>Pick up to {MAX_TIMES} times</Text>
