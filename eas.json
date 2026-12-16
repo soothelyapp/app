@@ -15,7 +15,8 @@
       },
       "env": {
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
-        "EXPO_PUBLIC_API_URL": "https://soothely-backend.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://soothely-backend.onrender.com",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": ""
       }
     },
     "preview": {
@@ -28,13 +29,15 @@
       },
       "env": {
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
-        "EXPO_PUBLIC_API_URL": "https://soothely-backend.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://soothely-backend.onrender.com",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": ""
       }
     },
     "production": {
       "env": {
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
-        "EXPO_PUBLIC_API_URL": "https://soothely-backend.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://soothely-backend.onrender.com",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": ""
       }
     }
   },

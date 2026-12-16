@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import Turtle from '../components/Turtle';
 import Press from '../components/Press';
 import { Button, H, P, Page, TopBar } from '../components/ui';
 import { CodeInput, DemoCodeHint, Field, FormError, Notice, Tick, useAction } from '../components/Form';
 import { useStore } from '../store';
-import { api } from '../api';
+import { api, isStatic } from '../api';
+import { getGoogleIdToken, googleAvailable } from '../google';
 import { POLICY_VERSION } from '../mockApi';
 import { radius, type, useTheme } from '../theme';
 import { StatusScreen } from './Status';
@@ -41,11 +43,22 @@ function Divider({ label }) {
   );
 }
 
+function GoogleMark() {
+  return (
+    <Svg width={18} height={18} viewBox="0 0 24 24">
+      <Path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+      <Path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+      <Path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+      <Path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+    </Svg>
+  );
+}
+
 function GoogleButton({ onPress, busy }) {
   const { c } = useTheme();
   return (
-    <Press haptic onPress={onPress} disabled={busy} accessibilityRole="button" style={[styles.google, { backgroundColor: c.card, borderColor: c.line, opacity: busy ? 0.5 : 1 }]}>
-      <Ionicons name="logo-google" size={18} color={c.text} />
+    <Press haptic onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel="Continue with Google" style={[styles.google, { backgroundColor: c.card, borderColor: c.line, opacity: busy ? 0.5 : 1 }]}>
+      <GoogleMark />
       <Text style={[type.headline, { color: c.text }]}>{busy ? 'Connecting…' : 'Continue with Google'}</Text>
     </Press>
   );
@@ -67,22 +80,58 @@ export function SignIn({ navigation }) {
   const google = useAction();
   const [needsPolicy, setNeedsPolicy] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const googleTokenRef = useRef(null);
+  const showGoogle = isStatic || googleAvailable();
+
+  useEffect(() => () => {
+    googleTokenRef.current = null;
+  }, []);
 
   // Signing in needs the internet: show the planned offline page instead of failing later.
   if (s.online === false) {
     return <StatusScreen kind="offline" onPrimary={s.checkStatus} onSecondary={() => navigation.goBack()} />;
   }
 
+  const acquireToken = () => (isStatic ? Promise.resolve('static-google-token') : getGoogleIdToken());
+
+  const submitGoogle = async (idToken) => {
+    await s.logInWithGoogle({ idToken, ...(needsPolicy ? { acceptedPolicy: POLICY_VERSION } : {}) });
+    googleTokenRef.current = null;
+    done(navigation);
+  };
+
   const withGoogle = () =>
     google.run(async () => {
+      let token = googleTokenRef.current;
+      if (!token) {
+        token = await acquireToken();
+        if (!token) return;
+        googleTokenRef.current = token;
+      }
       try {
-        await s.logInWithGoogle({ idToken: 'static-google-token', ...(needsPolicy ? { acceptedPolicy: POLICY_VERSION } : {}) });
-        done(navigation);
+        await submitGoogle(token);
       } catch (e) {
         // New Google account: the privacy consent must be its own tick (DPDP), then try again.
-        if (e.code === 'consent_required') {
+        if (e?.code === 'consent_required') {
           setNeedsPolicy(true);
           return;
+        }
+        // Cached token expired while waiting for consent: ask for a fresh one once.
+        if (e?.code === 'invalid_google') {
+          googleTokenRef.current = null;
+          const fresh = await acquireToken();
+          if (!fresh) return;
+          googleTokenRef.current = fresh;
+          try {
+            await submitGoogle(fresh);
+            return;
+          } catch (retryErr) {
+            if (retryErr?.code === 'consent_required') {
+              setNeedsPolicy(true);
+              return;
+            }
+            throw retryErr;
+          }
         }
         throw e;
       }
@@ -110,15 +159,19 @@ export function SignIn({ navigation }) {
         ))}
       </View>
 
-      <FormError message={google.error} />
-      {needsPolicy ? (
-        <View style={[styles.consentCard, { backgroundColor: c.card, borderColor: c.accent }]}>
-          <Text style={[type.headline, { color: c.text, marginBottom: 4 }]}>One more step to create your account</Text>
-          <Tick checked={agreed} onChange={setAgreed} label="I agree to the Privacy Policy and Terms"><PolicyLinks /></Tick>
-        </View>
+      {showGoogle ? (
+        <>
+          <FormError message={google.error} />
+          {needsPolicy ? (
+            <View style={[styles.consentCard, { backgroundColor: c.card, borderColor: c.accent }]}>
+              <Text style={[type.headline, { color: c.text, marginBottom: 4 }]}>One more step to create your account</Text>
+              <Tick checked={agreed} onChange={setAgreed} label="I agree to the Privacy Policy and Terms"><PolicyLinks /></Tick>
+            </View>
+          ) : null}
+          <GoogleButton busy={google.busy} onPress={needsPolicy && !agreed ? () => google.setError('Please tick the box to agree first.') : withGoogle} />
+          <Divider label="or use your email" />
+        </>
       ) : null}
-      <GoogleButton busy={google.busy} onPress={needsPolicy && !agreed ? () => google.setError('Please tick the box to agree first.') : withGoogle} />
-      <Divider label="or use your email" />
       <Button title="Create an account" icon="person-add-outline" onPress={() => navigation.navigate('SignUp')} />
       <Button variant="outline" title="Log in" onPress={() => navigation.navigate('LogIn')} style={{ marginTop: 10 }} />
     </Page>

@@ -9,6 +9,7 @@ import { clearActivityQueue, events, flushActivity, loadContent, queueEvents, se
 import { clearTides, importActivity } from './tides';
 import { useTheme } from './theme';
 import { restoreAnalyticsConsent, setAnalyticsConsent, track } from './analytics';
+import { signOutGoogle } from './google';
 
 /*
   App state. Everything lives on the server (or in static mode, in the sample data on the
@@ -309,10 +310,12 @@ export function StoreProvider({ children }) {
       // Send what is waiting to the account before the phone becomes a guest again.
       await Promise.allSettled([flushActivity(), flushSaved()]);
       await api.logOut();
+      await signOutGoogle();
       resetToGuest();
     },
     deleteAccount: async () => {
       await api.deleteAccount();
+      await signOutGoogle();
       await clearActivityQueue();
       resetToGuest();
     },
