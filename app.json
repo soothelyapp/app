@@ -7,8 +7,13 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.soothely.app"
+      "supportsTablet": false,
+      "bundleIdentifier": "com.soothely.app",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {}
     },
     "android": {
       "adaptiveIcon": {
@@ -18,6 +23,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "com.soothely.app",
+      "googleServicesFile": "./google-services.json",
       "versionCode": 1,
       "permissions": [
         "android.permission.RECORD_AUDIO",
@@ -44,7 +50,13 @@
           }
         }
       ],
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
       [
         "expo-build-properties",
         {
@@ -102,10 +114,10 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "bca98a30-7767-4461-aa39-191b5c521c35"
+        "projectId": "4f389565-681e-46b2-a258-1ba7d7720e74"
       }
     },
-    "owner": "vansharora21",
+    "owner": "soothelyapp",
     "scheme": "soothely"
   }
 }

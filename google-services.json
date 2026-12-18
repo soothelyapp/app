@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1077723527519",
+    "project_id": "soothely-517917",
+    "storage_bucket": "soothely-517917.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1077723527519:android:fd9f74ff8f199f2b4f9eea",
+        "android_client_info": {
+          "package_name": "com.soothely.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1077723527519-4g349pd6thitvkfuq88oslap9hfmc1i8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKH251bqlRVM_P-sLR5q1wQMaSVoKSPVY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1077723527519-4g349pd6thitvkfuq88oslap9hfmc1i8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
