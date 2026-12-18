@@ -5,6 +5,7 @@ import * as Device from 'expo-device';
 import { FEATURES } from './features';
 import { api, cache } from './api';
 import { HELPLINES } from './content';
+import { STATE_HELPLINES } from './states';
 import { clearActivityQueue, events, flushActivity, loadContent, queueEvents, setLiveOptions } from './live';
 import { clearTides, importActivity } from './tides';
 import { useTheme } from './theme';
@@ -78,6 +79,8 @@ export function StoreProvider({ children }) {
   const [ready, setReady] = useState(false);
   const [online, setOnline] = useState(null);
   const [helplines, setHelplines] = useState(HELPLINES);
+  const [stateHelplines, setStateHelplines] = useState(STATE_HELPLINES);
+  const [homeState, setHomeStateState] = useState(null);
   const [account, setAccountState] = useState(null);
   const [ageBlocked, setAgeBlockedState] = useState(false);
   const [reminderTimes, setReminderTimesState] = useState(DEFAULT_TIMES);
@@ -245,6 +248,12 @@ export function StoreProvider({ children }) {
     cache.set('reminderTimes', sorted);
   }, []);
 
+  const setHomeState = useCallback((code) => {
+    const next = code || null;
+    setHomeStateState(next);
+    cache.set('homeState', next);
+  }, []);
+
   // After any sign-in: the server has merged this phone's guest data into the account.
   const applySession = useCallback((data) => {
     setAccount(data.account);
@@ -272,8 +281,9 @@ export function StoreProvider({ children }) {
     setSaved([]);
     setRead([]);
     setWalks([]);
+    setHomeState(null);
     clearTides();
-  }, [apply, setAccount, setRead, setSaved]);
+  }, [apply, setAccount, setHomeState, setRead, setSaved]);
 
   // "Try again" on a status page: asks the server again.
   const checkStatus = useCallback(async () => {
@@ -335,17 +345,19 @@ export function StoreProvider({ children }) {
         .catch(() => {}); // can't tell (no read access): let the app run
     }
     (async () => {
-      const [cachedProfile, cachedPending, cachedConfig, cachedOnboarding, cachedAccount, cachedBlocked, cachedTimes, cachedSaved, cachedSavedPending, cachedRead] = await Promise.all([
+      const [cachedProfile, cachedPending, cachedConfig, cachedOnboarding, cachedAccount, cachedBlocked, cachedTimes, cachedSaved, cachedSavedPending, cachedRead, cachedHomeState] = await Promise.all([
         cache.get('profile'), cache.get('pending'), cache.get('config'), cache.get('onboardingPending'),
         cache.get('account'), cache.get('ageBlocked'), cache.get('reminderTimes'),
-        cache.get('saved'), cache.get('savedPending'), cache.get('read'),
+        cache.get('saved'), cache.get('savedPending'), cache.get('read'), cache.get('homeState'),
       ]);
       if (!alive) return;
       if (cachedAccount) setAccountState(cachedAccount);
       if (cachedBlocked) setAgeBlockedState(true);
       if (Array.isArray(cachedTimes)) setReminderTimesState(cachedTimes);
+      if (typeof cachedHomeState === 'string' && cachedHomeState) setHomeStateState(cachedHomeState);
       if (cachedProfile) apply({ ...DEFAULTS, ...cachedProfile });
       if (cachedConfig?.helplines?.length) setHelplines(cachedConfig.helplines);
+      if (Array.isArray(cachedConfig?.stateHelplines)) setStateHelplines(cachedConfig.stateHelplines);
       if (cachedConfig?.options) setLiveOptions(cachedConfig.options);
       if (cachedPending) pending.current = cachedPending;
       if (Array.isArray(cachedSaved)) setSaved(cachedSaved);
@@ -389,6 +401,7 @@ export function StoreProvider({ children }) {
         if (cfg?.options) setLiveOptions(cfg.options);
         if (!cfg?.helplines?.length) return;
         setHelplines(cfg.helplines);
+        if (Array.isArray(cfg.stateHelplines)) setStateHelplines(cfg.stateHelplines);
         cache.set('config', cfg);
       }).catch(() => {});
     })();
@@ -418,10 +431,15 @@ export function StoreProvider({ children }) {
     }
   }, [apply]);
 
+  const localHelplines = useMemo(
+    () => (homeState ? stateHelplines.filter((h) => h.state === homeState) : []),
+    [homeState, stateHelplines],
+  );
+
   const value = useMemo(() => {
     const p = profile;
     return {
-      ready, online, helplines,
+      ready, online, helplines, stateHelplines, homeState, setHomeState, localHelplines,
       // Account (F8–F11). null = guest.
       account, isMember: !!account, ...auth,
       // F4 18+ gate.
@@ -466,7 +484,7 @@ export function StoreProvider({ children }) {
         queueEvents([events.walk({ minutes: (w.seconds ?? 0) / 60, steps: w.steps, goalMinutes: w.goal })]);
       },
     };
-  }, [profile, ready, online, helplines, account, auth, confirmAdult, ageBlocked, setAgeBlocked, reminderTimes, setReminderTimes, appStatus, setAppStatus, checkStatus, update, completeOnboarding, sessions, saved, toggleSaved, read, setRead, walks]);
+  }, [profile, ready, online, helplines, stateHelplines, homeState, setHomeState, localHelplines, account, auth, confirmAdult, ageBlocked, setAgeBlocked, reminderTimes, setReminderTimes, appStatus, setAppStatus, checkStatus, update, completeOnboarding, sessions, saved, toggleSaved, read, setRead, walks]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

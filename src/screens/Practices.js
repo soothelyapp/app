@@ -156,6 +156,12 @@ function CrisisCard({ navigation }) {
             <Text style={{ fontFamily: FONT.bold, fontSize: 18, color: COLORS.night }}>{h.display || h.number}</Text>
           </Press>
         ))}
+        {s.localHelplines.map((h) => (
+          <Press key={`${h.state}-${h.number}-${h.name}`} haptic onPress={() => Linking.openURL(`tel:${h.number}`)} accessibilityRole="button" accessibilityLabel={`Call ${h.name}, ${h.number}`} style={styles.crisisCall}>
+            <Text style={{ fontFamily: FONT.sansSemi, fontSize: 15, color: COLORS.night, flex: 1 }}>{h.name}</Text>
+            <Text style={{ fontFamily: FONT.bold, fontSize: 18, color: COLORS.night }}>{h.display || h.number}</Text>
+          </Press>
+        ))}
       </View>
       <TextButton title="more ways to get support" color={COLORS.moon} underline onPress={() => navigation.navigate('Support')} />
     </View>

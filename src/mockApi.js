@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError } from './apiError';
 import { AGES, GENDERS, GOALS, HELPS } from './options';
 import { AFFIRMATIONS, HELPLINES, THOUGHTS } from './content';
+import { STATE_HELPLINES } from './states';
 import { READS } from './reads';
 
 /*
@@ -185,12 +186,35 @@ function journeyOf(events, tz) {
 
 export const mockApi = {
   async config() {
-    await wait(150);
+    let helplines = HELPLINES.map((h) => ({ display: null, ...h }));
+    let stateHelplines = STATE_HELPLINES;
+    const url = (process.env.EXPO_PUBLIC_API_URL || '').replace(/\/$/, '');
+    if (url) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 6000);
+      try {
+        const res = await fetch(`${url}/v1/config`, { signal: ctrl.signal });
+        if (res.status === 200) {
+          const data = await res.json();
+          if (Array.isArray(data?.helplines) && data.helplines.length >= 1) {
+            helplines = data.helplines;
+            stateHelplines = Array.isArray(data.stateHelplines) ? data.stateHelplines : STATE_HELPLINES;
+          }
+        }
+      } catch {
+        // Offline or timed out: use bundled fallback.
+      } finally {
+        clearTimeout(timer);
+      }
+    } else {
+      await wait(150);
+    }
     // Same shape as GET /v1/config: options as { key, label }, plus the active helplines.
     const opts = (list) => list.map((t) => ({ key: t[0], label: t[t.length - 1] }));
     return {
       options: { genders: opts(GENDERS), ageRanges: opts(AGES), goals: opts(GOALS), helps: opts(HELPS) },
-      helplines: HELPLINES.map((h) => ({ display: null, ...h })),
+      helplines,
+      stateHelplines,
       policyVersion: POLICY_VERSION,
       minimumAge: 18,
       appStatus: { maintenance: false, until: null, minAppVersion: '1.0.0' },

@@ -11,6 +11,7 @@ import {
 import { useStore } from '../store';
 import { COLORS, FONT, useTheme, useScenes } from '../theme';
 import { BREATHS, FEELINGS, GROUNDING } from '../content';
+import { STATES, stateName } from '../states';
 import { useContent, useOptions } from '../live';
 import { tideStats, useTides } from '../tides';
 import { DemoTools } from './Privacy';
@@ -82,7 +83,7 @@ export function Support({ navigation }) {
   const alt = [
     ['text someone you trust', 'a message is written for you', () => Linking.openURL(`sms:?body=${encodeURIComponent('I’m having a hard time. Can you talk?')}`)],
     ['5-4-3-2-1 grounding', 'come back to the room, one sense at a time', () => navigation.navigate('Grounding')],
-    ...(s.helplines.length > 2 ? [['more helplines', 'free and confidential, in India', () => navigation.navigate('Helplines')]] : []),
+    ['more helplines', 'free and confidential · add your state', () => navigation.navigate('Helplines')],
   ];
   return (
     <View style={{ flex: 1, backgroundColor: S.sky0 }}>
@@ -91,6 +92,12 @@ export function Support({ navigation }) {
         <Header scene={S} left={<RoundButton scene={S} label="Close" />} help={false} />
         <Poster size="d2" color={S.fg} style={{ marginTop: 14, maxWidth: 200, fontSize: 24, lineHeight: 26, letterSpacing: -0.7 }}>you’re not alone. <B>the lighthouse is always on.</B></Poster>
         {s.helplines.slice(0, 2).map((h) => <HelpNumber key={h.number} h={h} S={S} />)}
+        {s.localHelplines.length ? (
+          <View style={{ marginTop: 22 }}>
+            <Small color={S.fg2} style={styles.stateLabel}>{`in ${stateName(s.homeState)}`}</Small>
+            {s.localHelplines.slice(0, 2).map((h) => <HelpNumber key={`${h.state}-${h.number}-${h.name}`} h={h} S={S} />)}
+          </View>
+        ) : null}
         <View style={{ marginTop: 22, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: line }}>
           {alt.map(([t, sub, on]) => (
             <Press key={t} onPress={on} accessibilityRole="button" accessibilityLabel={`${t}. ${sub}`} style={[styles.alt, { borderBottomColor: line }]}>
@@ -112,19 +119,105 @@ export function Support({ navigation }) {
   );
 }
 
-export function Helplines() {
+export function Helplines({ navigation }) {
   const SCENES = useScenes();
   const s = useStore();
   const S = SCENES.night;
   const insets = useSafeAreaInsets();
+  const line = S.dark ? 'rgba(244,239,230,0.14)' : 'rgba(18,24,38,0.1)';
   return (
     <View style={{ flex: 1, backgroundColor: S.sky0 }}>
       <Sea scene={S} base={680} amp={4} freq={1.2} speed={0.7} stars />
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: PAD, paddingBottom: insets.bottom + 30 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: PAD, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
         <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} help={false} />
         <Poster size="d2" color={S.fg} style={{ marginTop: 14 }}>free, confidential, <B>one tap away.</B></Poster>
         {s.helplines.map((h) => <HelpNumber key={h.number} h={h} S={S} />)}
+        {!s.homeState ? (
+          <View style={{ marginTop: 28, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: line }}>
+            <Press
+              onPress={() => navigation.navigate('ChooseState')}
+              accessibilityRole="button"
+              accessibilityLabel="choose your state. see helplines near you too · saved only on this phone"
+              style={[styles.alt, { borderBottomColor: line }]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: FONT.display, fontSize: 19, letterSpacing: -0.4, color: S.fg }}>choose your state</Text>
+                <Small color={S.fg2} style={{ fontSize: 12 }}>see helplines near you too · saved only on this phone</Small>
+              </View>
+              <Icon name="chev" size={18} color={S.fg} />
+            </Press>
+          </View>
+        ) : (
+          <View style={{ marginTop: 28, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: line, paddingTop: 18 }}>
+            <Small color={S.fg2} style={styles.stateLabel}>{`in ${stateName(s.homeState)}`}</Small>
+            {s.localHelplines.length ? (
+              s.localHelplines.map((h) => <HelpNumber key={`${h.state}-${h.number}-${h.name}`} h={h} S={S} />)
+            ) : (
+              <Small color={S.fg2} style={{ marginTop: 10, fontSize: 13.5, lineHeight: 20 }}>
+                No state line yet. Tele-MANAS 14416 connects you to a counsellor from your state, in your language.
+              </Small>
+            )}
+            <TextButton
+              title="change state"
+              color={S.fg}
+              underline
+              onPress={() => navigation.navigate('ChooseState')}
+              style={{ marginTop: 12, alignSelf: 'flex-start' }}
+            />
+          </View>
+        )}
         <Small color={S.fg2} style={{ marginTop: 20, fontSize: 12.5 }}>Outside India? Call your local emergency number, or search “crisis helpline” with your country name.</Small>
+      </ScrollView>
+    </View>
+  );
+}
+
+export function ChooseState({ navigation }) {
+  const SCENES = useScenes();
+  const s = useStore();
+  const S = SCENES.night;
+  const insets = useSafeAreaInsets();
+  const line = S.dark ? 'rgba(244,239,230,0.14)' : 'rgba(18,24,38,0.1)';
+  const pick = (code) => {
+    Haptics.selectionAsync();
+    s.setHomeState(code);
+    navigation.goBack();
+  };
+  return (
+    <View style={{ flex: 1, backgroundColor: S.sky0 }}>
+      <Sea scene={S} base={680} amp={4} freq={1.2} speed={0.7} stars />
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: PAD, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+        <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} help={false} />
+        <Poster size="d2" color={S.fg} style={{ marginTop: 14 }}>your <B>state</B></Poster>
+        <Small color={S.fg2} style={{ marginTop: 8, fontSize: 13 }}>Used only to show local helplines. It stays on this phone.</Small>
+        <View style={{ marginTop: 18, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: line }}>
+          {STATES.map((st) => {
+            const on = s.homeState === st.code;
+            return (
+              <Press
+                key={st.code}
+                onPress={() => pick(st.code)}
+                accessibilityRole="button"
+                accessibilityLabel={st.name}
+                accessibilityState={{ selected: on }}
+                style={[styles.alt, { borderBottomColor: line }]}
+              >
+                <Text style={{ flex: 1, fontFamily: on ? FONT.displaySemi : FONT.display, fontSize: 18, letterSpacing: -0.3, color: S.fg }}>{st.name}</Text>
+                {on ? <Icon name="check" size={20} color={S.dark ? COLORS.apricot : S.fg} strokeWidth={2} /> : null}
+              </Press>
+            );
+          })}
+          <Press
+            onPress={() => pick(null)}
+            accessibilityRole="button"
+            accessibilityLabel="don’t show state lines"
+            accessibilityState={{ selected: !s.homeState }}
+            style={[styles.alt, { borderBottomColor: line }]}
+          >
+            <Text style={{ flex: 1, fontFamily: FONT.sansMedium, fontSize: 15, color: S.fg2 }}>don’t show state lines</Text>
+            {!s.homeState ? <Icon name="check" size={20} color={S.dark ? COLORS.apricot : S.fg} strokeWidth={2} /> : null}
+          </Press>
+        </View>
       </ScrollView>
     </View>
   );
@@ -575,6 +668,7 @@ const styles = StyleSheet.create({
   num: { fontFamily: FONT.bold, fontSize: 54, lineHeight: 58, letterSpacing: -2.6, paddingRight: 8, color: COLORS.moon },
   callPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: COLORS.beacon },
   alt: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 56 },
+  stateLabel: { fontFamily: FONT.sansSemi, fontSize: 13 },
   gnum: { fontFamily: FONT.light, fontSize: 260, lineHeight: 250, letterSpacing: -8, paddingRight: 16, color: COLORS.night, marginTop: 30 },
   gsense: { fontFamily: FONT.light, fontSize: 32, lineHeight: 33, letterSpacing: -1.1, color: COLORS.night, marginTop: 10 },
   foot: { position: 'absolute', left: PAD, right: PAD, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
