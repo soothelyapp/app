@@ -5,7 +5,7 @@ import { SOOTH_H, SOOTH_P, SOOTH_W } from './soothPaths';
 import { useReducedMotion } from './motion';
 import { COLORS } from '../theme';
 
-// Sooth, the v1.1 flat vector mark (sooth() in brand/kit-v1.1). Full colour = apricot shell
+// Soothe, the v1.1 flat vector mark (sooth() in brand/kit-v1.1). Full colour = apricot shell
 // plates, moonlight face, night outline. Under 40 px the small version drops the blush lines.
 // Never recolour parts.
 const GAP = 44;
@@ -40,7 +40,7 @@ function Still({ size, mono, small }) {
 }
 
 /*
-  Swimming Sooth: the same artwork split into layers that move on their own.
+  Swimming Soothe: the same artwork split into layers that move on their own.
   cream[0] is the head, cream[1] the front flipper under the head, cream[2] the middle
   flipper, cream[3] the back flipper. Shell first, then flippers and head on top, as in the artwork.
   The blush lines are left out while swimming.
@@ -196,8 +196,8 @@ function Swimming({ size, label, face = 'open' }) {
 }
 
 // `swim` animates the flippers and head (off for reduced motion and tiny sizes);
-// `face` picks Sooth's expression while swimming.
-function Sooth({ size = 120, mono, swim, face = 'open', label = 'Sooth, the Soothely turtle' }) {
+// `face` picks Soothe's expression while swimming.
+function Sooth({ size = 120, mono, swim, face = 'open', label = 'Soothe, the Soothely turtle' }) {
   const still = useReducedMotion();
   const small = size < 40;
   if (swim && !still && !small && !mono) return <Swimming size={size} label={label} face={face} />;

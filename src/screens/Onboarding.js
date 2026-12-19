@@ -13,7 +13,7 @@ import { ensureNotifications, notificationsBlocked, notifyNow } from '../notify'
 // optional questions. Look only changed in v1.1; flow and saved answers are the same.
 const INTRO = [
   { scene: 'dusk', title: ['some days the water ', 'gets rough.'], body: 'Soothely helps you settle it, in about ten minutes. No account, no searching.', amp: 16, tx: 120, face: 'worried' },
-  { scene: 'dawn', title: ['tell sooth what it’s ', 'like in there.'], body: 'Pick a feeling. Sooth guides you through five small steps. Stop whenever you like.', amp: 8, tx: 200, face: 'calm' },
+  { scene: 'dawn', title: ['tell soothe what it’s ', 'like in there.'], body: 'Pick a feeling. Soothe guides you through five small steps. Stop whenever you like.', amp: 8, tx: 200, face: 'calm' },
   { scene: 'night', title: ['and if it’s too much, ', 'there’s a lighthouse.'], body: 'Real people, free, any time of day or night.', amp: 5, tx: 250, stars: true, helplines: true, face: 'open' },
 ];
 

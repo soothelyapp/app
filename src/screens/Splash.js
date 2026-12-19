@@ -5,7 +5,7 @@ import Sea from '../components/Sea';
 import Sooth from '../components/Sooth';
 import { FONT, SCENES } from '../theme';
 
-// F1. Night sky with stars over a flat sea. Sooth rises out of the water, then the
+// F1. Night sky with stars over a flat sea. Soothe rises out of the water, then the
 // wordmark and "your instant guide to calm". Moves on after about two and a half seconds.
 // It cross-fades into the next screen only once that screen is drawn, so there is no flash.
 export default function Splash({ onDone, leaving, onGone }) {
@@ -38,7 +38,7 @@ export default function Splash({ onDone, leaving, onGone }) {
   }, []);
 
   // Once the next screen is ready underneath, the whole splash cross-fades into it
-  // while Sooth drifts up and away, so the move into welcome or home is seamless.
+  // while Soothe drifts up and away, so the move into welcome or home is seamless.
   useEffect(() => {
     if (!leaving) return;
     Animated.timing(out, { toValue: 0, duration: 750, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(() => onGone?.());

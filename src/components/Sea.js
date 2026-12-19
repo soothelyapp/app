@@ -10,7 +10,7 @@ import { useReducedMotion } from './motion';
   Everything is in the design's 360 x 780 frame and scaled to the screen.
   Waves are drawn once over two screen widths with a whole number of cycles per width,
   then slid left with the native driver and looped, so nothing is recomputed per frame.
-  Sooth rides the crest: its bob and tilt are interpolations of the same loop value.
+  Soothe rides the crest: its bob and tilt are interpolations of the same loop value.
 */
 const W = 360;
 const H = 780;
@@ -63,7 +63,7 @@ function Sea({
 
   // Whole cycles per width so the slide loops without a seam.
   const f = Math.max(1, Math.round(freq));
-  // Coarse steps above 4 px so a calming sea redraws (and re-links Sooth) rarely.
+  // Coarse steps above 4 px so a calming sea redraws (and re-links Soothe) rarely.
   const a = amp > 4 ? Math.round(amp / 2) * 2 : Math.round(amp * 2) / 2;
   const base0 = useState(base)[0];
   const c = useMemo(() => ({ base: base0, amp: a, f }), [base0, a, f]);
@@ -99,7 +99,7 @@ function Sea({
     };
   }, [dur, still, t]);
 
-  // Sooth's own life: a slow breath (4.4 s), a small paddle, and a ripple at the waterline.
+  // Soothe's own life: a slow breath (4.4 s), a small paddle, and a ripple at the waterline.
   const life = useState(() => new Animated.Value(0))[0];
   const ripple = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
@@ -137,7 +137,7 @@ function Sea({
 
   const slide = t.interpolate({ inputRange: [0, 1], outputRange: [0, -size.w] });
 
-  // Sooth on the crest at x = tx: the wave under it is the function at tx + p * W.
+  // Soothe on the crest at x = tx: the wave under it is the function at tx + p * W.
   const ride = useMemo(() => {
     if (!turtle) return null;
     const N = 24;

@@ -19,7 +19,7 @@ export const COLORS = {
   beacon: '#C8423A',
 };
 
-// Fonts (loaded in App.js). Funnel Display for headlines and anything Sooth says, lowercase.
+// Fonts (loaded in App.js). Funnel Display for headlines and anything Soothe says, lowercase.
 // Funnel Sans for body, buttons and labels.
 export const FONT = {
   light: 'FunnelDisplay_300Light',

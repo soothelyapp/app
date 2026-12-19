@@ -9,7 +9,7 @@ import { Gradient, IconButton } from '../components/ui';
 import { useStore } from '../store';
 import { radius, shadow, type, useTheme } from '../theme';
 
-// Sooth: a scripted, on-device comfort companion for the demo.
+// Soothe: a scripted, on-device comfort companion for the demo.
 // Replies are chosen by simple keyword matching; no data leaves the phone.
 
 import { CRISIS } from '../content';
@@ -27,7 +27,7 @@ const TOPICS = [
     reply: () => 'Trouble sleeping is exhausting, and lying awake can make the mind race even more. Try putting the phone face down after this, and let your exhale be twice as long as your inhale.',
     follow: 'A Sleep Breath (4-4-8) can help your body wind down.',
     action: { label: 'Start Sleep Breath', icon: 'moon', route: 'BreatheSession', params: { k: 'sleep' } },
-    chips: ['My mind keeps racing', 'Give me a calming thought', 'Thanks, Sooth'],
+    chips: ['My mind keeps racing', 'Give me a calming thought', 'Thanks, Soothe'],
   },
   {
     match: /(sad|low|down|depress|cry|empty|hopeless|lonely|alone)/i,
@@ -76,7 +76,7 @@ const TOPICS = [
     match: /(tiny reset)/i,
     reply: () => 'Tiny Resets are one-to-five-minute things that make a real difference: a glass of water, fresh air, one song you love.',
     action: { label: 'Open Tiny Resets', icon: 'timer-outline', route: 'TinyResets' },
-    chips: ['Thanks, Sooth'],
+    chips: ['Thanks, Soothe'],
   },
 ];
 
@@ -138,7 +138,7 @@ export default function Chat({ navigation }) {
   const insets = useSafeAreaInsets();
   const name = s.displayName;
   const [msgs, setMsgs] = useState([
-    { id: 'm0', from: 'bot', text: `Hi ${name}, I’m Sooth. I’m here to listen, without judgement.` },
+    { id: 'm0', from: 'bot', text: `Hi ${name}, I’m Soothe. I’m here to listen, without judgement.` },
     { id: 'm1', from: 'bot', text: 'How are you feeling right now? You can type anything, or tap one of the options below.' },
   ]);
   const [chips, setChips] = useState(START_CHIPS);
@@ -222,7 +222,7 @@ export default function Chat({ navigation }) {
             <Turtle size={40} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[type.headline, { color: c.text }]}>Sooth</Text>
+            <Text style={[type.headline, { color: c.text }]}>Soothe</Text>
             <Text style={[type.caption, { color: typing ? c.accent : c.secondary }]}>{typing ? 'typing…' : 'Your comfort companion'}</Text>
           </View>
           <IconButton icon="call" tone="help" size={36} label="Get support now" onPress={() => navigation.navigate('Support')} />
@@ -237,7 +237,7 @@ export default function Chat({ navigation }) {
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
           ListHeaderComponent={
             <Text style={[type.caption, styles.note, { color: c.tertiary }]}>
-              Sooth is a supportive companion, not a therapist. In an emergency, tap the call button.
+              Soothe is a supportive companion, not a therapist. In an emergency, tap the call button.
             </Text>
           }
           ListFooterComponent={typing ? <Typing /> : null}

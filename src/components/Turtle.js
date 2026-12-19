@@ -3,7 +3,7 @@ import { Animated, Easing } from 'react-native';
 import Sooth from './Sooth';
 import { useReducedMotion } from './motion';
 
-// Kept for older screens: now draws the v1.1 Sooth mark (replaces assets/turtle.png).
+// Kept for older screens: now draws the v1.1 Soothe mark (replaces assets/turtle.png).
 // `animate` runs a slow 4.4 s breathing scale, off when the OS asks for reduced motion.
 function Turtle({ size = 140, animate = false }) {
   const breathe = useState(() => new Animated.Value(0))[0];

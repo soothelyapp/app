@@ -5,8 +5,8 @@ export const FEATURES = {
   // before the backend is connected. Wiring = set this to false and set EXPO_PUBLIC_API_URL.
   // In static mode every email code is 123456.
   staticMode: true,
-  // Talk to Sooth comfort chat: the Home card, its onboarding intro page and the Chat screen.
-  // Out of scope: the PRD and BRD list Talk to Sooth as a non-goal for the ₹60k package
+  // Talk to Soothe comfort chat: the Home card, its onboarding intro page and the Chat screen.
+  // Out of scope: the PRD and BRD list Talk to Soothe as a non-goal for the ₹60k package
   // (turned off again on 28 Nov 2026). Turn on only if the client approves it as a change request.
   sooth: false,
   // Rooted / jailbroken phones: the app shows a full-screen notice instead of the app, with the

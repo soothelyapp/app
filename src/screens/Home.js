@@ -25,7 +25,7 @@ const ROUTINES = {
   Evening: ['Evening', 'evening unwind', '5 prompts', 6],
 };
 
-// F15 to F18. Greeting, Sooth on the sea, the one big "soothe me" button, then scroll down
+// F15 to F18. Greeting, Soothe on the sea, the one big "soothe me" button, then scroll down
 // into deeper water for today's thought, your tides and the little tide pools (practices).
 export default function Home({ nav }) {
   const SCENES = useScenes();
@@ -62,7 +62,7 @@ export default function Home({ nav }) {
     ['TinyResets', 'tiny resets', '6 activities', 10],
     ['ReadList', 'reads', 'short and calm', 4],
     ['Walk', 'mindful walk', '5–20 min', 8],
-    ...(FEATURES.sooth ? [['Chat', 'talk to sooth', 'no judgement', 2]] : []),
+    ...(FEATURES.sooth ? [['Chat', 'talk to soothe', 'no judgement', 2]] : []),
   ];
 
   return (
