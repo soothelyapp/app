@@ -144,7 +144,7 @@ export function FeelingIntro({ navigation, route }) {
     <Scene scene={S} sea={{ base: 560, amp: FEELS[f.key].amp, freq: FEELS[f.key].freq, speed: FEELS[f.key].speed, turtle: true, tx: 200, face: FEELS[f.key].amp >= 15 ? 'worried' : 'open' }}>
       <Header scene={S} left={<RoundButton scene={S} label="Close" />} />
       <Poster color={S.fg} style={{ marginTop: 30 }}>{lower(f.title.replace('?', ''))}<B>?</B></Poster>
-      <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 300 }}>{f.intro}</Body>
+      <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 360 }}>{f.intro}</Body>
       <View style={[styles.foot, { position: 'absolute', left: PAD, right: PAD, bottom: 40 }]}>
         <Small color={S.fg}>about 10 minutes</Small>
         <GoButton scene={S} label="Start my reset" onPress={() => navigation.navigate('ChooseMode', { k: f.key })} />
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   jt: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 22 },
   clock: { fontFamily: FONT.light, fontSize: 76, lineHeight: 80, letterSpacing: -3.2, paddingRight: 6, fontVariant: ['tabular-nums'] },
-  cap: { marginTop: 8, fontFamily: FONT.light, fontSize: 29, lineHeight: 31, letterSpacing: -0.9, minHeight: 130 },
+  cap: { marginTop: 8, fontFamily: FONT.light, fontSize: 29, lineHeight: 37, letterSpacing: -0.9, minHeight: 130 },
   ctrl: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   rw: { flexDirection: 'row', alignItems: 'center', gap: 34 },
   sk: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center' },

@@ -229,7 +229,7 @@ export function YourData({ navigation }) {
         {s.isMember ? (
           <Button variant="outline" title={busy ? 'Preparing…' : exported ? 'Download again' : 'Download my data'} disabled={busy} onPress={download} style={{ marginTop: 14 }} />
         ) : (
-          <Text style={[type.footnote, { color: c.secondary, marginTop: 12 }]}>As a guest, your data stays on this phone. Create an account to download a copy.</Text>
+          <Text style={[type.footnote, { color: c.secondary, marginTop: 12 }]}>Sign in or create an account to download a copy of your data.</Text>
         )}
         {exported ? <Text style={[type.footnote, { color: c.accent, marginTop: 10 }]}>Ready: {exported}</Text> : null}
       </Card>

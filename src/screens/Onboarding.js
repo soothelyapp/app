@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Easing, Linking, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, Linking, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Sea from '../components/Sea';
@@ -34,6 +34,7 @@ export default function Onboarding({ onDone }) {
   // Bundled keys and icons, with any labels the admin renamed (GET /v1/config).
   const { AGES, GENDERS, GOALS } = useOptions();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const [i, setI] = useState(0);
   const [page, setPage] = useState(0);
   const fade = useState(() => new Animated.Value(1))[0];
@@ -63,16 +64,25 @@ export default function Onboarding({ onDone }) {
   const pad = { paddingTop: insets.top + 8, paddingHorizontal: PAD };
   const anim = { flex: 1, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] };
 
+  // Scale the sea's height in Sea's 780-frame so tall phones don't open a wide empty sky
+  // gap while ~780–800 dp screens keep their original proportions.
+  const toBase = (y) => Math.round((y / Math.max(1, height)) * 780);
+  const heroBase = toBase(Math.min(height * 0.692, 540 + Math.max(0, height - 780) * 0.12));
+  // Keep the question/age wave well above the tallest footer (notify / adult) so footer
+  // text always sits cleanly on solid water rather than across the wave crest.
+  const qBase = toBase(Math.min(height - (insets.bottom + 178), height * 0.72));
+
   // The sea behind each step. Steps that share a sea share a key, so it keeps rolling;
   // a new key cross-fades over the old one.
-  const seaKey = step === 'intro' ? `intro-${page}` : step === 'done' ? 'done' : 'mist';
+  const seaKey = step === 'intro' ? `intro-${page}` : step === 'done' ? 'done' : step === 'personalise' ? 'personalise' : 'mist';
   const renderSea = (k) => {
     if (k.startsWith('intro-')) {
       const p = INTRO[Number(k.slice(6))];
-      return <Sea scene={SCENES[p.scene]} base={540} amp={p.amp} freq={1.6} speed={1.2} turtle tx={p.tx} stars={p.stars} face={p.face} />;
+      return <Sea scene={SCENES[p.scene]} base={heroBase} amp={p.amp} freq={1.6} speed={1.2} turtle tx={p.tx} stars={p.stars} face={p.face} />;
     }
-    if (k === 'done') return <Sea scene={SCENES.mist} base={540} amp={3} freq={1.4} speed={0.8} turtle tx={250} face="happy" />;
-    return <Sea scene={SCENES.mist} base={720} amp={4} freq={1.4} speed={0.8} />;
+    if (k === 'done') return <Sea scene={SCENES.mist} base={heroBase} amp={3} freq={1.4} speed={0.8} turtle tx={250} face="happy" />;
+    if (k === 'personalise') return <Sea scene={SCENES.mist} base={heroBase} amp={3} freq={1.4} speed={0.8} />;
+    return <Sea scene={SCENES.mist} base={qBase} amp={4} freq={1.4} speed={0.8} />;
   };
   const frame = (S, content) => (
     <View style={{ flex: 1, backgroundColor: S.sky0 }}>
@@ -97,7 +107,7 @@ export default function Onboarding({ onDone }) {
             right={page < INTRO.length - 1 ? <TextButton title="skip" color={S.fg} onPress={next} label="Skip the welcome" /> : <View />}
           />
           <Poster color={S.fg} style={{ marginTop: 28 }}>{p.title[0]}<B>{p.title[1]}</B></Poster>
-          <Body color={S.fg2} style={{ marginTop: 16, maxWidth: 290 }}>{p.body}</Body>
+          <Body color={S.fg2} style={{ marginTop: 16, maxWidth: 360 }}>{p.body}</Body>
           {p.helplines ? (
             <View style={{ flexDirection: 'row', gap: 26, marginTop: 22 }}>
               {s.helplines.slice(0, 2).map((h) => (
@@ -109,8 +119,9 @@ export default function Onboarding({ onDone }) {
             </View>
           ) : null}
           {p.helplines ? (
-            <Small color={S.fg2} style={{ marginTop: 22, maxWidth: 260 }}>
-              By continuing, you agree to our <Text style={{ textDecorationLine: 'underline' }}>Terms</Text> and <Text style={{ textDecorationLine: 'underline' }}>Privacy Policy</Text>.
+            // Plain text for now; add real links here once the Terms and Privacy Policy pages exist on the website.
+            <Small color={S.fg2} style={{ marginTop: 22, maxWidth: 360 }}>
+              By continuing, you agree to our Terms and Privacy Policy.
             </Small>
           ) : null}
         </View>
@@ -144,7 +155,7 @@ export default function Onboarding({ onDone }) {
           </ScrollView>
         </View>
         <View style={[styles.foot, { bottom: insets.bottom + 30 }]}>
-          <Small color={S.fg2} style={{ maxWidth: 170 }}>No sign-up. You can save your progress later.</Small>
+          <Small color={S.fg} style={{ flex: 1, marginRight: 16, maxWidth: 260 }}>No sign-up. You can save your progress later.</Small>
           <GoButton
             scene={S}
             disabled={!chosen}
@@ -167,7 +178,7 @@ export default function Onboarding({ onDone }) {
     body = (
       <>
         <Poster color={S.fg} style={{ marginTop: 40 }}>let’s make it <B>feel like yours.</B></Poster>
-        <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 300 }}>A few quick questions: your name and how you’d like to be guided. Less than a minute.</Body>
+        <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 360 }}>A few quick questions: your name and how you’d like to be guided. Less than a minute.</Body>
       </>
     );
     foot = (
@@ -175,14 +186,14 @@ export default function Onboarding({ onDone }) {
         <Pill scene={S} title="Yes, personalise" onPress={next} />
         <TextButton title="Skip and go to Comfort Me" color={S.fg} onPress={() => finish('ComfortMe')} style={{ alignSelf: 'center', marginTop: 4 }} />
         {/* After the 18+ gate, so it can't be used to get round it. The account's own answers win at log-in. */}
-        <TextButton title="I already have an account" color={S.fg2} onPress={() => finish('LogIn')} style={{ alignSelf: 'center' }} />
+        <TextButton title="I already have an account" color={S.fg} onPress={() => finish('LogIn')} style={{ alignSelf: 'center' }} />
       </>
     );
   } else if (step === 'done') {
     body = (
       <>
         <Poster color={S.fg} style={{ marginTop: 40 }}>you’re <B>all set{s.name.trim() ? `, ${s.name.trim().toLowerCase()}` : ''}.</B></Poster>
-        <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 300 }}>Your Soothely space is ready. Start with a reset now, or look around first.</Body>
+        <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 360 }}>Your Soothely space is ready. Start with a reset now, or look around first.</Body>
       </>
     );
     foot = (
@@ -286,7 +297,7 @@ export default function Onboarding({ onDone }) {
         </>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <TextButton title="skip" color={S.fg2} onPress={() => to('done')} label="Skip the questions" />
+          <TextButton title="skip" color={S.fg} onPress={() => to('done')} label="Skip the questions" />
           <GoButton scene={S} onPress={next} label="Continue" />
         </View>
       );
@@ -334,5 +345,5 @@ function Crossfade({ id, render, duration = 650 }) {
 
 const styles = StyleSheet.create({
   foot: { position: 'absolute', left: PAD, right: PAD, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  input: { fontFamily: FONT.light, fontSize: 32, letterSpacing: -1, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(18,24,38,0.2)' },
+  input: { fontFamily: FONT.light, fontSize: 32, lineHeight: 41, letterSpacing: -1, paddingVertical: 10, paddingHorizontal: 0, paddingLeft: 0, paddingRight: 0, marginLeft: 0, borderBottomWidth: 1, borderBottomColor: 'rgba(18,24,38,0.2)' },
 });

@@ -41,7 +41,7 @@ function Intro({ scene, title, desc, bullets, onStart, sun }) {
     <Scene scene={S} sea={{ base: 540, amp: 4, freq: 1.2, speed: 0.6, behind: sun ? <Sun /> : null }}>
       <Header scene={S} left={<RoundButton scene={S} label="Close" />} middle="about 5 minutes" help={false} right={<View style={{ width: 40 }} />} />
       <Poster color={S.fg} style={{ marginTop: 34 }}>{title[0]}<B>{title[1]}</B></Poster>
-      <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 300 }}>{desc}</Body>
+      <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 360 }}>{desc}</Body>
       <View style={{ marginTop: 18, gap: 6 }}>
         {bullets.map((b) => (
           <View key={b} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -272,7 +272,7 @@ export function Breathe({ navigation, route, nav, tab }) {
   const navH = tab ? NAV_H + Math.max(insets.bottom, 10) : 0;
 
   return (
-    <Scene scene={S} sea={{ base: level.base, baseMs: level.ms, amp: 5, freq: 1.4, speed: 1, turtle: true, tx: 240, stars: true, face: 'calm' }}>
+    <Scene scene={S} sea={{ base: level.base, baseMs: level.ms, amp: 5, freq: 1.4, speed: 1, turtle: true, tx: 258, stars: true, face: 'calm' }}>
       <Header
         scene={S}
         left={tab ? <Text style={[styles.mini, { color: S.fg }]}>breathe</Text> : <RoundButton scene={S} label="Close" />}
@@ -297,7 +297,7 @@ export function Breathe({ navigation, route, nav, tab }) {
         )}
       </View>
 
-      <View style={[styles.bstart, { bottom: navH + 40 }]}>
+      <View style={[styles.bstart, { bottom: navH + 28 }]}>
         <GoButton scene={S} icon={running ? 'pause' : 'play'} label={running ? 'Stop' : 'Start'} onPress={toggle} />
         {cycles >= 2 ? (
           <TextButton
@@ -310,7 +310,7 @@ export function Breathe({ navigation, route, nav, tab }) {
             }}
           />
         ) : (
-          <Small color={S.fg2} style={{ marginTop: 10, minHeight: 20 }}>{cycles ? `${cycles} ${cycles === 1 ? 'breath' : 'breaths'} so far` : ' '}</Small>
+          <Small color={S.fg} style={{ marginTop: 10, minHeight: 20 }}>{cycles ? `${cycles} ${cycles === 1 ? 'breath' : 'breaths'} so far` : ' '}</Small>
         )}
       </View>
     </Scene>
@@ -357,7 +357,7 @@ export function TinyResets() {
 
 const styles = StyleSheet.create({
   footRow: { position: 'absolute', left: PAD, right: PAD, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  aff: { marginTop: 40, fontFamily: FONT.light, fontSize: 42, lineHeight: 42, letterSpacing: -1.9, minHeight: 180 },
+  aff: { marginTop: 40, fontFamily: FONT.light, fontSize: 42, lineHeight: 54, letterSpacing: -1.9, minHeight: 180 },
   crisis: { marginTop: 16, padding: 16, borderRadius: 16, backgroundColor: 'rgba(14,22,38,0.86)' },
   crisisCall: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, height: 48, borderRadius: 24, backgroundColor: COLORS.moon },
   area: { marginTop: 18, minHeight: 120, fontFamily: FONT.sans, fontSize: 16, lineHeight: 23, color: COLORS.moon, borderBottomWidth: 1, borderBottomColor: 'rgba(244,239,230,0.25)', paddingVertical: 10, textAlignVertical: 'top' },
@@ -365,6 +365,7 @@ const styles = StyleSheet.create({
   bw: { position: 'absolute', left: 0, right: 0, top: '32%', alignItems: 'center' },
   bwB: { fontFamily: FONT.light, fontSize: 64, lineHeight: 70, letterSpacing: -2.4, paddingHorizontal: 6, color: COLORS.moon },
   bwS: { fontFamily: FONT.light, fontSize: 30, color: COLORS.moon, opacity: 0.85, fontVariant: ['tabular-nums'] },
-  bstart: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  // Keep the control on the left so it never overlaps Soothe swimming on the right (tx 258).
+  bstart: { position: 'absolute', left: PAD, alignItems: 'flex-start' },
 });
 

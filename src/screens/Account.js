@@ -28,7 +28,7 @@ const call = (n) => Linking.openURL(`tel:${n}`);
 
 /* ---------- The lighthouse (F32 to F34, BR-03) ---------- */
 // Deep night with a lighthouse beam. Free, offline, never gated. Lighthouse red lives here.
-function Lighthouse() {
+function Lighthouse({ dark }) {
   const sweep = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     const loop = Animated.loop(
@@ -45,7 +45,8 @@ function Lighthouse() {
     <View pointerEvents="none" style={styles.lhWrap}>
       <Animated.View style={[styles.beam, { transform: [{ translateX: 210 }, { rotate }, { translateX: -210 }] }]}>
         <Svg width={420} height={120} viewBox="0 0 420 120">
-          <Path d="M420 54 0 0v120l420-54z" fill="#FFECC8" opacity={0.32} />
+          {/* Subtle warm beam in light mode so it never muddies the pale sky. */}
+          <Path d="M420 54 0 0v120l420-54z" fill={dark ? '#FFECC8' : '#FEA77A'} opacity={dark ? 0.28 : 0.14} />
         </Svg>
       </Animated.View>
       <Svg width={104} height={228} viewBox="0 0 150 330" style={{ position: 'absolute', right: 4, top: 0 }}>
@@ -63,7 +64,7 @@ function HelpNumber({ h, S }) {
   return (
     <Press haptic onPress={() => call(h.number)} accessibilityRole="button" accessibilityLabel={`Call ${h.name}, ${h.number}. ${h.note}`} style={{ marginTop: 16 }}>
       <Text style={[styles.num, { color: S.fg }]}>{h.display || h.number}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, maxWidth: 260 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, maxWidth: 300 }}>
         <View style={styles.callPill}>
           <Icon name="phone" size={14} color="#FFFFFF" strokeWidth={2} />
           <Text style={{ fontFamily: FONT.sansSemi, fontSize: 13, color: '#FFFFFF' }}>call</Text>
@@ -89,31 +90,33 @@ export function Support({ navigation }) {
     <View style={{ flex: 1, backgroundColor: S.sky0 }}>
       <Sea scene={S} base={600} amp={5} freq={1.2} speed={0.7} stars />
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: PAD, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
-        <Header scene={S} left={<RoundButton scene={S} label="Close" />} help={false} />
-        <Poster size="d2" color={S.fg} style={{ marginTop: 14, maxWidth: 200, fontSize: 24, lineHeight: 26, letterSpacing: -0.7 }}>you’re not alone. <B>the lighthouse is always on.</B></Poster>
-        {s.helplines.slice(0, 2).map((h) => <HelpNumber key={h.number} h={h} S={S} />)}
-        {s.localHelplines.length ? (
-          <View style={{ marginTop: 22 }}>
-            <Small color={S.fg2} style={styles.stateLabel}>{`in ${stateName(s.homeState)}`}</Small>
-            {s.localHelplines.slice(0, 2).map((h) => <HelpNumber key={`${h.state}-${h.number}-${h.name}`} h={h} S={S} />)}
+        {/* Render the lighthouse behind the headline and helpline numbers so the beam never washes them out. */}
+        <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 70, right: 0, left: 0 }}><Lighthouse dark={S.dark} /></View>
+        <View style={{ zIndex: 1 }}>
+          <Header scene={S} left={<RoundButton scene={S} label="Close" />} help={false} />
+          <Poster size="d2" color={S.fg} style={{ marginTop: 14, maxWidth: 220, fontSize: 24, lineHeight: 31, letterSpacing: -0.7 }}>you’re not alone. <B>the lighthouse is always on.</B></Poster>
+          {s.helplines.slice(0, 2).map((h) => <HelpNumber key={h.number} h={h} S={S} />)}
+          {s.localHelplines.length ? (
+            <View style={{ marginTop: 22 }}>
+              <Small color={S.fg2} style={styles.stateLabel}>{`in ${stateName(s.homeState)}`}</Small>
+              {s.localHelplines.slice(0, 2).map((h) => <HelpNumber key={`${h.state}-${h.number}-${h.name}`} h={h} S={S} />)}
+            </View>
+          ) : null}
+          <View style={{ marginTop: 22, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: line }}>
+            {alt.map(([t, sub, on]) => (
+              <Press key={t} onPress={on} accessibilityRole="button" accessibilityLabel={`${t}. ${sub}`} style={[styles.alt, { borderBottomColor: line }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: FONT.display, fontSize: 19, letterSpacing: -0.4, color: S.fg }}>{t}</Text>
+                  <Small color={S.fg2} style={{ fontSize: 12 }}>{sub}</Small>
+                </View>
+                <Icon name="chev" size={18} color={S.fg} />
+              </Press>
+            ))}
           </View>
-        ) : null}
-        <View style={{ marginTop: 22, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: line }}>
-          {alt.map(([t, sub, on]) => (
-            <Press key={t} onPress={on} accessibilityRole="button" accessibilityLabel={`${t}. ${sub}`} style={[styles.alt, { borderBottomColor: line }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: FONT.display, fontSize: 19, letterSpacing: -0.4, color: S.fg }}>{t}</Text>
-                <Small color={S.fg2} style={{ fontSize: 12 }}>{sub}</Small>
-              </View>
-              <Icon name="chev" size={18} color={S.fg} />
-            </Press>
-          ))}
+          <Small color={S.fg2} style={{ marginTop: 16, fontSize: 11.5, lineHeight: 17 }}>
+            Soothely is not a medical device and does not replace professional care. The lighthouse is always free and works without internet. Outside India, call your local emergency number.
+          </Small>
         </View>
-        <Small color={S.fg2} style={{ marginTop: 16, fontSize: 11.5, lineHeight: 17 }}>
-          Soothely is not a medical device and does not replace professional care. The lighthouse is always free and works without internet. Outside India, call your local emergency number.
-        </Small>
-        {/* Drawn last so the beam's light passes over the words rather than behind them. */}
-        <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 70, right: 0, left: 0 }}><Lighthouse /></View>
       </ScrollView>
     </View>
   );
@@ -243,7 +246,7 @@ export function Grounding({ navigation }) {
       <Header scene={S} left={<RoundButton scene={S} label="Close" />} right={<Small color={S.fg2}>grounding</Small>} />
       <Text style={[styles.gnum, { color: S.fg }]} accessibilityLabel={`${g.n} ${g.sense}`}>{g.n}</Text>
       <Text style={[styles.gsense, { color: S.fg }]}>{g.sense}</Text>
-      <Body color={S.fg2} style={{ marginTop: 12, maxWidth: 260 }}>{HINTS[i]}</Body>
+      <Body color={S.fg2} style={{ marginTop: 12, maxWidth: 360 }}>{HINTS[i]}</Body>
       <View style={[styles.foot, { bottom: insets.bottom + 30 }]}>
         <Lines total={GROUNDING.length} index={i} color={S.fg} fill />
         <GoButton
@@ -316,7 +319,7 @@ export function MyJourney({ nav, navigation, tab }) {
       {st.resets === 0 ? (
         <View style={{ marginTop: 18 }}>
           <Poster size="d2" color={S.fg}>your tide starts with <B>your first reset.</B></Poster>
-          <Body color={S.fg2} style={{ marginTop: 12, maxWidth: 310 }}>Each reset you finish shows up here as water, one line a day. Flatter water means you felt calmer.</Body>
+          <Body color={S.fg2} style={{ marginTop: 12, maxWidth: 360 }}>Each reset you finish shows up here as water, one line a day. Flatter water means you felt calmer.</Body>
           <Pill scene={S} title="soothe me now" onPress={() => go.navigate('ComfortMe')} style={{ marginTop: 20 }} />
         </View>
       ) : (
@@ -403,7 +406,7 @@ export function Profile({ nav, navigation, stack }) {
         <Sooth size={64} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.heroName, { color: S.fg }]} numberOfLines={1}>{`hi, ${(name || 'friend').toLowerCase()}`}</Text>
-          <Text style={[styles.itemSub, { color: S.fg2 }]}>{s.isMember ? s.account.email : 'Guest · everything stays on this phone'}</Text>
+          <Text style={[styles.itemSub, { color: S.fg2 }]}>{s.isMember ? s.account.email : 'Guest · not signed in'}</Text>
         </View>
       </View>
       {s.isMember ? (
@@ -533,7 +536,7 @@ export function About({ navigation }) {
 // Answers come from how the app works today. Add the client's own questions here as they arrive.
 const FAQS = [
   ['Is Soothely free?', 'The lighthouse, guest mode and your first reset are always free. Soothely Plus, for the full library, isn’t on sale yet.'],
-  ['Do I need an account?', 'No. As a guest, your progress stays on this phone. “Save my progress” in me creates an account, so your resets and saved items move with you to a new phone.'],
+  ['Do I need an account?', 'No. You can use Soothely without signing in. “Save my progress” in me creates an account so your resets and saved items move with you to a new phone.'],
   ['Is Soothely therapy?', 'No. Soothely is a self-help app for adults: short resets, breathing and grounding. If you feel unsafe, call Tele-MANAS on 14416 (free, any time) or 112 in an emergency.'],
   ['Who can see my data?', 'You choose. Privacy choices in me controls usage stats, research and emails, all off until you turn them on. Your data, in me, lets you download or delete everything.'],
   ['How do I change reminders, the voice or the theme?', 'All of these are in the me tab: Reminders, Voice and Theme. Changes apply straight away.'],
@@ -670,14 +673,14 @@ const styles = StyleSheet.create({
   alt: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 56 },
   stateLabel: { fontFamily: FONT.sansSemi, fontSize: 13 },
   gnum: { fontFamily: FONT.light, fontSize: 260, lineHeight: 250, letterSpacing: -8, paddingRight: 16, color: COLORS.night, marginTop: 30 },
-  gsense: { fontFamily: FONT.light, fontSize: 32, lineHeight: 33, letterSpacing: -1.1, color: COLORS.night, marginTop: 10 },
+  gsense: { fontFamily: FONT.light, fontSize: 32, lineHeight: 41, letterSpacing: -1.1, color: COLORS.night, marginTop: 10 },
   foot: { position: 'absolute', left: PAD, right: PAD, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mini: { fontFamily: FONT.bold, fontSize: 19, letterSpacing: -0.6, color: COLORS.night },
   bign: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 22 },
   bignN: { fontFamily: FONT.bold, fontSize: 120, lineHeight: 118, letterSpacing: -6, paddingRight: 10, color: COLORS.night },
-  bignL: { fontFamily: FONT.light, fontSize: 22, lineHeight: 24, letterSpacing: -0.4, color: COLORS.night, paddingBottom: 6 },
+  bignL: { fontFamily: FONT.light, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: COLORS.night, paddingBottom: 6 },
   wd: { flexDirection: 'row', alignItems: 'center', height: 40, borderTopWidth: StyleSheet.hairlineWidth },
   h4: { fontFamily: FONT.sansMedium, fontSize: 13, color: COLORS.slate, marginTop: 22, marginBottom: 6 },
-  input: { fontFamily: FONT.light, fontSize: 28, letterSpacing: -0.8, color: COLORS.night, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: 'rgba(18,24,38,0.2)' },
+  input: { fontFamily: FONT.light, fontSize: 28, lineHeight: 36, letterSpacing: -0.8, color: COLORS.night, paddingVertical: 8, paddingHorizontal: 0, borderBottomWidth: 1, borderBottomColor: 'rgba(18,24,38,0.2)' },
   plan: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth },
 });

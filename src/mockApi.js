@@ -361,7 +361,7 @@ export const mockApi = {
   async exportData() {
     await load();
     await wait(700);
-    if (!db.account) fail(403, 'no_account', 'Sign in to export your data. As a guest, your data stays on this phone.');
+    if (!db.account) fail(403, 'no_account', 'Sign in to export your data.');
     return {
       about: 'Everything Soothely stores about you on its servers. Data kept only on your phone is not included.',
       exportedAt: now(),

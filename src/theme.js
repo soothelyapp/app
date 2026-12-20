@@ -122,11 +122,13 @@ export const GENDER_PALETTE = { female: 'night', male: 'night', nonbinary: 'nigh
 export const radius = { xs: 8, sm: 12, md: 16, lg: 20, xl: 28, pill: 999 };
 
 // Type scale. Display styles are Funnel Display (lowercase headlines), the rest Funnel Sans.
+// Funnel Display's TTF metrics are 1.25em (hhea) / 1.275em (win); Android clips glyphs
+// that overflow lineHeight, so display styles need ~1.25–1.27× room for bold descenders.
 export const type = StyleSheet.create({
-  hero: { fontFamily: FONT.light, fontSize: 44, lineHeight: 44, letterSpacing: -2 },
-  largeTitle: { fontFamily: FONT.light, fontSize: 32, lineHeight: 34, letterSpacing: -1.1 },
-  title: { fontFamily: FONT.display, fontSize: 24, lineHeight: 27, letterSpacing: -0.7 },
-  title3: { fontFamily: FONT.display, fontSize: 19, lineHeight: 23, letterSpacing: -0.3 },
+  hero: { fontFamily: FONT.light, fontSize: 44, lineHeight: 56, letterSpacing: -2 },
+  largeTitle: { fontFamily: FONT.light, fontSize: 32, lineHeight: 41, letterSpacing: -1.1 },
+  title: { fontFamily: FONT.display, fontSize: 24, lineHeight: 31, letterSpacing: -0.7 },
+  title3: { fontFamily: FONT.display, fontSize: 19, lineHeight: 24, letterSpacing: -0.3 },
   headline: { fontFamily: FONT.sansSemi, fontSize: 15.5, letterSpacing: -0.1, lineHeight: 21 },
   body: { fontFamily: FONT.sans, fontSize: 16, letterSpacing: -0.1, lineHeight: 23 },
   callout: { fontFamily: FONT.sans, fontSize: 15, letterSpacing: -0.1, lineHeight: 21 },
@@ -134,8 +136,8 @@ export const type = StyleSheet.create({
   footnote: { fontFamily: FONT.sans, fontSize: 12.5, lineHeight: 17 },
   caption: { fontFamily: FONT.sans, fontSize: 11.5, lineHeight: 15 },
   // v1.1 poster styles
-  d1: { fontFamily: FONT.light, fontSize: 44, lineHeight: 43, letterSpacing: -2 },
-  d2: { fontFamily: FONT.light, fontSize: 32, lineHeight: 33, letterSpacing: -1.1 },
+  d1: { fontFamily: FONT.light, fontSize: 44, lineHeight: 56, letterSpacing: -2 },
+  d2: { fontFamily: FONT.light, fontSize: 32, lineHeight: 41, letterSpacing: -1.1 },
 });
 
 export const shadow = (c) =>

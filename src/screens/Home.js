@@ -44,7 +44,9 @@ export default function Home({ nav }) {
   const ink = S.fg;
   const ink2 = S.fg2;
   const line = S.dark ? 'rgba(244,239,230,0.12)' : 'rgba(18,24,38,0.1)';
-  const topH = Math.max(520, height * 0.72);
+  // Keep the hero compact on tall phones so there isn't a huge empty sky gap between the
+  // greeting and Soothe; the header sits in its own safe-area bar above the ScrollView.
+  const topH = Math.round(Math.min(500, Math.max(400, height * 0.54)));
   const name = (s.displayName || '').trim().toLowerCase();
 
   const nextThought = () => {
@@ -68,15 +70,20 @@ export default function Home({ nav }) {
   return (
     <View style={{ flex: 1, backgroundColor: deep }}>
       <StatusBar style={S.dark ? 'light' : 'dark'} />
+      {/* Pinned safe-area header using the top sky stop so it blends seamlessly unscrolled
+          and prevents Soothe and the sea from sliding under the status bar when scrolled. */}
+      <View style={{ paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: PAD, backgroundColor: S.sky[0] }}>
+        <View style={styles.hd}>
+          <Lockup scene={S} />
+          <HelpPill scene={S} />
+        </View>
+      </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: NAV_H + insets.bottom + 40 }}>
         <View style={{ height: topH, overflow: 'hidden' }}>
-          {/* base 446 of a 560 px top in the design = 0.796 of this block */}
-          <Sea scene={S} base={780 * 0.796} amp={9} freq={1.5} speed={1.1} turtle tx={262} front={1} stars={part.scene === 'night'} />
-          <View style={{ paddingTop: insets.top + 8, paddingHorizontal: PAD }}>
-            <View style={styles.hd}>
-              <Lockup scene={S} />
-              <HelpPill scene={S} />
-            </View>
+          {/* Wave sits around 62% down the hero block so Soothe rides comfortably below the
+              greeting and the entire "soothe me" row rests on solid front water. */}
+          <Sea scene={S} base={Math.round(780 * 0.62)} amp={9} freq={1.5} speed={1.1} turtle tx={262} front={1} stars={part.scene === 'night'} />
+          <View style={{ paddingTop: 18, paddingHorizontal: PAD }}>
             <Text style={[styles.hello, { color: S.fg }]} accessibilityRole="header">
               {`${part.hello}, `}
               {name ? <Text style={{ fontFamily: FONT.bold }}>{`${name}.`}</Text> : null}
@@ -84,11 +91,11 @@ export default function Home({ nav }) {
               <Text style={{ color: S.fg2 }}>how’s the water?</Text>
             </Text>
           </View>
-          <View style={[styles.soothe, { top: topH * (470 / 560) - 36 }]}>
+          <View style={styles.soothe}>
             <GoButton scene={S} size={72} bg={COLORS.apricot} fg={COLORS.night} icon="play" label="Soothe me now, a 10-minute reset" onPress={() => nav.navigate('ComfortMe')} />
             <View>
-              <Text style={{ fontFamily: FONT.sansSemi, fontSize: 17, color: S.dark || part.scene === 'dawn' ? COLORS.moon : COLORS.night }}>soothe me</Text>
-              <Text style={{ fontFamily: FONT.sans, fontSize: 13, color: S.dark || part.scene === 'dawn' ? '#EDEFF2' : COLORS.slate }}>a 10-minute reset</Text>
+              <Text style={{ fontFamily: FONT.sansSemi, fontSize: 17, color: S.dark ? COLORS.moon : COLORS.night }}>soothe me</Text>
+              <Text style={{ fontFamily: FONT.sans, fontSize: 13, color: S.dark ? '#EDEFF2' : S.fg }}>a 10-minute reset</Text>
             </View>
           </View>
         </View>
@@ -132,11 +139,11 @@ export default function Home({ nav }) {
 
 const styles = StyleSheet.create({
   hd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  hello: { marginTop: 30, fontFamily: FONT.light, fontSize: 46, lineHeight: 45, letterSpacing: -2 },
-  soothe: { position: 'absolute', left: PAD, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  hello: { fontFamily: FONT.light, fontSize: 46, lineHeight: 58, letterSpacing: -2, paddingBottom: 2 },
+  soothe: { position: 'absolute', left: PAD, bottom: 24, flexDirection: 'row', alignItems: 'center', gap: 14 },
   lbl: { fontFamily: FONT.sansMedium, fontSize: 13 },
   quoteMark: { fontFamily: FONT.bold, fontSize: 44, lineHeight: 34, color: COLORS.apricot, marginTop: 14 },
-  q: { fontFamily: FONT.light, fontSize: 25, lineHeight: 29.5, letterSpacing: -0.6 },
+  q: { fontFamily: FONT.light, fontSize: 25, lineHeight: 32, letterSpacing: -0.6 },
   streak: { marginTop: 26, flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   streakN: { fontFamily: FONT.bold, fontSize: 64, lineHeight: 66, letterSpacing: -3.2, paddingRight: 6, color: COLORS.apricot },
   pool: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 56 },

@@ -41,8 +41,9 @@ export function Scene({ scene = SCENES.mist, sea = {}, children, scroll, footer,
 }
 
 // Big lowercase poster type. Wrap the words that should be bold in <B>.
+// Small bottom padding prevents Android from clipping antialiased descenders on bold glyphs.
 export function Poster({ size = 'd1', color, style, children, ...rest }) {
-  return <Text accessibilityRole="header" style={[type[size], { color }, style]} {...rest}>{children}</Text>;
+  return <Text accessibilityRole="header" style={[type[size], { color, paddingBottom: 2 }, style]} {...rest}>{children}</Text>;
 }
 export function B({ children }) {
   return <Text style={{ fontFamily: FONT.bold }}>{children}</Text>;
@@ -385,7 +386,7 @@ export function PickList({ scene, options, value, onChange, size = 30, sub }) {
         return (
           <Press key={k} onPress={() => onChange(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: line, minHeight: 48 }}>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: on ? FONT.displaySemi : FONT.light, fontSize: size, lineHeight: size * 1.12, letterSpacing: -size * 0.03, color: on ? scene.fg : scene.fg2 }}>{l}</Text>
+              <Text style={{ fontFamily: on ? FONT.displaySemi : FONT.light, fontSize: size, lineHeight: Math.ceil(size * 1.25), letterSpacing: -size * 0.03, color: on ? scene.fg : scene.fg2 }}>{l}</Text>
               {d && sub ? <Small color={scene.fg2}>{d}</Small> : null}
             </View>
             {on ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: COLORS.ember }} /> : null}

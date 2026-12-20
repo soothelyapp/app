@@ -148,7 +148,9 @@ function Sea({
       const y = waveY(x, c, 0);
       const y2 = waveY(x + 8, c, 0);
       inputRange.push(p);
-      ys.push((y - 58) * sy);
+      // The wave y scales with sy, while Soothe (tw = 120 * sx) and its ripple (top: 58 * sx - 5)
+      // scale with sx; offset by 58 * sx so the full turtle stays above the crest in shorter heroes.
+      ys.push(y * sy - 58 * sx);
       // Follow the slope gently: a real turtle rides a swell, it doesn't nose-dive into it.
       rot.push(`${Math.max(-7, Math.min(7, ((Math.atan2(y2 - y, 8) * 180) / Math.PI) * 0.35)).toFixed(1)}deg`);
     }
@@ -156,7 +158,7 @@ function Sea({
       y: t.interpolate({ inputRange, outputRange: ys }),
       r: t.interpolate({ inputRange, outputRange: rot }),
     };
-  }, [turtle, tx, c, sy, t]);
+  }, [turtle, tx, c, sx, sy, t]);
 
   const starList = useMemo(() => (stars && scene.dark ? makeStars(26, base0 - 40) : []), [stars, scene.dark, base0]);
   const svgStyle = { position: 'absolute', left: 0, top: 0, width: size.w * 2, height: size.h * DEEP };
