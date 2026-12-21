@@ -111,7 +111,7 @@ export default function Home({ nav }) {
           <Animated.Text style={[styles.q, { color: ink, opacity: fade }]}>{thoughts[t % thoughts.length].text}</Animated.Text>
 
           {stats.streak > 0 ? (
-            <Press onPress={() => nav.setTab('tides')} accessibilityRole="button" accessibilityLabel={`${stats.streak} days in a row. See your tides`} style={styles.streak}>
+            <Press onPress={() => nav.setTab('tides')} accessibilityRole="button" accessibilityLabel={`${stats.streak} ${stats.streak === 1 ? 'day' : 'days'} in a row. See your tides`} style={styles.streak}>
               <Text style={styles.streakN}>{stats.streak}</Text>
               <Text style={{ fontFamily: FONT.light, fontSize: 20, lineHeight: 23, color: ink }}>{`${stats.streak === 1 ? 'day' : 'days'} in a row.\nsee your tides ›`}</Text>
             </Press>

@@ -208,6 +208,10 @@ function Marks({ index, color }) {
   );
 }
 
+// Real minutes spent in a reset, from when its screen opened. Tides count this, not a fixed 10,
+// so finishing early (or a short demo narration) never inflates calm minutes.
+const minutesSince = (t) => Math.max(1, Math.min(60, Math.round((Date.now() - t) / 60000)));
+
 // F20 to F22, the signature screen. The sea takes the feeling's colour and calms as the
 // reset goes on. -10 / pause / +10, and a her / his voice switch.
 export function AudioJourney({ navigation, route }) {
@@ -217,7 +221,9 @@ export function AudioJourney({ navigation, route }) {
   const S = feelScene(f.key);
   const look = FEELS[f.key];
   const voice = s.voice === 'male' ? 'male' : 'female';
-  const p = useVoicePlayer(voice, { feeling: f.key, onFinish: () => navigation.replace('Complete', { k: f.key }) });
+  const [started] = useState(() => Date.now());
+  const finish = () => navigation.replace('Complete', { k: f.key, mins: minutesSince(started) });
+  const p = useVoicePlayer(voice, { feeling: f.key, onFinish: finish });
   const prog = p.duration ? Math.min(1, p.current / p.duration) : 0;
   const si = Math.min(4, Math.floor(prog * 5));
   const st = f.steps[si];
@@ -259,7 +265,7 @@ export function AudioJourney({ navigation, route }) {
           {[['female', 'her voice'], ['male', 'his voice']].map(([k, l]) => {
             const on = voice === k;
             return (
-              <Press key={k} onPress={() => s.setVoice(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} hitSlop={10} style={{ minHeight: 32, justifyContent: 'center' }}>
+              <Press key={k} onPress={() => s.setVoice(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l} hitSlop={10} style={{ minHeight: 32, justifyContent: 'center' }}>
                 <Text style={{ fontFamily: FONT.sansMedium, fontSize: 14, color: on ? COLORS.moon : '#C9D0DA', borderBottomWidth: 1, borderBottomColor: on ? COLORS.moon : 'transparent', paddingBottom: 2 }}>{l}</Text>
               </Press>
             );
@@ -267,7 +273,7 @@ export function AudioJourney({ navigation, route }) {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 }}>
           {p.demo ? <Small color="#E8E4DC" style={{ fontSize: 11.5 }}>demo narration</Small> : null}
-          <TextButton title="finish now" color={COLORS.moon} size={12} underline onPress={() => navigation.replace('Complete', { k: f.key })} style={{ minHeight: 36 }} />
+          <TextButton title="finish now" color={COLORS.moon} size={12} underline onPress={finish} style={{ minHeight: 36 }} />
         </View>
         {p.error ? (
           <View style={{ marginTop: 10, alignItems: 'center' }} accessibilityLiveRegion="polite">
@@ -291,6 +297,7 @@ export function StepJourney({ navigation, route }) {
   const S = feelScene(f.key);
   const look = FEELS[f.key];
   const [i, setI] = useState(0);
+  const [started] = useState(() => Date.now());
   const st = f.steps[i];
   const last = i === f.steps.length - 1;
   const prog = i / (f.steps.length - 1);
@@ -308,7 +315,7 @@ export function StepJourney({ navigation, route }) {
           bg={COLORS.moon}
           fg={COLORS.night}
           label={last ? 'Finish the reset' : 'Next step'}
-          onPress={() => (last ? navigation.replace('Complete', { k: f.key }) : setI(i + 1))}
+          onPress={() => (last ? navigation.replace('Complete', { k: f.key, mins: minutesSince(started) }) : setI(i + 1))}
         />
       </View>
     </Scene>
@@ -350,11 +357,12 @@ export function Complete({ navigation, route }) {
     return () => sub.remove();
   }, [sendCheckin]);
   const S = SCENES.dusk;
+  const mins = route.params?.mins ?? 1;
   useEffect(() => {
     s.completeSession();
-    // A practice from the list counts a few minutes; a full reset counts ten.
+    // A reset counts the minutes actually spent in it; a practice from the list counts a few.
     const practice = route.params?.practice ?? 'comfort';
-    logReset(f ? 10 : 3, { practice, ref: f?.key ?? route.params?.ref }).then(setEntry);
+    logReset(f ? mins : 3, { practice, ref: f?.key ?? route.params?.ref }).then(setEntry);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     return () => sendCheckin();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -371,7 +379,7 @@ export function Complete({ navigation, route }) {
   };
   return (
     <Scene scene={S} sea={{ base: 430, amp: m ? m[2] : 12, freq: 1.7, speed: m ? (m[2] > 10 ? 2 : 1) : 1.4, turtle: true, tx: 200, face: !m ? 'open' : m[0] === 'rough' ? 'worried' : m[0] === 'still' ? 'happy' : 'open' }}>
-      <Header scene={S} left={<Small color={S.fg2}>{f ? 'reset done · 10 minutes' : 'practice done'}</Small>} help={false} />
+      <Header scene={S} left={<Small color={S.fg2}>{f ? `reset done · ${mins} ${mins === 1 ? 'minute' : 'minutes'}` : 'practice done'}</Small>} help={false} />
       <Poster color={S.fg} style={{ marginTop: 22 }}>how’s the <B>water now?</B></Poster>
 
       <View style={[styles.scale, { bottom: insets.bottom + (m ? (m[0] === 'rough' ? 220 : 120) : 110) }]} accessibilityRole="radiogroup">

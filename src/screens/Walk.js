@@ -194,6 +194,8 @@ ${goal} minutes`}</Small>
         title={notifs === false ? 'notifications are off' : 'alert when the walk is done'}
         sub={notifs === false ? 'Allow them in your phone settings to get walk alerts' : `Plus a nudge every ${MILESTONE} steps`}
       />
+      {/* Developer check only: hidden in store builds. */}
+      {__DEV__ ? (
       <Row
         scene={S}
         title="send a test notification"
@@ -205,6 +207,7 @@ ${goal} minutes`}</Small>
           if (!id) setBanner(null);
         }}
       />
+      ) : null}
 
       {sensor === 'none' ? (
         <Small color={S.fg2} style={{ marginTop: 12 }}>

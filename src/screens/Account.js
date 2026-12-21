@@ -600,8 +600,8 @@ export function Plus() {
   const S = SCENES.deep;
   const line = S.dark ? 'rgba(244,239,230,0.16)' : 'rgba(18,24,38,0.12)';
   const plans = [
-    ['y', 'yearly', '7 days free · save 44%', '₹999'],
-    ['m', 'monthly', 'cancel any time', '₹149'],
+    ['y', 'yearly', '7 days free · save 58%', '₹1,499'],
+    ['m', 'monthly', 'cancel any time', '₹299'],
   ];
   return (
     <View style={{ flex: 1, backgroundColor: S.sky0 }}>
@@ -648,7 +648,7 @@ export function Plus() {
         />
         {note ? <Small color={S.fg} style={{ marginTop: 10, fontSize: 13 }} accessibilityLiveRegion="polite">{note}</Small> : null}
         <Small color={S.fg2} style={{ marginTop: 10, fontSize: 11, lineHeight: 16 }}>
-          {plan === 'y' ? 'Free for 7 days, then ₹999 a year.' : '₹149 a month.'} Renews automatically until you cancel in Google Play or the App Store, at least 24 hours before renewal. You’ll sign in first. Always free: the lighthouse, guest mode and your first reset.
+          {plan === 'y' ? 'Free for 7 days, then ₹1,499 a year.' : '₹299 a month.'} Renews automatically until you cancel in Google Play or the App Store, at least 24 hours before renewal. You’ll sign in first. Always free: the lighthouse, guest mode and your first reset.
         </Small>
       </ScrollView>
     </View>

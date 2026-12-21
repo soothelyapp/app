@@ -273,7 +273,7 @@ export function Choices({ scene, options, value, onChange, gap = 14, size = 13.5
       {options.map(([k, l]) => {
         const on = k === value;
         return (
-          <Press key={k} onPress={() => onChange(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} hitSlop={10} style={{ paddingVertical: 4 }}>
+          <Press key={k} onPress={() => onChange(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l} hitSlop={10} style={{ paddingVertical: 4 }}>
             <Text style={{ fontFamily: FONT.sansMedium, fontSize: size, color: on ? scene.fg : scene.fg2, borderBottomWidth: 1, borderBottomColor: on ? scene.fg : 'transparent', paddingBottom: 2 }}>{l}</Text>
           </Press>
         );
