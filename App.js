@@ -40,10 +40,11 @@ const navRef = createNavigationContainerRef();
 const SCREENS = {
   ComfortMe, FeelingIntro, ChooseMode, AudioJourney, StepJourney, Complete,
   Morning, Affirmations, Evening, Reflection, Breathe, BreatheSession, TinyResets,
-  Support, Helplines, ChooseState, Grounding, MyDetails, MyJourney, Settings, About, Help, Licenses, Plus, Walk, ReadList, Reader,
+  Support, Helplines, ChooseState, Grounding, MyDetails, MyJourney, Settings, About, Help, Licenses, Walk, ReadList, Reader,
   SignIn, SignUp, VerifyEmail, LogIn, CodeLogin, ForgotPassword, ChangePassword,
   Account, PrivacyChoices, YourData, DeleteAccount, Reminders, NotFound,
   ...(FEATURES.sooth ? { Chat } : {}),
+  ...(FEATURES.plus ? { Plus } : {}),
 };
 
 function Root() {

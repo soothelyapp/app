@@ -15,4 +15,7 @@ export const FEATURES = {
   // Admin push campaigns: not in the PRD (F1–F49). When off, the app never sends its push token.
   // Local reminders and nudges (F39) are not affected.
   pushCampaigns: false,
+  // Soothely Plus: nothing is on sale at launch; the Plus screen shows sample prices,
+  // so it stays hidden until payments are built.
+  plus: false,
 };

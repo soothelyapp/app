@@ -16,6 +16,7 @@ import { useContent, useOptions } from '../live';
 import { tideStats, useTides } from '../tides';
 import { DemoTools } from './Privacy';
 import { isStatic } from '../api';
+import { FEATURES } from '../features';
 import Sooth from '../components/Sooth';
 import Constants from 'expo-constants';
 import * as Application from 'expo-application';
@@ -430,8 +431,8 @@ export function Profile({ nav, navigation, stack }) {
       </Panel>
 
       <Panel S={S} title="You">
-        <Item S={S} icon="person" title="My details" sub="Name, goal and what helps" onPress={() => go.navigate('MyDetails')} />
-        <Item S={S} icon="waves" title="Soothely Plus" sub="All resets, reads and walks" tint={COLORS.ember} value="Try" onPress={() => go.navigate('Plus')} last />
+        <Item S={S} icon="person" title="My details" sub="Name, goal and what helps" onPress={() => go.navigate('MyDetails')} last={!FEATURES.plus} />
+        {FEATURES.plus ? <Item S={S} icon="waves" title="Soothely Plus" sub="All resets, reads and walks" tint={COLORS.ember} value="Try" onPress={() => go.navigate('Plus')} last /> : null}
       </Panel>
 
       <Panel S={S} title="Privacy and help">
@@ -535,7 +536,7 @@ export function About({ navigation }) {
 /* ---------- Help and FAQs ---------- */
 // Answers come from how the app works today. Add the client's own questions here as they arrive.
 const FAQS = [
-  ['Is Soothely free?', 'The lighthouse, guest mode and your first reset are always free. Soothely Plus, for the full library, isn’t on sale yet.'],
+  ['Is Soothely free?', 'Yes. Every reset, read and walk is free, with or without an account, and the lighthouse always will be.'],
   ['Do I need an account?', 'No. You can use Soothely without signing in. “Save my progress” in me creates an account so your resets and saved items move with you to a new phone.'],
   ['Is Soothely therapy?', 'No. Soothely is a self-help app for adults: short resets, breathing and grounding. If you feel unsafe, call Tele-MANAS on 14416 (free, any time) or 112 in an emergency.'],
   ['Who can see my data?', 'You choose. Privacy choices in me controls usage stats, research and emails, all off until you turn them on. Your data, in me, lets you download or delete everything.'],
