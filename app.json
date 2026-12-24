@@ -25,6 +25,7 @@
       "package": "com.soothely.app",
       "googleServicesFile": "./google-services.json",
       "versionCode": 1,
+      "allowBackup": false,
       "permissions": [
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
