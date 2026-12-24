@@ -65,7 +65,7 @@ function HelpNumber({ h, S }) {
   return (
     <Press haptic onPress={() => call(h.number)} accessibilityRole="button" accessibilityLabel={`Call ${h.name}, ${h.number}. ${h.note}`} style={{ marginTop: 16 }}>
       <Text style={[styles.num, { color: S.fg }]}>{h.display || h.number}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, maxWidth: 300 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, maxWidth: 250 }}>
         <View style={styles.callPill}>
           <Icon name="phone" size={14} color="#FFFFFF" strokeWidth={2} />
           <Text style={{ fontFamily: FONT.sansSemi, fontSize: 13, color: '#FFFFFF' }}>call</Text>
@@ -114,8 +114,8 @@ export function Support({ navigation }) {
               </Press>
             ))}
           </View>
-          <Small color={S.fg2} style={{ marginTop: 16, fontSize: 11.5, lineHeight: 17 }}>
-            Soothely is not a medical device and does not replace professional care. The lighthouse is always free and works without internet. Outside India, call your local emergency number.
+          <Small color={S.fg} style={{ marginTop: 16, fontSize: 12, lineHeight: 18 }}>
+            Soothely is not a medical device and does not replace professional care. If difficult feelings last or get in the way of daily life, talk to a doctor or a qualified mental health professional. The lighthouse is always free and works without internet. Outside India, call your local emergency number.
           </Small>
         </View>
       </ScrollView>
@@ -538,7 +538,7 @@ export function About({ navigation }) {
 const FAQS = [
   ['Is Soothely free?', 'Yes. Every reset, read and walk is free, with or without an account, and the lighthouse always will be.'],
   ['Do I need an account?', 'No. You can use Soothely without signing in. “Save my progress” in me creates an account so your resets and saved items move with you to a new phone.'],
-  ['Is Soothely therapy?', 'No. Soothely is a self-help app for adults: short resets, breathing and grounding. If you feel unsafe, call Tele-MANAS on 14416 (free, any time) or 112 in an emergency.'],
+  ['Is Soothely therapy?', 'No. Soothely is a self-help app for adults: short resets, breathing and grounding. If difficult feelings last or get in the way of daily life, talk to a doctor or a qualified mental health professional. If you feel unsafe, call Tele-MANAS on 14416 (free, any time) or 112 in an emergency.'],
   ['Who can see my data?', 'You choose. Privacy choices in me controls usage stats, research and emails, all off until you turn them on. Your data, in me, lets you download or delete everything.'],
   ['How do I change reminders, the voice or the theme?', 'All of these are in the me tab: Reminders, Voice and Theme. Changes apply straight away.'],
 ];
