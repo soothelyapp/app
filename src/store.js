@@ -40,8 +40,8 @@ const DEFAULTS = {
   adultConfirmed: false,
   onboardingCompleted: false,
 };
-// Fields the app sends as profile answers (status flags are not answers).
-const FIELDS = Object.keys(DEFAULTS).filter((k) => k !== 'onboardingCompleted' && k !== 'adultConfirmed');
+// Fields the app sends as profile answers (status flags are not answers; v1.1 uses 'night', which the server rejects for palette).
+const FIELDS = Object.keys(DEFAULTS).filter((k) => k !== 'onboardingCompleted' && k !== 'adultConfirmed' && k !== 'palette');
 // F39: reminder times the person picked ("HH:MM", local time). Phone-only.
 const DEFAULT_TIMES = ['09:00', '20:30'];
 
@@ -359,7 +359,12 @@ export function StoreProvider({ children }) {
       if (cachedConfig?.helplines?.length) setHelplines(cachedConfig.helplines);
       if (Array.isArray(cachedConfig?.stateHelplines)) setStateHelplines(cachedConfig.stateHelplines);
       if (cachedConfig?.options) setLiveOptions(cachedConfig.options);
-      if (cachedPending) pending.current = cachedPending;
+      // Drop "palette" saved by older builds: v1.1 uses 'night', which the server rejects.
+      if (cachedPending) {
+        const cleanPending = { ...cachedPending };
+        delete cleanPending.palette;
+        pending.current = cleanPending;
+      }
       if (Array.isArray(cachedSaved)) setSaved(cachedSaved);
       if (cachedSavedPending) savedPending.current = cachedSavedPending;
       if (Array.isArray(cachedRead)) { readRef.current = cachedRead; setReadState(cachedRead); }
@@ -370,8 +375,17 @@ export function StoreProvider({ children }) {
       let savedItems;
       try {
         if (cachedOnboarding) {
-          await api.completeOnboarding(cachedOnboarding);
-          cache.set('onboardingPending', null);
+          // Drop "palette" saved by older builds: v1.1 uses 'night', which the server rejects.
+          const onboarding = { ...cachedOnboarding };
+          delete onboarding.palette;
+          try {
+            await api.completeOnboarding(onboarding);
+            cache.set('onboardingPending', null);
+          } catch (e) {
+            // An answer the server calls invalid will never succeed; clear it so flush and bootstrap still run.
+            if (e?.status === 400) cache.set('onboardingPending', null);
+            else throw e;
+          }
         }
         await flush();
         // App start in one call: profile, account, favourites and consent.
@@ -409,12 +423,11 @@ export function StoreProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Look and Light/Dark are changed through the theme; mirror them into the profile.
+  // Light/Dark is changed through the theme; mirror it into the profile (not palette: v1.1 uses 'night', which the server rejects).
   useEffect(() => {
     if (!ready) return;
-    if (theme.palette !== profileRef.current.palette) update('palette', theme.palette);
     if (theme.mode !== profileRef.current.themeMode) update('themeMode', theme.mode);
-  }, [ready, theme.palette, theme.mode, update]);
+  }, [ready, theme.mode, update]);
 
   const completeOnboarding = useCallback(async () => {
     const body = { ...answers(profileRef.current), ...(profileRef.current.adultConfirmed ? { confirmAdult: true } : {}) };
