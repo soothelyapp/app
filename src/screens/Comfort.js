@@ -208,9 +208,21 @@ function Marks({ index, color }) {
   );
 }
 
-// Real minutes spent in a reset, from when its screen opened. Tides count this, not a fixed 10,
-// so finishing early (or a short demo narration) never inflates calm minutes.
+// Real minutes spent in a step reset, from when its screen opened. Audio resets count only
+// time actually playing. Tides count this, not a fixed 10, so finishing early never inflates calm minutes.
 const minutesSince = (t) => Math.max(1, Math.min(60, Math.round((Date.now() - t) / 60000)));
+const trackPlaying = (l, playing) => {
+  if (playing) {
+    if (l.since === null) l.since = Date.now();
+  } else if (l.since !== null) {
+    l.total += Date.now() - l.since;
+    l.since = null;
+  }
+};
+const listenedMinutes = (l) => {
+  const ms = l.total + (l.since !== null ? Date.now() - l.since : 0);
+  return Math.max(1, Math.min(60, Math.round(ms / 60000)));
+};
 
 // F20 to F22, the signature screen. The sea takes the feeling's colour and calms as the
 // reset goes on. -10 / pause / +10, and a her / his voice switch.
@@ -221,9 +233,15 @@ export function AudioJourney({ navigation, route }) {
   const S = feelScene(f.key);
   const look = FEELS[f.key];
   const voice = s.voice === 'male' ? 'male' : 'female';
-  const [started] = useState(() => Date.now());
-  const finish = () => navigation.replace('Complete', { k: f.key, mins: minutesSince(started) });
-  const p = useVoicePlayer(voice, { feeling: f.key, onFinish: finish });
+  const listened = useRef({ total: 0, since: null });
+  const done = useRef(false);
+  const onPlayingChange = (playing) => trackPlaying(listened.current, playing);
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    navigation.replace('Complete', { k: f.key, mins: listenedMinutes(listened.current) });
+  };
+  const p = useVoicePlayer(voice, { feeling: f.key, onFinish: finish, onPlayingChange });
   const prog = p.duration ? Math.min(1, p.current / p.duration) : 0;
   const si = Math.min(4, Math.floor(prog * 5));
   const st = f.steps[si];

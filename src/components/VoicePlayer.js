@@ -137,6 +137,7 @@ export function useVoicePlayer(voice = 'female', { feeling, onFinish, onPlayingC
   // Ignore stale events from a previous player instance while a source change settles.
   const status = rawStatus?.id === player.id ? rawStatus : player.currentStatus;
   const duration = status.duration || 0;
+  const lockedTo = useRef(null); // id of the player that already has lock-screen controls
   const cb = useRef({ onFinish, onPlayingChange });
   useEffect(() => {
     cb.current = { onFinish, onPlayingChange };
@@ -167,8 +168,12 @@ export function useVoicePlayer(voice = 'female', { feeling, onFinish, onPlayingC
     };
   }, [player, source, kind, file, fellBack]);
 
+  // Only a reset may keep playing in the background; turn it back off on unmount so theme music cannot.
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+    setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => {});
+    return () => {
+      setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false, interruptionMode: 'doNotMix' }).catch(() => {});
+    };
   }, []);
   useEffect(() => {
     cb.current.onPlayingChange?.(status.playing);
@@ -193,6 +198,19 @@ export function useVoicePlayer(voice = 'female', { feeling, onFinish, onPlayingC
       if (status.playing) player.pause();
       else {
         if (duration && status.currentTime >= duration - 0.5) player.seekTo(0);
+        // Set up lock-screen controls inside the tap handler because Android only allows starting
+        // this service while the app is in the foreground. The title stays neutral because other
+        // people can see a lock screen, so it never names the feeling. Once per player is enough.
+        if (Platform.OS !== 'web' && lockedTo.current !== player.id) {
+          try {
+            player.setActiveForLockScreen(
+              true,
+              { title: 'Your reset', artist: 'Soothely' },
+              { showSeekForward: true, showSeekBackward: true, seekForwardIntervalSeconds: SKIP, seekBackwardIntervalSeconds: SKIP }
+            );
+            lockedTo.current = player.id;
+          } catch {}
+        }
         player.play();
       }
     },
