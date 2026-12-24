@@ -39,6 +39,7 @@
       "channel": "production",
       "env": {
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "production",
         "EXPO_PUBLIC_API_URL": "https://soothely-backend.onrender.com",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1077723527519-f75h3aace8blfn1evhf4gqv02qktge7a.apps.googleusercontent.com"
       }

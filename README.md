@@ -25,3 +25,15 @@ npx eas-cli update --channel preview --environment preview --message "What chang
 ```
 
 Test on `preview` first, then repeat with `production` for both options.
+
+## Crash reports (Sentry)
+
+Off until `EXPO_PUBLIC_SENTRY_DSN` is set, and always off in development. Errors only: emails, codes, tokens,
+IP addresses and console lines are never sent (`src/monitoring.js`).
+
+To turn it on:
+1. In Sentry, create a React Native project. In its security and privacy settings, turn on "Prevent Storing of IP Addresses".
+2. In EAS environment variables (preview and production), add `EXPO_PUBLIC_SENTRY_DSN`. The DSN is not a secret.
+3. For readable file names and lines, also add `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` (as a **secret**, never in
+   the repo), then remove `SENTRY_DISABLE_AUTO_UPLOAD` from the preview and production profiles in `eas.json`.
+4. Make a new build. Store builds report as `production`, test builds as `preview`.
