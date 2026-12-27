@@ -12,7 +12,7 @@ import { radius, shadow, type, useTheme } from '../theme';
 // Soothe: a scripted, on-device comfort companion for the demo.
 // Replies are chosen by simple keyword matching; no data leaves the phone.
 
-import { CRISIS } from '../content';
+import { isCrisis } from '../content';
 
 const TOPICS = [
   {
@@ -90,7 +90,7 @@ const START_CHIPS = ['I’m feeling anxious', 'I can’t sleep', 'I feel low', '
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 
 function respond(text, name) {
-  if (CRISIS.test(text)) {
+  if (isCrisis(text)) {
     const out = [
       { from: 'bot', text: `${cap(name)}, I’m really sorry you’re feeling this much pain. You matter, and you deserve support from a real person right now.` },
       { from: 'bot', kind: 'crisis' },

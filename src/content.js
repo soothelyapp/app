@@ -108,11 +108,7 @@ export const TINY_RESETS = [
   { icon: 'phone-portrait-outline', tint: 'sky', title: 'Put your phone face down', mins: 5 },
 ];
 
-// FR-04 crisis words: anywhere a person types freely (Evening Unwind, chat), a match shows
-// helplines straight away. Checked on the phone; nothing is sent anywhere. Wording list to be
-// reviewed with the client's clinical advisor before launch.
-export const CRISIS = /(suicid|kill myself|killing myself|end my life|end it all|self.?harm|hurt myself|cut myself|want to die|wanna die|don'?t want to live|no reason to live|better off dead|can'?t go on|khud ?ko khatam|mar ?jana|marna chahta|marna chahti)/i;
-export const isCrisis = (text) => CRISIS.test(text || '');
+export { isCrisis } from './crisis';
 
 export const HELPLINES = [
   { name: 'Tele-MANAS', note: 'Govt. of India · 24×7 · Free', number: '14416' },
