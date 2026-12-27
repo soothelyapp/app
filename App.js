@@ -23,7 +23,7 @@ import { registerForPush } from './src/notify';
 import Walk from './src/screens/Walk';
 import { ReadList, Reader } from './src/screens/Read';
 import { ComfortMe, FeelingIntro, ChooseMode, AudioJourney, StepJourney, Complete } from './src/screens/Comfort';
-import { Morning, Affirmations, Evening, Reflection, Breathe, BreatheSession, TinyResets } from './src/screens/Practices';
+import { Morning, Affirmations, Evening, Reflection, EveningNotes, Breathe, BreatheSession, TinyResets } from './src/screens/Practices';
 import { Support, Helplines, ChooseState, Grounding, MyDetails, MyJourney, Settings, About, Help, Licenses, Plus } from './src/screens/Account';
 import { SignIn, SignUp, VerifyEmail, LogIn, CodeLogin, ForgotPassword, ChangePassword } from './src/screens/Auth';
 import { Account, PrivacyChoices, YourData, DeleteAccount, Reminders, AgeBlocked } from './src/screens/Privacy';
@@ -39,7 +39,7 @@ const navRef = createNavigationContainerRef();
 
 const SCREENS = {
   ComfortMe, FeelingIntro, ChooseMode, AudioJourney, StepJourney, Complete,
-  Morning, Affirmations, Evening, Reflection, Breathe, BreatheSession, TinyResets,
+  Morning, Affirmations, Evening, Reflection, EveningNotes, Breathe, BreatheSession, TinyResets,
   Support, Helplines, ChooseState, Grounding, MyDetails, MyJourney, Settings, About, Help, Licenses, Walk, ReadList, Reader,
   SignIn, SignUp, VerifyEmail, LogIn, CodeLogin, ForgotPassword, ChangePassword,
   Account, PrivacyChoices, YourData, DeleteAccount, Reminders, NotFound,

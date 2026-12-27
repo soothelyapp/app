@@ -2,15 +2,18 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { channelIf, ensureNotifications } from './notify';
 
-// Nudges, scheduled on the phone (no server needed). F39: when the person picked times
-// ("HH:MM"), nudges come at exactly those times with a message suited to the time of day;
-// otherwise at random times in two of the three day slots.
-// Each app open wipes the queued nudges and schedules a fresh set for the
-// next DAYS days, so the times and messages keep changing and the queue never runs dry
-// while the user keeps opening the app. Tapping a nudge opens `screen`.
+// Nudges, scheduled on the phone (no server needed). F39 / FR-08: repeating WEEKLY
+// notifications (one per weekday 1..7, where 1 = Sunday, per slot/time), so reminders
+// keep arriving even if the app is not opened for weeks. When the person picked times
+// ("HH:MM", up to 3), nudges come at those times with a message suited to the time of day;
+// otherwise at random times in two of the three day slots. At most 21 pending (well under
+// iOS's 64-notification limit). Calls are serialised so the last schedule/cancel wins.
+// Tapping a nudge opens `screen`.
 
-const DAYS = 7;
+const WEEKDAYS = 7;
+const MAX_TIMES = 3;
 const PER_DAY = 2; // out of the 3 slots below
+const MAX_PENDING = WEEKDAYS * MAX_TIMES;
 const KIND = 'nudge';
 
 // [startHour, endHour) in local time. Nothing late at night or early morning.
@@ -58,11 +61,9 @@ const MESSAGES = [
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const fill = (s, name) => s.replace(/\{name\}/g, name);
 
-function randomTimeIn(day, [from, to]) {
-  const d = new Date(day);
+function randomHourMinute([from, to]) {
   const minutes = from * 60 + Math.floor(Math.random() * (to - from) * 60);
-  d.setHours(0, minutes, 0, 0);
-  return d;
+  return [Math.floor(minutes / 60), minutes % 60];
 }
 
 // Shuffles and returns `n` items without repeats.
@@ -75,7 +76,15 @@ function sample(arr, n) {
   return a.slice(0, n);
 }
 
-export async function cancelNudges() {
+let gen = 0;
+let queue = Promise.resolve();
+function serial(fn) {
+  const run = queue.then(fn, fn);
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function clearScheduled() {
   if (Platform.OS === 'web') return;
   try {
     const all = await Notifications.getAllScheduledNotificationsAsync();
@@ -85,45 +94,53 @@ export async function cancelNudges() {
   } catch {}
 }
 
+export function cancelNudges() {
+  const mine = ++gen;
+  return serial(async () => {
+    if (mine !== gen) return;
+    await clearScheduled();
+  });
+}
+
 const slotOf = (hour) => (hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening');
 
-export async function scheduleNudges(name = 'friend', times = []) {
-  if (!(await ensureNotifications())) return 0;
-  await cancelNudges();
+export function scheduleNudges(name = 'friend', times = []) {
+  const mine = ++gen;
+  return serial(async () => {
+    if (mine !== gen) return 0;
+    if (!(await ensureNotifications())) return 0;
+    if (mine !== gen) return 0;
+    await clearScheduled();
+    if (mine !== gen) return 0;
 
-  const now = Date.now();
-  const soonest = now + 30 * 60 * 1000; // never fire right after the user leaves the app
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  let lastBody = null;
-  let count = 0;
+    const pickedTimes = times.filter((t) => /^\d{1,2}:\d{2}$/.test(t)).slice(0, MAX_TIMES);
+    let lastBody = null;
+    let count = 0;
 
-  for (let i = 0; i < DAYS; i++) {
-    const day = new Date(today);
-    day.setDate(today.getDate() + i);
-    const plan = times.length
-      ? times.map((t) => {
-          const [h, m] = t.split(':').map(Number);
-          const at = new Date(day);
-          at.setHours(h, m, 0, 0);
-          return [slotOf(h), at];
-        })
-      : sample(Object.keys(SLOTS), PER_DAY).map((slot) => [slot, randomTimeIn(day, SLOTS[slot])]);
-    for (const [slot, at] of plan) {
-      if (at.getTime() < soonest) continue;
-      const options = MESSAGES.filter((m) => m.slot === slot && m.body !== lastBody);
-      const m = pick(options);
-      lastBody = m.body;
-      try {
-        await Notifications.scheduleNotificationAsync({
-          content: { title: fill(m.title, name), body: fill(m.body, name), data: { kind: KIND, screen: m.screen } },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, ...channelIf('nudges') },
-        });
-        count++;
-      } catch {}
+    for (let weekday = 1; weekday <= WEEKDAYS; weekday++) {
+      const plan = pickedTimes.length
+        ? pickedTimes.map((t) => {
+            const [hour, minute] = t.split(':').map(Number);
+            return [slotOf(hour), hour, minute];
+          })
+        : sample(Object.keys(SLOTS), PER_DAY).map((slot) => [slot, ...randomHourMinute(SLOTS[slot])]);
+      for (const [slot, hour, minute] of plan) {
+        if (mine !== gen) return count;
+        if (count >= MAX_PENDING) return count;
+        const options = MESSAGES.filter((m) => m.slot === slot && m.body !== lastBody);
+        const m = pick(options);
+        lastBody = m.body;
+        try {
+          await Notifications.scheduleNotificationAsync({
+            content: { title: fill(m.title, name), body: fill(m.body, name), data: { kind: KIND, screen: m.screen } },
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday, hour, minute, ...channelIf('nudges') },
+          });
+          count++;
+        } catch {}
+      }
     }
-  }
-  return count;
+    return count;
+  });
 }
 
 // For testing: shows a random nudge right now.

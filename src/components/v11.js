@@ -116,8 +116,24 @@ export function LighthouseIcon({ size = 20 }) {
 }
 
 // --- header
-export function HelpPill({ scene, onPress }) {
+export function HelpPill({ scene, onPress, compact }) {
   const nav = useContext(NavigationContext);
+  const bg = scene.dark ? 'rgba(255,255,255,0.14)' : 'rgba(18,24,38,0.07)';
+  if (compact) {
+    return (
+      <Press
+        haptic
+        scaleTo={0.94}
+        hitSlop={4}
+        onPress={onPress || (() => nav?.navigate('Support'))}
+        accessibilityRole="button"
+        accessibilityLabel="Get help now: the lighthouse"
+        style={[s.helpCompact, { backgroundColor: bg }]}
+      >
+        <View style={s.helpDot}><LighthouseIcon size={20} /></View>
+      </Press>
+    );
+  }
   return (
     <Press
       haptic
@@ -125,7 +141,7 @@ export function HelpPill({ scene, onPress }) {
       onPress={onPress || (() => nav?.navigate('Support'))}
       accessibilityRole="button"
       accessibilityLabel="Get help now: the lighthouse"
-      style={[s.help, { backgroundColor: scene.dark ? 'rgba(255,255,255,0.14)' : 'rgba(18,24,38,0.07)' }]}
+      style={[s.help, { backgroundColor: bg }]}
     >
       <View style={s.helpDot}><LighthouseIcon size={20} /></View>
       <Text style={{ fontFamily: FONT.sansMedium, fontSize: 13, color: scene.fg }}>help</Text>
@@ -162,11 +178,19 @@ export function Lockup({ scene, title = 'soothely', mark = true }) {
 
 // Header row: left (close button, lockup or title), optional middle label, help pill right.
 export function Header({ scene, left, title, middle, right, help = true, onHelp }) {
+  const rightSlot = right && help ? (
+    <View style={s.hdRight}>
+      {right}
+      <HelpPill scene={scene} onPress={onHelp} compact />
+    </View>
+  ) : (
+    right ?? (help ? <HelpPill scene={scene} onPress={onHelp} /> : null)
+  );
   return (
     <View style={s.hd}>
       <View style={{ flexShrink: 1 }}>{left ?? (title ? <Lockup scene={scene} title={title} mark={false} /> : null)}</View>
       {middle ? <Small color={scene.fg2} style={{ flex: 1, textAlign: 'center', paddingHorizontal: 8 }} numberOfLines={1}>{middle}</Small> : null}
-      <View>{right ?? (help ? <HelpPill scene={scene} onPress={onHelp} /> : null)}</View>
+      <View>{rightSlot}</View>
     </View>
   );
 }
@@ -401,7 +425,9 @@ export { squigPath };
 
 const s = StyleSheet.create({
   hd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+  hdRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   help: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingLeft: 6, paddingRight: 13, borderRadius: 20 },
+  helpCompact: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   helpDot: { width: 28, height: 28, borderRadius: 14, backgroundColor: COLORS.night, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8 },
   nav: { position: 'absolute', left: PAD, right: PAD, height: 70, borderRadius: 35, padding: 6, flexDirection: 'row', backgroundColor: COLORS.night, borderWidth: StyleSheet.hairlineWidth, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },

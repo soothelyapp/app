@@ -8,6 +8,7 @@ import { HELPLINES } from './content';
 import { STATE_HELPLINES } from './states';
 import { clearActivityQueue, events, flushActivity, loadContent, queueEvents, setLiveOptions } from './live';
 import { clearTides, importActivity } from './tides';
+import { clearEvening } from './evening';
 import { useTheme } from './theme';
 import { restoreAnalyticsConsent, setAnalyticsConsent, track } from './analytics';
 import { signOutGoogle } from './google';
@@ -178,6 +179,7 @@ export function StoreProvider({ children }) {
         before = page.next;
       }
       const { switched } = await importActivity(evs, { owner: userId });
+      if (switched) clearEvening();
       // Only the last 400 events come back, so older reads are kept unless the person changed.
       const fromServer = evs.filter((e) => e.kind === 'read').map((e) => e.data?.readId).filter(Boolean);
       setRead([...new Set([...(switched ? [] : readRef.current), ...fromServer])]);
@@ -283,6 +285,7 @@ export function StoreProvider({ children }) {
     setWalks([]);
     setHomeState(null);
     clearTides();
+    clearEvening();
   }, [apply, setAccount, setHomeState, setRead, setSaved]);
 
   // "Try again" on a status page: asks the server again.

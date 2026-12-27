@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { Accelerometer } from 'expo-sensors';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
 import { B, Body, Choices, GoButton, Header, Icon, Pill, Poster, Row, RoundButton, Scene, Small, TextButton } from '../components/v11';
 import { useStore } from '../store';
@@ -15,6 +16,7 @@ import { COLORS, FONT, useScenes } from '../theme';
   "Walking" = the signal has been varying in the last ~2 seconds.
 */
 const GOALS = [5, 10, 15, 20];
+const KEEP_AWAKE_TAG = 'soothely-walk';
 const STEP_G = 1.18;
 const MIN_GAP = 280;
 const MILESTONE = 250;
@@ -45,6 +47,15 @@ export default function Walk({ navigation }) {
     Accelerometer.isAvailableAsync().then((ok) => setSensor(ok ? 'ok' : 'none')).catch(() => setSensor('none'));
     return () => stopSensor();
   }, []);
+
+  // Keep the screen awake while walking so the accelerometer keeps counting steps.
+  useEffect(() => {
+    if (state !== 'running') return undefined;
+    activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {});
+    return () => {
+      deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => {});
+    };
+  }, [state]);
 
   // Timer: derived from wall-clock time so it stays right after the app was in the background.
   useEffect(() => {
@@ -207,6 +218,12 @@ ${goal} minutes`}</Small>
           if (!id) setBanner(null);
         }}
       />
+      ) : null}
+
+      {live && sensor === 'ok' ? (
+        <Small color={S.fg2} style={{ marginTop: 12 }}>
+          Keep Soothely open while you walk so your steps are counted.
+        </Small>
       ) : null}
 
       {sensor === 'none' ? (

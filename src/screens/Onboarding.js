@@ -105,6 +105,7 @@ export default function Onboarding({ onDone }) {
             scene={S}
             left={<Small color={S.fg2} style={{ fontFamily: FONT.sansMedium, fontSize: 13 }}>{`${page + 1} of ${INTRO.length}`}</Small>}
             right={page < INTRO.length - 1 ? <TextButton title="skip" color={S.fg} onPress={next} label="Skip the welcome" /> : <View />}
+            help={false}
           />
           <Poster color={S.fg} style={{ marginTop: 28 }}>{p.title[0]}<B>{p.title[1]}</B></Poster>
           <Body color={S.fg2} style={{ marginTop: 16, maxWidth: 360 }}>{p.body}</Body>

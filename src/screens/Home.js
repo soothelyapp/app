@@ -20,6 +20,8 @@ function dayPart(h = new Date().getHours()) {
 }
 export const homeSceneKey = () => dayPart().scene;
 
+const localDayNumber = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+
 const ROUTINES = {
   Morning: ['Morning', 'morning glow', '5 affirmations', 3],
   Evening: ['Evening', 'evening unwind', '5 prompts', 6],
@@ -34,7 +36,7 @@ export default function Home({ nav }) {
   const { height } = useWindowDimensions();
   const tides = useTides();
   const stats = tideStats(tides);
-  const [t, setT] = useState(0);
+  const [t, setT] = useState(() => localDayNumber());
   // Live thoughts of the day (admin-managed); the bundled ones are the offline fallback.
   const { thoughts } = useContent();
   const fade = useState(() => new Animated.Value(1))[0];

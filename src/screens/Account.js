@@ -244,7 +244,7 @@ export function Grounding({ navigation }) {
   const S = SCENES.mist;
   return (
     <Scene scene={S} sea={{ base: 690, amp: 5, freq: 1.3, speed: 0.6 }}>
-      <Header scene={S} left={<RoundButton scene={S} label="Close" />} right={<Small color={S.fg2}>grounding</Small>} />
+      <Header scene={S} left={<RoundButton scene={S} label="Close" />} middle="grounding" />
       <Text style={[styles.gnum, { color: S.fg }]} accessibilityLabel={`${g.n} ${g.sense}`}>{g.n}</Text>
       <Text style={[styles.gsense, { color: S.fg }]}>{g.sense}</Text>
       <Body color={S.fg2} style={{ marginTop: 12, maxWidth: 360 }}>{HINTS[i]}</Body>
@@ -269,19 +269,24 @@ export function SavedList({ nav, scene }) {
   const SCENES = useScenes();
   const s = useStore();
   const S = scene || SCENES.mist;
+  const content = useContent();
   const feelings = FEELINGS.filter((f) => s.isSaved(f.key));
   const breaths = BREATHS.filter((b) => s.isSaved(b.key));
   // Live affirmations, matched by their own id so favourites survive the admin reordering them.
-  const affs = useContent().affirmations.filter((a) => s.isSaved(a.id)).map((a) => [a.text, a.id]);
-  const empty = !feelings.length && !breaths.length && !affs.length;
+  const affs = content.affirmations.filter((a) => s.isSaved(a.id)).map((a) => [a.text, a.id]);
+  const reads = content.reads.filter((r) => s.isSaved(r.id));
+  const empty = !feelings.length && !breaths.length && !affs.length && !reads.length;
   return (
     <View>
-      {empty ? <Small color={S.fg2} style={{ fontSize: 13.5 }}>Nothing saved yet. Tap the heart on any reset, breath or affirmation to keep it here.</Small> : null}
+      {empty ? <Small color={S.fg2} style={{ fontSize: 13.5 }}>Nothing saved yet. Tap the heart or bookmark on any reset, breath, affirmation or read to keep it here.</Small> : null}
       {feelings.map((f) => (
         <Row key={f.key} scene={S} title={f.reset.toLowerCase()} sub="10-minute reset" onPress={() => nav.navigate('AudioJourney', { k: f.key })} right={<Icon name="chev" size={16} color={S.fg2} />} />
       ))}
       {breaths.map((b) => (
         <Row key={b.key} scene={S} title={b.name.toLowerCase()} sub={b.desc} onPress={() => nav.navigate('BreatheSession', { k: b.key })} right={<Icon name="chev" size={16} color={S.fg2} />} />
+      ))}
+      {reads.map((r) => (
+        <Row key={r.id} scene={S} title={r.title.toLowerCase()} sub={`${r.topic} · ${r.mins} min read`} onPress={() => nav.navigate('Reader', { id: r.id })} right={<Icon name="chev" size={16} color={S.fg2} />} />
       ))}
       {affs.map(([a, id]) => (
         <Row

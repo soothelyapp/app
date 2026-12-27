@@ -8,7 +8,7 @@ import Svg, { Path, G, Ellipse } from 'react-native-svg';
 import Press from './Press';
 import { FONT, SCENES, radius, type, useTheme } from '../theme';
 import Sea from './Sea';
-import { RoundButton } from './v11';
+import { HelpPill, RoundButton } from './v11';
 
 // Page background: a faint tint at the top fading into the paper colour, so the
 // header area reads as a calm "sky" without a loud gradient.
@@ -107,14 +107,17 @@ export function TopBar({ title, sub, right, back = true, onBack }) {
   const S = SCENES[c.scene] || SCENES.mist;
   return (
     <View style={styles.topbar}>
-      <View style={styles.side}>
+      <View style={[styles.side, { alignItems: 'flex-start' }]}>
         {back ? <RoundButton scene={S} icon="back" label="Back" onPress={onBack || (() => nav?.goBack())} /> : null}
       </View>
-      <View style={{ flex: 1, alignItems: 'center' }}>
+      <View style={{ flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 8 }}>
         {title ? <Text style={{ fontFamily: FONT.sansMedium, fontSize: 13, color: c.secondary }} numberOfLines={1}>{title.toLowerCase()}</Text> : null}
-        {sub ? <Text style={[type.caption, { color: c.tertiary }]}>{sub}</Text> : null}
+        {sub ? <Text style={[type.caption, { color: c.tertiary }]} numberOfLines={1}>{sub}</Text> : null}
       </View>
-      <View style={[styles.side, { alignItems: 'flex-end' }]}>{right}</View>
+      <View style={[styles.side, styles.rightSide]}>
+        {right}
+        {nav ? <HelpPill scene={S} compact /> : null}
+      </View>
     </View>
   );
 }
@@ -257,7 +260,8 @@ export function P({ children, style, center = false }) {
 const styles = StyleSheet.create({
   hills: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   topbar: { flexDirection: 'row', alignItems: 'center', height: 46, marginBottom: 6 },
-  side: { width: 60 },
+  side: { minWidth: 40, flexShrink: 0 },
+  rightSide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
   btn: { height: 52, borderRadius: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   btnText: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: radius.lg, padding: 16 },

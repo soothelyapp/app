@@ -178,8 +178,8 @@ export function ChooseMode({ navigation, route }) {
   );
 }
 
-// Shared top of the reset: close, title, save, then timer / step marks.
-function ResetTop({ f, S, s, children }) {
+// Shared top of the reset: close, title, save, help, then timer / step marks.
+function ResetTop({ f, S, s, onHelp, children }) {
   const saved = s.isSaved(f.key);
   return (
     <>
@@ -187,6 +187,7 @@ function ResetTop({ f, S, s, children }) {
         scene={S}
         left={<RoundButton scene={S} label="End the reset" />}
         middle={FEELS[f.key].title}
+        onHelp={onHelp}
         right={
           <Press haptic onPress={() => s.toggleSaved(f.key)} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save this reset'} accessibilityState={{ selected: saved }} style={[styles.round, { backgroundColor: 'rgba(18,24,38,0.07)' }]}>
             <Svg width={18} height={18} viewBox="0 0 24 24">
@@ -256,7 +257,7 @@ export function AudioJourney({ navigation, route }) {
       scene={S}
       sea={{ base: 560, amp: look.amp * (1 - prog) + 1.5, freq: look.freq, speed: look.speed * (1 - prog * 0.7), turtle: true, tx: 180, face: prog < 0.5 ? (look.amp >= 15 ? 'worried' : 'open') : 'calm' }}
     >
-      <ResetTop f={f} S={S} s={s}>
+      <ResetTop f={f} S={S} s={s} onHelp={() => { if (p.playing) p.toggle(); navigation.navigate('Support'); }}>
         <View style={styles.jt}>
           <Text style={[styles.clock, { color: S.fg }]} accessibilityLabel={`${fmt(p.duration - p.current)} left`}>{p.loaded ? fmt(p.duration - p.current) : '–:––'}</Text>
           <Small color={S.fg2} style={{ textAlign: 'right' }}>{p.loaded ? `left of\n${fmt(p.duration)}` : ''}</Small>
@@ -397,7 +398,7 @@ export function Complete({ navigation, route }) {
   };
   return (
     <Scene scene={S} sea={{ base: 430, amp: m ? m[2] : 12, freq: 1.7, speed: m ? (m[2] > 10 ? 2 : 1) : 1.4, turtle: true, tx: 200, face: !m ? 'open' : m[0] === 'rough' ? 'worried' : m[0] === 'still' ? 'happy' : 'open' }}>
-      <Header scene={S} left={<Small color={S.fg2}>{f ? `reset done · ${mins} ${mins === 1 ? 'minute' : 'minutes'}` : 'practice done'}</Small>} help={false} />
+      <Header scene={S} left={<Small color={S.fg2}>{f ? `reset done · ${mins} ${mins === 1 ? 'minute' : 'minutes'}` : 'practice done'}</Small>} />
       <Poster color={S.fg} style={{ marginTop: 22 }}>how’s the <B>water now?</B></Poster>
 
       <View style={[styles.scale, { bottom: insets.bottom + (m ? (m[0] === 'rough' ? 220 : 120) : 110) }]} accessibilityRole="radiogroup">

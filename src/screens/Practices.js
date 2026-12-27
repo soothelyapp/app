@@ -12,6 +12,7 @@ import { useStore } from '../store';
 import { COLORS, FONT, useScenes } from '../theme';
 import { BREATHS, REFLECTIONS, TINY_RESETS, isCrisis } from '../content';
 import { useContent } from '../live';
+import { deleteEvening, saveEvening, useEvenings } from '../evening';
 
 const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 
@@ -33,13 +34,13 @@ function HeartButton({ scene, on, onPress, size = 44 }) {
 }
 
 /* ---------- Intro used by Morning Glow and Evening Unwind ---------- */
-function Intro({ scene, title, desc, bullets, onStart, sun }) {
+function Intro({ scene, title, desc, bullets, onStart, sun, extra }) {
   const SCENES = useScenes();
   const S = SCENES[scene];
   const insets = useSafeAreaInsets();
   return (
     <Scene scene={S} sea={{ base: 540, amp: 4, freq: 1.2, speed: 0.6, behind: sun ? <Sun /> : null }}>
-      <Header scene={S} left={<RoundButton scene={S} label="Close" />} middle="about 5 minutes" help={false} right={<View style={{ width: 40 }} />} />
+      <Header scene={S} left={<RoundButton scene={S} label="Close" />} middle="about 5 minutes" />
       <Poster color={S.fg} style={{ marginTop: 34 }}>{title[0]}<B>{title[1]}</B></Poster>
       <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 360 }}>{desc}</Body>
       <View style={{ marginTop: 18, gap: 6 }}>
@@ -51,7 +52,7 @@ function Intro({ scene, title, desc, bullets, onStart, sun }) {
         ))}
       </View>
       <View style={[styles.footRow, { bottom: insets.bottom + 34 }]}>
-        <View />
+        {extra || <View />}
         <GoButton scene={S} label="Start" onPress={onStart} />
       </View>
     </Scene>
@@ -118,7 +119,7 @@ export function Affirmations({ navigation }) {
   const id = a.id;
   return (
     <Scene scene={S} sea={{ base: 540, amp: 4, freq: 1.2, speed: 0.6, behind: <Sun /> }}>
-      <Header scene={S} left={<RoundButton scene={S} label="Close" />} right={<Small color={S.fg2}>{`morning glow · ${Math.min(i, affs.length - 1) + 1} of ${affs.length}`}</Small>} />
+      <Header scene={S} left={<RoundButton scene={S} label="Close" />} middle={`morning glow · ${Math.min(i, affs.length - 1) + 1} of ${affs.length}`} />
       <Animated.Text style={[styles.aff, { color: S.fg, opacity: fade }]} accessibilityLiveRegion="polite">{a.text.toLowerCase()}</Animated.Text>
       <View style={[styles.footRow, { bottom: insets.bottom + 34 }]}>
         <HeartButton scene={S} on={s.isSaved(id)} onPress={() => s.toggleSaved(id)} />
@@ -131,6 +132,9 @@ export function Affirmations({ navigation }) {
 
 /* ---------- Evening Unwind ---------- */
 export function Evening({ navigation }) {
+  const SCENES = useScenes();
+  const evenings = useEvenings();
+  const S = SCENES.dusk;
   return (
     <Intro
       scene="dusk"
@@ -138,6 +142,7 @@ export function Evening({ navigation }) {
       desc="A short practice to reflect, let go and end the day kindly."
       bullets={['Reflect on your day', 'Set down what felt heavy', 'A little gratitude for tomorrow']}
       onStart={() => navigation.navigate('Reflection')}
+      extra={evenings.length ? <TextButton title="past evenings" color={S.fg} underline onPress={() => navigation.navigate('EveningNotes')} /> : null}
     />
   );
 }
@@ -173,16 +178,27 @@ export function Reflection({ navigation }) {
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState(REFLECTIONS.map(() => ''));
+  const saving = useRef(false);
   const last = i === REFLECTIONS.length - 1;
   const crisis = answers.some(isCrisis);
   const S = SCENES.dusk;
+  const finish = async () => {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      await saveEvening(REFLECTIONS.map((q, j) => ({ q, a: answers[j] })));
+    } catch {
+      // still continue even if phone storage fails
+    }
+    navigation.replace('Complete', { practice: 'evening' });
+  };
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Scene scene={S} scroll sea={{ base: 640, amp: 5, freq: 1.4, speed: 0.7 }} bottomInset={110}>
         <Header
           scene={S}
           left={<RoundButton scene={S} icon={i ? 'back' : 'x'} label={i ? 'Previous question' : 'Close'} onPress={() => (i ? setI(i - 1) : navigation.goBack())} />}
-          right={<Small color={S.fg2}>{`evening unwind · ${i + 1} of ${REFLECTIONS.length}`}</Small>}
+          middle={`evening unwind · ${i + 1} of ${REFLECTIONS.length}`}
         />
         <Poster size="d2" color={S.fg} style={{ marginTop: 26 }}>{REFLECTIONS[i].toLowerCase()}</Poster>
         <TextInput
@@ -196,13 +212,66 @@ export function Reflection({ navigation }) {
           accessibilityLabel={REFLECTIONS[i]}
           style={[styles.area, { color: S.fg, borderBottomColor: S.dark ? 'rgba(244,239,230,0.25)' : 'rgba(18,24,38,0.2)' }]}
         />
+        <Small color={S.fg2} style={{ marginTop: 10 }}>Saved only on this phone. We can’t see it.</Small>
         {crisis ? <CrisisCard navigation={navigation} /> : null}
       </Scene>
       <View style={[styles.footRow, { bottom: insets.bottom + 30 }]}>
         <Lines total={REFLECTIONS.length} index={i} color={S.fg} fill />
-        <GoButton scene={S} label={last ? 'Finish' : 'Next question'} onPress={() => (last ? navigation.replace('Complete', { practice: 'evening' }) : setI(i + 1))} />
+        <GoButton scene={S} label={last ? 'Finish' : 'Next question'} onPress={() => (last ? finish() : setI(i + 1))} />
       </View>
     </KeyboardAvoidingView>
+  );
+}
+
+const formatEveningDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' }).replace(',', '');
+
+export function EveningNotes() {
+  const SCENES = useScenes();
+  const evenings = useEvenings();
+  const [confirmId, setConfirmId] = useState(null);
+  const S = SCENES.dusk;
+  const line = S.dark ? 'rgba(244,239,230,0.14)' : 'rgba(18,24,38,0.1)';
+  const onDelete = (id) => {
+    if (confirmId !== id) return setConfirmId(id);
+    setConfirmId(null);
+    return deleteEvening(id);
+  };
+  return (
+    <Scene scene={S} scroll sea={{ base: 720, amp: 4, freq: 1.2, speed: 0.6 }}>
+      <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} />
+      <Poster size="d2" color={S.fg} style={{ marginTop: 16 }}>past <B>evenings</B></Poster>
+      {!evenings.length ? (
+        <Body color={S.fg2} style={{ marginTop: 18 }}>Nothing here yet. What you write in Evening Unwind is kept here.</Body>
+      ) : (
+        <View style={{ marginTop: 18 }}>
+          {evenings.map((e) => {
+            const armed = confirmId === e.id;
+            return (
+              <View key={e.id} style={[styles.note, { borderTopColor: line }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                  <Small color={S.fg2} style={{ fontFamily: FONT.sansSemi }}>{formatEveningDate(e.at)}</Small>
+                  <TextButton
+                    title={armed ? 'tap again to delete' : 'delete'}
+                    color={armed ? COLORS.ember : S.fg2}
+                    size={13}
+                    underline
+                    onPress={() => onDelete(e.id)}
+                  />
+                </View>
+                <View style={{ gap: 12, marginTop: 6 }}>
+                  {e.answers.map((item, j) => (
+                    <View key={`${e.id}-${j}`}>
+                      <Small color={S.fg2}>{item.q}</Small>
+                      <Body color={S.fg} style={{ marginTop: 2 }}>{item.a}</Body>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </Scene>
   );
 }
 
@@ -361,6 +430,7 @@ const styles = StyleSheet.create({
   crisis: { marginTop: 16, padding: 16, borderRadius: 16, backgroundColor: 'rgba(14,22,38,0.86)' },
   crisisCall: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, height: 48, borderRadius: 24, backgroundColor: COLORS.moon },
   area: { marginTop: 18, minHeight: 120, fontFamily: FONT.sans, fontSize: 16, lineHeight: 23, color: COLORS.moon, borderBottomWidth: 1, borderBottomColor: 'rgba(244,239,230,0.25)', paddingVertical: 10, textAlignVertical: 'top' },
+  note: { paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth },
   mini: { fontFamily: FONT.bold, fontSize: 19, letterSpacing: -0.6, color: COLORS.moon },
   bw: { position: 'absolute', left: 0, right: 0, top: '32%', alignItems: 'center' },
   bwB: { fontFamily: FONT.light, fontSize: 64, lineHeight: 70, letterSpacing: -2.4, paddingHorizontal: 6, color: COLORS.moon },

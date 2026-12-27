@@ -17,6 +17,7 @@ import { COLORS, FONT, radius, type, useTheme, useScenes } from '../theme';
 import Sea from '../components/Sea';
 import { setAnalyticsConsent } from '../analytics';
 import { B, Icon, PAD, PickList, Poster, Small, TextButton } from '../components/v11';
+import { loadEvenings } from '../evening';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
@@ -199,8 +200,8 @@ export function YourData({ navigation }) {
 
   const download = () =>
     run(async () => {
-      const data = await api.exportData();
-      const text = JSON.stringify(data, null, 2);
+      const [data, eveningAnswersOnThisPhone] = await Promise.all([api.exportData(), loadEvenings()]);
+      const text = JSON.stringify({ ...data, eveningAnswersOnThisPhone }, null, 2);
       const name = `soothely-export-${new Date().toISOString().slice(0, 10)}.json`;
       if (Platform.OS === 'web' && typeof document !== 'undefined') {
         const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -271,6 +272,7 @@ export function DeleteAccount() {
           s.isMember ? `Your account (${s.account?.email})` : 'Your guest profile',
           'Your answers, look and settings',
           'Favourites, check-ins, sessions and walks',
+          'Your evening answers on this phone',
           'Your privacy choices',
         ].map((t) => (
           <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
