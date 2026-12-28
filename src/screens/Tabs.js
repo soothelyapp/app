@@ -44,7 +44,7 @@ export default function Tabs({ navigation, route }) {
   const SCENES = useScenes();
   const scene = tab === 'home' ? SCENES[homeSceneKey()] : tab === 'breathe' ? SCENES.night : SCENES.mist;
   const bottom = scene.dark ? scene.sea[2] : scene.sky0;
-  const render = (t) => (t === 'home' ? <Home nav={nav} /> : t === 'breathe' ? <Breathe nav={nav} tab /> : t === 'tides' ? <MyJourney nav={nav} tab /> : <Profile nav={nav} />);
+  const render = (t) => (t === 'home' ? <Home nav={nav} focused={tab === 'home'} /> : t === 'breathe' ? <Breathe nav={nav} tab /> : t === 'tides' ? <MyJourney nav={nav} tab /> : <Profile nav={nav} />);
 
   return (
     <View style={{ flex: 1, backgroundColor: scene.sky0 }}>

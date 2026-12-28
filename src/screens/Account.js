@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -529,7 +529,7 @@ export function About({ navigation }) {
       <View style={{ marginTop: 20 }}>
         <Row scene={S} title="help and FAQs" right={chev} onPress={() => navigation.navigate('Help')} />
         <Row scene={S} title="contact us" sub={SUPPORT_EMAIL || 'Email address coming soon'} right={chev} onPress={contact} />
-        <Row scene={S} title="rate soothely" sub="Opens Google Play" right={chev} onPress={rate} />
+        <Row scene={S} title="rate soothely" sub={Platform.OS === 'ios' ? 'Opens the App Store' : 'Opens Google Play'} right={chev} onPress={rate} />
         <Row scene={S} title="open-source licences" right={chev} onPress={() => navigation.navigate('Licenses')} />
         <Row scene={S} title="about soothely" sub={appVersion()} divider={false} />
       </View>

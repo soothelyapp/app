@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, AppState, Easing, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Press from '../components/Press';
+import { useReducedMotion } from '../components/motion';
 import Sea, { Squig } from '../components/Sea';
 import { GoButton, HelpPill, Lockup, NAV_H, PAD } from '../components/v11';
 import { useStore } from '../store';
@@ -10,6 +12,7 @@ import { COLORS, FONT, useScenes } from '../theme';
 import { useContent } from '../live';
 import { FEATURES } from '../features';
 import { tideStats, useTides } from '../tides';
+import { startIndex, thoughtPool, todaysFeeling } from '../thoughts';
 
 // The sky and greeting follow the time of day.
 function dayPart(h = new Date().getHours()) {
@@ -21,6 +24,7 @@ function dayPart(h = new Date().getHours()) {
 export const homeSceneKey = () => dayPart().scene;
 
 const localDayNumber = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+const THOUGHT_MS = 10000;
 
 const ROUTINES = {
   Morning: ['Morning', 'morning glow', '5 affirmations', 3],
@@ -29,17 +33,29 @@ const ROUTINES = {
 
 // F15 to F18. Greeting, Soothe on the sea, the one big "soothe me" button, then scroll down
 // into deeper water for today's thought, your tides and the little tide pools (practices).
-export default function Home({ nav }) {
+export default function Home({ nav, focused: tabFocused = true }) {
   const SCENES = useScenes();
   const s = useStore();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  const screenFocused = useIsFocused();
+  const isFocused = screenFocused && tabFocused;
+  const reducedMotion = useReducedMotion();
+  const [screenReader, setScreenReader] = useState(false);
+  const [appActive, setAppActive] = useState(AppState.currentState !== 'background');
+  const [paused, setPaused] = useState(false);
+  const [minH, setMinH] = useState(0);
   const tides = useTides();
   const stats = tideStats(tides);
-  const [t, setT] = useState(() => localDayNumber());
   // Live thoughts of the day (admin-managed); the bundled ones are the offline fallback.
   const { thoughts } = useContent();
+  const feeling = useMemo(() => todaysFeeling(tides), [tides]);
+  const pool = useMemo(() => thoughtPool(thoughts, feeling), [thoughts, feeling]);
+  const poolKey = `${feeling || ''}:${pool.map((x) => x.id).join(',')}`;
+  const [t, setT] = useState(() => startIndex(pool, feeling, localDayNumber()));
   const fade = useState(() => new Animated.Value(1))[0];
+  const mountedRef = useRef(true);
+  const prevPoolKeyRef = useRef(poolKey);
   const part = dayPart();
   const S = SCENES[part.scene];
   const deep = S.sea[2];
@@ -51,12 +67,55 @@ export default function Home({ nav }) {
   const topH = Math.round(Math.min(500, Math.max(400, height * 0.54)));
   const name = (s.displayName || '').trim().toLowerCase();
 
-  const nextThought = () => {
-    Animated.timing(fade, { toValue: 0, duration: 140, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
-      setT((x) => (x + 1) % thoughts.length);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      fade.stopAnimation();
+    };
+  }, [fade]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return undefined; // the browser preview always reports a screen reader
+    let live = true;
+    AccessibilityInfo.isScreenReaderEnabled?.().then((v) => live && setScreenReader(!!v)).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener?.('screenReaderChanged', (v) => setScreenReader(!!v));
+    return () => {
+      live = false;
+      sub?.remove?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => setAppActive(state === 'active'));
+    return () => sub?.remove?.();
+  }, []);
+
+  useEffect(() => {
+    if (prevPoolKeyRef.current !== poolKey) {
+      prevPoolKeyRef.current = poolKey;
+      setT(startIndex(pool, feeling, localDayNumber()));
+    }
+  }, [poolKey, pool, feeling]);
+
+  const nextThought = useCallback(() => {
+    if (pool.length <= 1) return;
+    fade.stopAnimation();
+    Animated.timing(fade, { toValue: 0, duration: 140, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(({ finished }) => {
+      if (!finished || !mountedRef.current) return;
+      setT((x) => (x + 1) % pool.length);
       Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     });
-  };
+  }, [fade, pool.length]);
+
+  const autoOff = reducedMotion || screenReader;
+  const canAuto = !autoOff && !paused && isFocused && appActive && pool.length > 1;
+
+  useEffect(() => {
+    if (!canAuto) return undefined;
+    const timer = setTimeout(nextThought, THOUGHT_MS);
+    return () => clearTimeout(timer);
+  }, [canAuto, nextThought, t]);
   const featured = ROUTINES[part.routine];
   const other = ROUTINES[part.routine === 'Morning' ? 'Evening' : 'Morning'];
   const pools = [
@@ -108,9 +167,32 @@ export default function Home({ nav }) {
             <Press onPress={nextThought} accessibilityRole="button" accessibilityLabel="Show another thought" hitSlop={12}>
               <Text style={[styles.lbl, { color: ink, textDecorationLine: 'underline' }]}>another one</Text>
             </Press>
+            {!autoOff ? (
+              <>
+                <Text style={[styles.lbl, { color: ink2 }]}> · </Text>
+                <Press
+                  onPress={() => setPaused((p) => !p)}
+                  accessibilityRole="button"
+                  accessibilityLabel={paused ? 'Play thought rotation' : 'Pause thought rotation'}
+                  hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}
+                >
+                  <Text style={[styles.lbl, { color: ink, textDecorationLine: 'underline' }]}>{paused ? 'play' : 'pause'}</Text>
+                </Press>
+              </>
+            ) : null}
           </View>
           <Text style={styles.quoteMark}>“</Text>
-          <Animated.Text style={[styles.q, { color: ink, opacity: fade }]}>{thoughts[t % thoughts.length].text}</Animated.Text>
+          <View style={{ minHeight: minH }}>
+            <Animated.Text
+              style={[styles.q, { color: ink, opacity: fade }]}
+              onLayout={(e) => {
+                const h = e.nativeEvent.layout.height;
+                setMinH((prev) => (h > prev ? h : prev));
+              }}
+            >
+              {pool.length ? pool[t % pool.length].text : ''}
+            </Animated.Text>
+          </View>
 
           {stats.streak > 0 ? (
             <Press onPress={() => nav.setTab('tides')} accessibilityRole="button" accessibilityLabel={`${stats.streak} ${stats.streak === 1 ? 'day' : 'days'} in a row. See your tides`} style={styles.streak}>
