@@ -54,8 +54,13 @@ function Root() {
   const [splashGone, setSplashGone] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   const [onboarded, setOnboarded] = useState(false);
+  const [obShown, setObShown] = useState(false);
   const [obLeaving, setObLeaving] = useState(false);
+  const obMounted = useRef(false);
   const obFade = useState(() => new Animated.Value(1))[0];
+  useEffect(() => {
+    obMounted.current = obShown || obLeaving;
+  }, [obShown, obLeaving]);
   useEffect(() => {
     if (!obLeaving) return;
     obFade.setValue(1);
@@ -84,6 +89,17 @@ function Root() {
   const phase = !splashDone || !fontsReady || (!s.ready && !gaveUp)
     ? 'splash'
     : s.ageBlocked ? 'blocked' : s.onboardingCompleted || onboarded ? 'app' : 'onboarding';
+
+  // Keep Onboarding mounted through applySession flipping phase to 'app' so returning users fade out instead of remounting at intro.
+  if (phase === 'onboarding' && !obShown) setObShown(true);
+  if (phase === 'app' && obShown) {
+    setObShown(false);
+    if (!obLeaving) setObLeaving(true);
+  }
+  if (phase === 'blocked' && obShown) setObShown(false);
+  useEffect(() => {
+    if (phase === 'onboarding') obFade.setValue(1);
+  }, [phase, obFade]);
 
   // Random nudges: reshuffle on every app open while reminders are on.
   useEffect(() => {
@@ -164,7 +180,7 @@ function Root() {
           <Onboarding
             onDone={(target) => {
               pending.current = target;
-              setObLeaving(true);
+              if (obMounted.current && !obLeaving) setObLeaving(true);
               setOnboarded(true);
             }}
           />

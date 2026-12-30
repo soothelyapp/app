@@ -280,7 +280,7 @@ export function SavedList({ nav, scene }) {
     <View>
       {empty ? <Small color={S.fg2} style={{ fontSize: 13.5 }}>Nothing saved yet. Tap the heart or bookmark on any reset, breath, affirmation or read to keep it here.</Small> : null}
       {feelings.map((f) => (
-        <Row key={f.key} scene={S} title={f.reset.toLowerCase()} sub="10-minute reset" onPress={() => nav.navigate('AudioJourney', { k: f.key })} right={<Icon name="chev" size={16} color={S.fg2} />} />
+        <Row key={f.key} scene={S} title={f.reset.toLowerCase()} sub="guided reset" onPress={() => nav.navigate('AudioJourney', { k: f.key })} right={<Icon name="chev" size={16} color={S.fg2} />} />
       ))}
       {breaths.map((b) => (
         <Row key={b.key} scene={S} title={b.name.toLowerCase()} sub={b.desc} onPress={() => nav.navigate('BreatheSession', { k: b.key })} right={<Icon name="chev" size={16} color={S.fg2} />} />

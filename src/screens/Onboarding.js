@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Sea from '../components/Sea';
 import { B, Body, GoButton, Header, Lines, PAD, Pill, PickList, Poster, RoundButton, Small, TextButton } from '../components/v11';
+import OnboardingAccount from './OnboardingAccount';
 import { useStore } from '../store';
 import { COLORS, FONT, useScenes } from '../theme';
 import { useOptions } from '../live';
@@ -12,7 +13,7 @@ import { ensureNotifications, notificationsBlocked, notifyNow } from '../notify'
 // F2 to F7: three welcome pages (night, dusk, dawn), the 18+ gate (F4, BR-02), then the
 // optional questions. Look only changed in v1.1; flow and saved answers are the same.
 const INTRO = [
-  { scene: 'dusk', title: ['some days the water ', 'gets rough.'], body: 'Soothely helps you settle it, in about ten minutes. No account, no searching.', amp: 16, tx: 120, face: 'worried' },
+  { scene: 'dusk', title: ['some days the water ', 'gets rough.'], body: 'Soothely helps you settle it, one small step at a time. No searching, no pressure.', amp: 16, tx: 120, face: 'worried' },
   { scene: 'dawn', title: ['tell soothe what it’s ', 'like in there.'], body: 'Pick a feeling. Soothe guides you through five small steps. Stop whenever you like.', amp: 8, tx: 200, face: 'calm' },
   { scene: 'night', title: ['and if it’s too much, ', 'there’s a lighthouse.'], body: 'Real people, free, any time of day or night.', amp: 5, tx: 250, stars: true, helplines: true, face: 'open' },
 ];
@@ -25,8 +26,8 @@ const TONES = [
 
 // Step ids in order. 'adult' is the F4 18+ gate (asks the age band): no skip, and every later
 // skip comes after it. The colour picker is hidden in v1.1 (only night is designed).
-const FLOW = ['intro', 'adult', 'personalise', 'name', 'gender', 'goal', 'tone', 'voice', 'notify', 'support', 'done'];
-const QUESTIONS = FLOW.slice(3, -1);
+const FLOW = ['intro', 'adult', 'account', 'personalise', 'name', 'gender', 'goal', 'tone', 'voice', 'notify', 'support', 'done'];
+const QUESTIONS = FLOW.slice(FLOW.indexOf('name'), -1);
 
 export default function Onboarding({ onDone }) {
   const SCENES = useScenes();
@@ -39,6 +40,7 @@ export default function Onboarding({ onDone }) {
   const [page, setPage] = useState(0);
   const fade = useState(() => new Animated.Value(1))[0];
   const busy = useRef(false);
+  const pickedAge = useRef(null);
   const step = FLOW[i];
 
   // Every change of step or welcome page: the words and buttons dip out, the step changes
@@ -60,6 +62,17 @@ export default function Onboarding({ onDone }) {
   const finish = (target) => {
     s.completeOnboarding();
     onDone(target);
+  };
+  // Use the returned data directly (s is stale right after sign-in).
+  const handleSignedIn = (data) => {
+    const p = data?.profile;
+    if (!p?.ageRange && pickedAge.current) s.setAge(pickedAge.current);
+    if (p?.onboardingCompleted) {
+      if (!p.adultConfirmed) s.confirmAdult();
+      onDone(null);
+      return;
+    }
+    to('personalise');
   };
   const pad = { paddingTop: insets.top + 8, paddingHorizontal: PAD };
   const anim = { flex: 1, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] };
@@ -139,6 +152,7 @@ export default function Onboarding({ onDone }) {
     const S = SCENES.mist;
     const pick = (k) => {
       if (k === 'u18') return s.setAgeBlocked(true); // BR-02: blocks, and AgeBlocked offers Tele-MANAS
+      pickedAge.current = k;
       s.setAge(k);
     };
     const chosen = AGES.some(([k]) => k === s.age) ? s.age : null;
@@ -156,18 +170,31 @@ export default function Onboarding({ onDone }) {
           </ScrollView>
         </View>
         <View style={[styles.foot, { bottom: insets.bottom + 30 }]}>
-          <Small color={S.fg} style={{ flex: 1, marginRight: 16, maxWidth: 260 }}>No sign-up. You can save your progress later.</Small>
+          <Small color={S.fg} style={{ flex: 1, marginRight: 16, maxWidth: 260 }}>Next: sign in, or carry on as a guest.</Small>
           <GoButton
             scene={S}
             disabled={!chosen}
-            label="Continue as guest"
+            label="Continue"
             onPress={() => {
               s.confirmAdult();
-              next();
+              if (s.age) pickedAge.current = s.age;
+              to(s.isMember ? 'personalise' : 'account');
             }}
           />
         </View>
       </>,
+    );
+  }
+
+  // ---------- Optional sign-in (after the 18+ gate) ----------
+  if (step === 'account') {
+    return frame(
+      SCENES.mist,
+      <OnboardingAccount
+        onBack={() => to('adult')}
+        onGuest={() => to('personalise')}
+        onSignedIn={handleSignedIn}
+      />,
     );
   }
 
@@ -186,8 +213,6 @@ export default function Onboarding({ onDone }) {
       <>
         <Pill scene={S} title="Yes, personalise" onPress={next} />
         <TextButton title="Skip and go to Comfort Me" color={S.fg} onPress={() => finish('ComfortMe')} style={{ alignSelf: 'center', marginTop: 4 }} />
-        {/* After the 18+ gate, so it can't be used to get round it. The account's own answers win at log-in. */}
-        <TextButton title="I already have an account" color={S.fg} onPress={() => finish('LogIn')} style={{ alignSelf: 'center' }} />
       </>
     );
   } else if (step === 'done') {
@@ -199,7 +224,7 @@ export default function Onboarding({ onDone }) {
     );
     foot = (
       <>
-        <Pill scene={S} title="Begin my 10-minute reset" onPress={() => finish('ComfortMe')} />
+        <Pill scene={S} title="Begin my reset" onPress={() => finish('ComfortMe')} />
         <TextButton title="Look around first" color={S.fg} onPress={() => finish(null)} style={{ alignSelf: 'center', marginTop: 4 }} />
       </>
     );
@@ -308,7 +333,7 @@ export default function Onboarding({ onDone }) {
     S,
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[{ flex: 1 }, pad, { paddingBottom: insets.bottom + 24 }]}>
-        <Header scene={S} left={step === 'done' ? <View /> : <RoundButton scene={S} icon="back" label="Back" onPress={() => go(i - 1)} />} help={false} />
+        <Header scene={S} left={step === 'done' ? <View /> : <RoundButton scene={S} icon="back" label="Back" onPress={() => (step === 'personalise' ? to(s.isMember ? 'adult' : 'account') : go(i - 1))} />} help={false} />
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {body}
         </ScrollView>

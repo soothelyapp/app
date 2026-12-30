@@ -14,7 +14,7 @@ npm install
 Create `.env` in this folder (these values are public, not secrets):
 
 ```
-EXPO_PUBLIC_API_URL=https://soothely-backend.onrender.com
+EXPO_PUBLIC_API_URL=https://api.soothely.app
 EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=1077723527519-f75h3aace8blfn1evhf4gqv02qktge7a.apps.googleusercontent.com
 EXPO_PUBLIC_SUPPORT_EMAIL=support@soothely.app
 ```

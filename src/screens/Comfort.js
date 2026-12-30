@@ -103,7 +103,7 @@ export function ComfortMe({ navigation }) {
                 onPress={() => begin(k)}
                 scaleTo={0.99}
                 accessibilityRole="button"
-                accessibilityLabel={`${f.label}. ${f.line.replace(/\.$/, '')}. Begin my 10-minute reset`}
+                accessibilityLabel={`${f.label}. ${f.line.replace(/\.$/, '')}. Begin my reset`}
                 style={[styles.band, { backgroundColor: band, flex: 1, paddingBottom: i === ORDER.length - 1 ? insets.bottom + 6 : 0 }]}
               >
                 <Edge color={band} amp={fl.amp} i={i} speed={fl.speed} />
@@ -146,7 +146,7 @@ export function FeelingIntro({ navigation, route }) {
       <Poster color={S.fg} style={{ marginTop: 30 }}>{lower(f.title.replace('?', ''))}<B>?</B></Poster>
       <Body color={S.fg2} style={{ marginTop: 14, maxWidth: 360 }}>{f.intro}</Body>
       <View style={[styles.foot, { position: 'absolute', left: PAD, right: PAD, bottom: 40 }]}>
-        <Small color={S.fg}>about 10 minutes</Small>
+        <Small color={S.fg}>ready when you are</Small>
         <GoButton scene={S} label="Start my reset" onPress={() => navigation.navigate('ChooseMode', { k: f.key })} />
       </View>
     </Scene>
@@ -167,7 +167,7 @@ export function ChooseMode({ navigation, route }) {
       <PickList
         scene={S}
         sub
-        options={[['audio', 'listen', '10 minutes, one guided track'], ['steps', 'step by step', '5 short steps at your own pace']]}
+        options={[['audio', 'listen', 'one guided track'], ['steps', 'step by step', '5 short steps at your own pace']]}
         value={mode}
         onChange={setMode}
       />
@@ -210,7 +210,7 @@ function Marks({ index, color }) {
 }
 
 // Real minutes spent in a step reset, from when its screen opened. Audio resets count only
-// time actually playing. Tides count this, not a fixed 10, so finishing early never inflates calm minutes.
+// time actually playing. Tides count this, not a fixed number, so finishing early never inflates calm minutes.
 const minutesSince = (t) => Math.max(1, Math.min(60, Math.round((Date.now() - t) / 60000)));
 const trackPlaying = (l, playing) => {
   if (playing) {
@@ -259,8 +259,9 @@ export function AudioJourney({ navigation, route }) {
     >
       <ResetTop f={f} S={S} s={s} onHelp={() => { if (p.playing) p.toggle(); navigation.navigate('Support'); }}>
         <View style={styles.jt}>
-          <Text style={[styles.clock, { color: S.fg }]} accessibilityLabel={`${fmt(p.duration - p.current)} left`}>{p.loaded ? fmt(p.duration - p.current) : '–:––'}</Text>
-          <Small color={S.fg2} style={{ textAlign: 'right' }}>{p.loaded ? `left of\n${fmt(p.duration)}` : ''}</Small>
+          <Text style={[styles.clock, { color: S.fg }]} accessibilityLabel={`${fmt(p.current)} played`}>{p.loaded ? fmt(p.current) : '–:––'}</Text>
+          {/* Time played only: the track's length is never shown (client request). */}
+          <Small color={S.fg2} style={{ textAlign: 'right' }}>{p.loaded ? 'played' : ''}</Small>
         </View>
         <Marks index={si} color={S.fg} />
         <Small color={S.fg2} style={{ marginTop: 26, fontFamily: FONT.sansMedium, fontSize: 13 }}>{`${si + 1} · ${st.title.toLowerCase()}`}</Small>
@@ -324,7 +325,7 @@ export function StepJourney({ navigation, route }) {
     <Scene scene={S} sea={{ base: 560, amp: look.amp * (1 - prog) + 1.5, freq: look.freq, speed: look.speed * (1 - prog * 0.7), turtle: true, tx: 180, face: prog < 0.5 ? (look.amp >= 15 ? 'worried' : 'open') : 'calm' }}>
       <ResetTop f={f} S={S} s={s}>
         <Marks index={i} color={S.fg} />
-        <Small color={S.fg2} style={{ marginTop: 26, fontFamily: FONT.sansMedium, fontSize: 13 }}>{`${i + 1} · ${st.title.toLowerCase()} · about ${st.mins} min`}</Small>
+        <Small color={S.fg2} style={{ marginTop: 26, fontFamily: FONT.sansMedium, fontSize: 13 }}>{`${i + 1} · ${st.title.toLowerCase()}`}</Small>
         <Text style={[styles.cap, { color: S.fg }]}>{st.body.toLowerCase()}</Text>
       </ResetTop>
       <View style={[styles.foot, { position: 'absolute', left: PAD, right: PAD, bottom: insets.bottom + 30 }]}>
@@ -398,7 +399,7 @@ export function Complete({ navigation, route }) {
   };
   return (
     <Scene scene={S} sea={{ base: 430, amp: m ? m[2] : 12, freq: 1.7, speed: m ? (m[2] > 10 ? 2 : 1) : 1.4, turtle: true, tx: 200, face: !m ? 'open' : m[0] === 'rough' ? 'worried' : m[0] === 'still' ? 'happy' : 'open' }}>
-      <Header scene={S} left={<Small color={S.fg2}>{f ? `reset done · ${mins} ${mins === 1 ? 'minute' : 'minutes'}` : 'practice done'}</Small>} />
+      <Header scene={S} left={<Small color={S.fg2}>{f ? 'reset done' : 'practice done'}</Small>} />
       <Poster color={S.fg} style={{ marginTop: 22 }}>how’s the <B>water now?</B></Poster>
 
       <View style={[styles.scale, { bottom: insets.bottom + (m ? (m[0] === 'rough' ? 220 : 120) : 110) }]} accessibilityRole="radiogroup">

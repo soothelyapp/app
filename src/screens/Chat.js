@@ -32,7 +32,7 @@ const TOPICS = [
   {
     match: /(sad|low|down|depress|cry|empty|hopeless|lonely|alone)/i,
     reply: (n) => `I’m really glad you told me, ${n}. Feeling low is heavy, and you don’t have to carry it alone right now. It’s okay to not be okay today.`,
-    follow: 'Would a gentle 10-minute comfort reset help? Or we can just keep talking.',
+    follow: 'Would a gentle comfort reset help? Or we can just keep talking.',
     action: { label: 'Open Comfort Reset', icon: 'heart', route: 'FeelingIntro', params: { k: 'sad' } },
     chips: ['I just want to talk', 'Why do I feel like this?', 'Tell me something kind'],
   },

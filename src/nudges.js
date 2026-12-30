@@ -39,7 +39,7 @@ const MESSAGES = [
   // Afternoon (13-17)
   { slot: 'afternoon', title: 'Post-lunch slump has entered the chat', body: 'Kick it out in 60 seconds flat.', screen: 'TinyResets' },
   { slot: 'afternoon', title: 'Your shoulders called', body: 'They want to come down from your ears. Help them out.', screen: 'Breathe' },
-  { slot: 'afternoon', title: 'Delivered in 10 minutes: peace', body: 'No delivery fee. No surge pricing. Just calm.', screen: 'ComfortMe' },
+  { slot: 'afternoon', title: 'Delivered to your door: peace', body: 'No delivery fee. No surge pricing. Just calm.', screen: 'ComfortMe' },
   { slot: 'afternoon', title: 'Brain on 3% battery?', body: 'Box breathing charges faster than any fast charger.', screen: 'Breathe' },
   { slot: 'afternoon', title: 'Steps today: suspiciously low', body: 'A 10-minute walk is waiting. We’ll do the counting.', screen: 'Walk' },
   { slot: 'afternoon', title: 'Back-to-back meetings?', body: 'Sneak a 1-minute reset between calls. We won’t tell.', screen: 'TinyResets' },

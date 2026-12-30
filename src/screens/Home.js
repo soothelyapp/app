@@ -153,10 +153,10 @@ export default function Home({ nav, focused: tabFocused = true }) {
             </Text>
           </View>
           <View style={styles.soothe}>
-            <GoButton scene={S} size={72} bg={COLORS.apricot} fg={COLORS.night} icon="play" label="Soothe me now, a 10-minute reset" onPress={() => nav.navigate('ComfortMe')} />
+            <GoButton scene={S} size={72} bg={COLORS.apricot} fg={COLORS.night} icon="play" label="Soothe me now, a guided reset" onPress={() => nav.navigate('ComfortMe')} />
             <View>
               <Text style={{ fontFamily: FONT.sansSemi, fontSize: 17, color: S.dark ? COLORS.moon : COLORS.night }}>soothe me</Text>
-              <Text style={{ fontFamily: FONT.sans, fontSize: 13, color: S.dark ? '#EDEFF2' : S.fg }}>a 10-minute reset</Text>
+              <Text style={{ fontFamily: FONT.sans, fontSize: 13, color: S.dark ? '#EDEFF2' : S.fg }}>a guided reset</Text>
             </View>
           </View>
         </View>
