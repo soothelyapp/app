@@ -84,6 +84,7 @@ export function StoreProvider({ children }) {
   const [homeState, setHomeStateState] = useState(null);
   const [account, setAccountState] = useState(null);
   const [ageBlocked, setAgeBlockedState] = useState(false);
+  const [signedOut, setSignedOutState] = useState(false);
   const [reminderTimes, setReminderTimesState] = useState(DEFAULT_TIMES);
   const [appStatus, setAppStatusRaw] = useState(null); // { kind, until } or null
   // A rooted or jailbroken phone keeps its notice: no other status or "dismiss" replaces it.
@@ -226,6 +227,12 @@ export function StoreProvider({ children }) {
     cache.set('account', a ?? null);
   }, []);
 
+  // Signed out on this phone: open on the login screen, not the welcome pages (kept across launches).
+  const setSignedOut = useCallback((v) => {
+    setSignedOutState(v);
+    cache.set('signedOut', v);
+  }, []);
+
   // F4: an under-18 answer blocks the app on this phone (kept across launches).
   const setAgeBlocked = useCallback((v) => {
     setAgeBlockedState(v);
@@ -259,6 +266,7 @@ export function StoreProvider({ children }) {
   // After any sign-in: the server has merged this phone's guest data into the account.
   const applySession = useCallback((data) => {
     setAccount(data.account);
+    setSignedOut(false);
     pending.current = {};
     cache.set('pending', null);
     apply({ ...fromServer(data.profile), adultConfirmed: data.profile?.adultConfirmed || profileRef.current.adultConfirmed });
@@ -266,9 +274,10 @@ export function StoreProvider({ children }) {
     // The account may hold favourites and history from another phone: fetch them.
     pullHistory(undefined, data.user?.id);
     return data;
-  }, [apply, pullHistory, setAccount]);
+  }, [apply, pullHistory, setAccount, setSignedOut]);
 
-  // Signing out or deleting leaves a fresh guest, so the welcome flow (with the 18+ gate) starts again.
+  // Signing out or deleting leaves a fresh guest: signing out opens the login screen, deleting the welcome
+  // pages. New accounts and guests still pass the 18+ gate.
   const resetToGuest = useCallback(() => {
     setAccount(null);
     pending.current = {};
@@ -310,12 +319,29 @@ export function StoreProvider({ children }) {
       return r;
     },
     logIn: async (input) => applySession(await api.logIn(input)),
-    logInWithCode: async (input) => applySession(await api.logInWithCode(input)),
+    logInWithCode: async (input, beforeApply) => {
+      const data = await api.logInWithCode(input);
+      if (beforeApply) {
+        try {
+          await beforeApply(data);
+        } catch {
+          // Still apply the session if the callback throws.
+        }
+      }
+      return applySession(data);
+    },
     logInWithGoogle: async (input) => applySession(await api.logInWithGoogle(input)),
     resetPassword: async (input) => applySession(await api.resetPassword(input)),
     changePassword: async (input) => applySession(await api.changePassword(input)),
-    verifyEmail: async (code) => {
+    verifyEmail: async (code, beforeApply) => {
       const { account: a } = await api.verifyEmail(code);
+      if (beforeApply) {
+        try {
+          await beforeApply(a);
+        } catch {
+          // Still save the verified account if the callback throws.
+        }
+      }
       setAccount(a);
       return a;
     },
@@ -324,6 +350,7 @@ export function StoreProvider({ children }) {
       await Promise.allSettled([flushActivity(), flushSaved()]);
       await api.logOut();
       await signOutGoogle();
+      setSignedOut(true);
       resetToGuest();
     },
     deleteAccount: async () => {
@@ -332,7 +359,7 @@ export function StoreProvider({ children }) {
       await clearActivityQueue();
       resetToGuest();
     },
-  }), [applySession, flushSaved, resetToGuest, setAccount]);
+  }), [applySession, flushSaved, resetToGuest, setAccount, setSignedOut]);
 
   // Launch: saved copy first, then the server.
   useEffect(() => {
@@ -348,14 +375,15 @@ export function StoreProvider({ children }) {
         .catch(() => {}); // can't tell (no read access): let the app run
     }
     (async () => {
-      const [cachedProfile, cachedPending, cachedConfig, cachedOnboarding, cachedAccount, cachedBlocked, cachedTimes, cachedSaved, cachedSavedPending, cachedRead, cachedHomeState] = await Promise.all([
+      const [cachedProfile, cachedPending, cachedConfig, cachedOnboarding, cachedAccount, cachedBlocked, cachedTimes, cachedSaved, cachedSavedPending, cachedRead, cachedHomeState, cachedSignedOut] = await Promise.all([
         cache.get('profile'), cache.get('pending'), cache.get('config'), cache.get('onboardingPending'),
         cache.get('account'), cache.get('ageBlocked'), cache.get('reminderTimes'),
-        cache.get('saved'), cache.get('savedPending'), cache.get('read'), cache.get('homeState'),
+        cache.get('saved'), cache.get('savedPending'), cache.get('read'), cache.get('homeState'), cache.get('signedOut'),
       ]);
       if (!alive) return;
       if (cachedAccount) setAccountState(cachedAccount);
       if (cachedBlocked) setAgeBlockedState(true);
+      if (cachedSignedOut) setSignedOutState(true);
       if (Array.isArray(cachedTimes)) setReminderTimesState(cachedTimes);
       if (typeof cachedHomeState === 'string' && cachedHomeState) setHomeStateState(cachedHomeState);
       if (cachedProfile) apply({ ...DEFAULTS, ...cachedProfile });
@@ -435,6 +463,7 @@ export function StoreProvider({ children }) {
   const completeOnboarding = useCallback(async () => {
     const body = { ...answers(profileRef.current), ...(profileRef.current.adultConfirmed ? { confirmAdult: true } : {}) };
     apply({ ...profileRef.current, onboardingCompleted: true });
+    setSignedOut(false);
     pending.current = {};
     cache.set('pending', null);
     try {
@@ -445,7 +474,7 @@ export function StoreProvider({ children }) {
       if (e.status !== 400) cache.set('onboardingPending', body);
       setOnline(e.status === 0 ? false : true);
     }
-  }, [apply]);
+  }, [apply, setSignedOut]);
 
   const localHelplines = useMemo(
     () => (homeState ? stateHelplines.filter((h) => h.state === homeState) : []),
@@ -457,7 +486,7 @@ export function StoreProvider({ children }) {
     return {
       ready, online, helplines, stateHelplines, homeState, setHomeState, localHelplines,
       // Account (F8–F11). null = guest.
-      account, isMember: !!account, ...auth,
+      account, isMember: !!account, signedOut, ...auth,
       // F4 18+ gate.
       adultConfirmed: p.adultConfirmed, confirmAdult, ageBlocked, setAgeBlocked,
       // Planned status pages (maintenance, update, offline).
@@ -500,7 +529,7 @@ export function StoreProvider({ children }) {
         queueEvents([events.walk({ minutes: (w.seconds ?? 0) / 60, steps: w.steps, goalMinutes: w.goal })]);
       },
     };
-  }, [profile, ready, online, helplines, stateHelplines, homeState, setHomeState, localHelplines, account, auth, confirmAdult, ageBlocked, setAgeBlocked, reminderTimes, setReminderTimes, appStatus, setAppStatus, checkStatus, update, completeOnboarding, sessions, saved, toggleSaved, read, setRead, walks]);
+  }, [profile, ready, online, helplines, stateHelplines, homeState, setHomeState, localHelplines, account, signedOut, auth, confirmAdult, ageBlocked, setAgeBlocked, reminderTimes, setReminderTimes, appStatus, setAppStatus, checkStatus, update, completeOnboarding, sessions, saved, toggleSaved, read, setRead, walks]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

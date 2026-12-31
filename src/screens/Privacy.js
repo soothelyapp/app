@@ -76,7 +76,7 @@ export function Account({ navigation, route }) {
       {confirmOut ? (
         <Card style={{ marginBottom: 12 }}>
           <Text style={[type.headline, { color: c.text }]}>Sign out of {a.email}?</Text>
-          <Text style={[type.footnote, { color: c.secondary, marginTop: 4 }]}>Your progress stays in your account. This phone starts fresh, from the welcome screens.</Text>
+          <Text style={[type.footnote, { color: c.secondary, marginTop: 4 }]}>Your progress stays in your account. This phone goes back to the login screen.</Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
             <Button variant="outline" title="Cancel" onPress={() => setConfirmOut(false)} style={{ flex: 1 }} />
             <Button title={out.busy ? 'Signing out…' : 'Sign out'} disabled={out.busy} onPress={() => out.run(s.signOut)} style={{ flex: 1 }} />

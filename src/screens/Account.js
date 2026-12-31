@@ -436,7 +436,7 @@ export function Profile({ nav, navigation, stack }) {
       </Panel>
 
       <Panel S={S} title="You">
-        <Item S={S} icon="person" title="My details" sub="Name, goal and what helps" onPress={() => go.navigate('MyDetails')} last={!FEATURES.plus} />
+        <Item S={S} icon="person" title="My details" sub="Name, goal, voice and how we guide you" onPress={() => go.navigate('MyDetails')} last={!FEATURES.plus} />
         {FEATURES.plus ? <Item S={S} icon="waves" title="Soothely Plus" sub="All resets, reads and walks" tint={COLORS.ember} value="Try" onPress={() => go.navigate('Plus')} last /> : null}
       </Panel>
 
@@ -462,17 +462,25 @@ export function Settings({ navigation }) {
   return <Profile navigation={navigation} stack />;
 }
 
+const TONES = [
+  ['gentle', 'gentle and supportive', 'Calm, warm and reassuring'],
+  ['direct', 'direct and practical', 'Straightforward and action-focused'],
+  ['balance', 'a bit of both', 'A mix of comfort and clear steps'],
+];
+
 export function MyDetails({ navigation }) {
   const SCENES = useScenes();
   const s = useStore();
-  const { GOALS, HELPS } = useOptions();
+  const { GENDERS, GOALS, HELPS } = useOptions();
   const [name, setName] = useState(s.name);
+  const [gender, setGender] = useState(s.gender);
   const [goal, setGoal] = useState(s.goal);
   const [helps, setHelps] = useState(s.helps);
+  const [tone, setTone] = useState(s.tone);
   const [voice, setVoice] = useState(s.voice);
   const S = SCENES.mist;
   const save = () => {
-    s.setName(name); s.setGoal(goal); s.setHelps(helps); s.setVoice(voice);
+    s.setName(name); s.setGender(gender); s.setGoal(goal); s.setHelps(helps); s.setTone(tone); s.setVoice(voice);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     navigation.goBack();
   };
@@ -482,6 +490,8 @@ export function MyDetails({ navigation }) {
       <Poster size="d2" color={S.fg} style={{ marginTop: 16 }}>my <B>details.</B></Poster>
       <Text style={[styles.h4, { color: S.fg2 }]}>what should we call you?</Text>
       <TextInput value={name} onChangeText={setName} placeholder="your name" placeholderTextColor={S.fg2} selectionColor={COLORS.ember} accessibilityLabel="Your name" style={[styles.input, { color: S.fg, borderBottomColor: S.dark ? 'rgba(244,239,230,0.25)' : 'rgba(18,24,38,0.2)' }]} />
+      <Text style={[styles.h4, { color: S.fg2 }]}>how do you identify?</Text>
+      <PickList scene={S} size={22} options={GENDERS.map(([k, , t]) => [k, t.toLowerCase()])} value={gender} onChange={setGender} />
       <Text style={[styles.h4, { color: S.fg2 }]}>what brings you here?</Text>
       <PickList scene={S} size={22} options={GOALS.map(([k, , g]) => [k, g.toLowerCase()])} value={goal} onChange={setGoal} />
       <Text style={[styles.h4, { color: S.fg2 }]}>what usually helps?</Text>
@@ -495,6 +505,8 @@ export function MyDetails({ navigation }) {
           );
         })}
       </View>
+      <Text style={[styles.h4, { color: S.fg2 }]}>how should we guide you?</Text>
+      <PickList scene={S} size={22} sub options={TONES} value={tone} onChange={setTone} />
       <Text style={[styles.h4, { color: S.fg2 }]}>voice for guided resets</Text>
       <Choices scene={S} size={15} options={[['female', 'her voice'], ['male', 'his voice'], ['any', 'no preference']]} value={voice} onChange={setVoice} />
     </Scene>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
@@ -6,12 +6,14 @@ import Turtle from '../components/Turtle';
 import Press from '../components/Press';
 import { Button, H, P, Page, TopBar } from '../components/ui';
 import { CodeInput, DemoCodeHint, Field, FormError, Notice, Tick, useAction } from '../components/Form';
-import { GoogleMark } from '../components/v11';
+import EmailVerified from '../components/EmailVerified';
+import { useReducedMotion } from '../components/motion';
+import { B, GoogleMark } from '../components/v11';
 import { useGoogleSignIn } from '../useGoogleSignIn';
 import { useStore } from '../store';
 import { api } from '../api';
 import { POLICY_VERSION } from '../mockApi';
-import { radius, type, useTheme } from '../theme';
+import { SCENES, radius, type, useTheme } from '../theme';
 import { StatusScreen } from './Status';
 
 /*
@@ -23,6 +25,76 @@ import { StatusScreen } from './Status';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const done = (navigation) =>
   navigation.reset({ index: 1, routes: [{ name: 'Tabs' }, { name: 'Account', params: { welcome: true } }] });
+
+// Coordinates checking/success/error-clear timing for six-digit code screens.
+function useCodeFlow(setCode) {
+  const still = useReducedMotion();
+  const stillRef = useRef(still);
+  const alive = useRef(true);
+  const statusRef = useRef('idle');
+  const clearTimer = useRef(null);
+  const waitTimers = useRef([]);
+  const verifiedResolvers = useRef([]);
+  const [status, setStatus] = useState('idle');
+  const [verified, setVerified] = useState(null);
+
+  useEffect(() => {
+    stillRef.current = still;
+  }, [still]);
+
+  useEffect(() => () => {
+    alive.current = false;
+    clearTimeout(clearTimer.current);
+    // Resolve pending waits on unmount so store session updates still run.
+    waitTimers.current.forEach(({ id, resolve }) => {
+      clearTimeout(id);
+      resolve();
+    });
+    waitTimers.current = [];
+    verifiedResolvers.current.forEach((resolve) => resolve());
+    verifiedResolvers.current = [];
+  }, []);
+
+  const set = (next) => {
+    statusRef.current = next;
+    if (alive.current) setStatus(next);
+  };
+
+  const celebrate = (kind) => {
+    set('success');
+    return new Promise((resolve) => {
+      const entry = { id: null, resolve };
+      entry.id = setTimeout(() => {
+        waitTimers.current = waitTimers.current.filter((x) => x !== entry);
+        if (!alive.current || !kind) {
+          resolve();
+          return;
+        }
+        verifiedResolvers.current.push(resolve);
+        setVerified(kind);
+      }, stillRef.current ? 250 : 700);
+      waitTimers.current.push(entry);
+    });
+  };
+
+  const doneVerified = () => {
+    const pending = verifiedResolvers.current;
+    verifiedResolvers.current = [];
+    pending.forEach((resolve) => resolve());
+  };
+
+  const scheduleClear = () => {
+    clearTimeout(clearTimer.current);
+    clearTimer.current = setTimeout(() => {
+      if (alive.current) setCode('');
+    }, stillRef.current ? 0 : 380);
+  };
+
+  const cancelClear = () => clearTimeout(clearTimer.current);
+  const isLocked = () => statusRef.current !== 'idle';
+
+  return { status, set, celebrate, scheduleClear, cancelClear, isLocked, verified, doneVerified };
+}
 
 function Form({ children, footer }) {
   return (
@@ -159,38 +231,96 @@ export function SignUp({ navigation }) {
 /* ---------- Verify email ---------- */
 export function VerifyEmail({ navigation, route }) {
   const { c } = useTheme();
+  const S = SCENES[c.scene] || SCENES.mist;
   const s = useStore();
   const email = route.params?.email ?? s.account?.email;
   const { busy, error, setError, run } = useAction();
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
+  const flow = useCodeFlow(setCode);
+  const locked = busy || flow.status !== 'idle';
 
-  const submit = (value = code) =>
+  const submit = (value = code) => {
+    if (value.length !== 6 || flow.isLocked() || busy) return;
+    flow.cancelClear();
+    flow.set('checking');
     run(async () => {
-      await s.verifyEmail(value);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      done(navigation);
+      try {
+        await s.verifyEmail(value, async () => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          await flow.celebrate('verify');
+        });
+        done(navigation);
+      } catch (e) {
+        flow.set('idle');
+        flow.scheduleClear();
+        throw e;
+      }
     });
+  };
 
   return (
-    <Form footer={<><Button title={busy ? 'Checking…' : 'Verify email'} disabled={busy || code.length !== 6} onPress={() => submit()} /><Button variant="text" title="I’ll do this later" onPress={() => done(navigation)} style={{ marginTop: 6 }} /></>}>
-      <TopBar title="Verify your email" />
-      <View style={{ alignItems: 'center', marginTop: 10 }}>
-        <View style={[styles.bigIcon, { backgroundColor: c.accentSoft }]}>
-          <Ionicons name="mail-open-outline" size={46} color={c.accent} />
-        </View>
+    <View style={{ flex: 1 }}>
+      <View
+        style={{ flex: 1 }}
+        aria-hidden={!!flow.verified}
+        importantForAccessibility={flow.verified ? 'no-hide-descendants' : 'auto'}
+      >
+        <Form
+          footer={(
+            <>
+              <Button title={busy ? 'Checking…' : 'Verify email'} disabled={locked || code.length !== 6} onPress={() => submit()} />
+              <Button
+                variant="text"
+                title="I’ll do this later"
+                onPress={() => {
+                  if (!locked) done(navigation);
+                }}
+                style={{ marginTop: 6, opacity: locked ? 0.4 : 1 }}
+              />
+            </>
+          )}
+        >
+          <TopBar title="Verify your email" back={flow.status !== 'success'} onBack={flow.status === 'checking' ? () => {} : undefined} />
+          <View style={{ alignItems: 'center', marginTop: 10 }}>
+            <View style={[styles.bigIcon, { backgroundColor: c.accentSoft }]}>
+              <Ionicons name="mail-open-outline" size={46} color={c.accent} />
+            </View>
+          </View>
+          <H style={{ marginTop: 16 }}>Check your inbox</H>
+          <P style={{ marginTop: 6, marginBottom: 22 }}>We sent a 6-digit code to {email || 'your email'}. It expires in 10 minutes.</P>
+          <DemoCodeHint />
+          <CodeInput
+            value={code}
+            status={flow.status}
+            onChangeText={(v) => {
+              if (flow.isLocked()) return;
+              flow.cancelClear();
+              setCode(v);
+              setError(null);
+              if (v.length === 6) submit(v);
+            }}
+            error={error}
+          />
+          <Button
+            variant="text"
+            title={sent ? 'New code sent' : 'Send a new code'}
+            onPress={() => {
+              if (!locked) run(async () => { await api.resendVerification(); setSent(true); });
+            }}
+            style={{ marginTop: 8, opacity: locked ? 0.4 : 1 }}
+          />
+        </Form>
       </View>
-      <H style={{ marginTop: 16 }}>Check your inbox</H>
-      <P style={{ marginTop: 6, marginBottom: 22 }}>We sent a 6-digit code to {email || 'your email'}. It expires in 10 minutes.</P>
-      <DemoCodeHint />
-      <CodeInput value={code} onChangeText={(v) => { setCode(v); setError(null); if (v.length === 6) submit(v); }} error={error} />
-      <Button
-        variant="text"
-        title={sent ? 'New code sent' : 'Send a new code'}
-        onPress={() => run(async () => { await api.resendVerification(); setSent(true); })}
-        style={{ marginTop: 8 }}
-      />
-    </Form>
+      {flow.verified ? (
+        <EmailVerified
+          scene={S}
+          title={<>email <B>verified.</B></>}
+          text="You’re good to go."
+          onDone={flow.doneVerified}
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -225,23 +355,40 @@ export function LogIn({ navigation }) {
 
 /* ---------- Log in with an email code (OTP) ---------- */
 export function CodeLogin({ navigation, route }) {
+  const { c } = useTheme();
+  const S = SCENES[c.scene] || SCENES.mist;
   const s = useStore();
   const { busy, error, setError, run } = useAction();
   const [email, setEmail] = useState(route.params?.email ?? '');
   const [step, setStep] = useState('email');
   const [code, setCode] = useState('');
+  const flow = useCodeFlow(setCode);
+  const locked = busy || flow.status !== 'idle';
 
   const request = () =>
     run(async () => {
       if (!EMAIL.test(email.trim())) throw new Error('Enter a valid email address.');
       await api.requestLoginCode(email.trim());
+      flow.cancelClear();
+      flow.set('idle');
+      setCode('');
       setStep('code');
     });
-  const verify = (value = code) =>
+  const verify = (value = code) => {
+    if (value.length !== 6 || flow.isLocked() || busy) return;
+    flow.cancelClear();
+    flow.set('checking');
     run(async () => {
-      await s.logInWithCode({ email: email.trim(), code: value });
-      done(navigation);
+      try {
+        await s.logInWithCode({ email: email.trim(), code: value }, () => flow.celebrate('login'));
+        done(navigation);
+      } catch (e) {
+        flow.set('idle');
+        flow.scheduleClear();
+        throw e;
+      }
     });
+  };
 
   if (step === 'email') {
     return (
@@ -254,14 +401,59 @@ export function CodeLogin({ navigation, route }) {
     );
   }
   return (
-    <Form footer={<Button title={busy ? 'Checking…' : 'Log in'} disabled={busy || code.length !== 6} onPress={() => verify()} />}>
-      <TopBar title="Enter your code" onBack={() => { setStep('email'); setCode(''); setError(null); }} />
-      {/* Same message whether or not the email has an account, so nobody can probe for accounts. */}
-      <P style={{ marginBottom: 22, marginTop: 4 }}>If {email.trim()} has a Soothely account, a code is on its way. It expires in 10 minutes.</P>
-      <DemoCodeHint />
-      <CodeInput value={code} onChangeText={(v) => { setCode(v); setError(null); if (v.length === 6) verify(v); }} error={error} />
-      <Button variant="text" title="Send a new code" onPress={() => run(() => api.requestLoginCode(email.trim()))} style={{ marginTop: 8 }} />
-    </Form>
+    <View style={{ flex: 1 }}>
+      <View
+        style={{ flex: 1 }}
+        aria-hidden={!!flow.verified}
+        importantForAccessibility={flow.verified ? 'no-hide-descendants' : 'auto'}
+      >
+        <Form footer={<Button title={busy ? 'Checking…' : 'Log in'} disabled={locked || code.length !== 6} onPress={() => verify()} />}>
+          <TopBar
+            title="Enter your code"
+            back={flow.status !== 'success'}
+            onBack={() => {
+              if (locked) return;
+              flow.cancelClear();
+              flow.set('idle');
+              setStep('email');
+              setCode('');
+              setError(null);
+            }}
+          />
+          {/* Same message whether or not the email has an account, so nobody can probe for accounts. */}
+          <P style={{ marginBottom: 22, marginTop: 4 }}>If {email.trim()} has a Soothely account, a code is on its way. It expires in 10 minutes.</P>
+          <DemoCodeHint />
+          <CodeInput
+            value={code}
+            status={flow.status}
+            onChangeText={(v) => {
+              if (flow.isLocked()) return;
+              flow.cancelClear();
+              setCode(v);
+              setError(null);
+              if (v.length === 6) verify(v);
+            }}
+            error={error}
+          />
+          <Button
+            variant="text"
+            title="Send a new code"
+            onPress={() => {
+              if (!locked) run(() => api.requestLoginCode(email.trim()));
+            }}
+            style={{ marginTop: 8, opacity: locked ? 0.4 : 1 }}
+          />
+        </Form>
+      </View>
+      {flow.verified ? (
+        <EmailVerified
+          scene={S}
+          title={<>welcome <B>back.</B></>}
+          text="You’re logged in."
+          onDone={flow.doneVerified}
+        />
+      ) : null}
+    </View>
   );
 }
 

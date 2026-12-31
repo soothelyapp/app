@@ -260,9 +260,17 @@ export function Rise({ children, delay = 0, style }) {
   );
 }
 
-export function TextButton({ title, color, onPress, arrow, underline, style, size = 15, label }) {
+export function TextButton({ title, color, onPress, arrow, underline, style, size = 15, label, disabled }) {
   return (
-    <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={label || title} hitSlop={8} style={[{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }, style]}>
+    <Press
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label || title}
+      accessibilityState={{ disabled: !!disabled }}
+      hitSlop={8}
+      style={[{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: disabled ? 0.4 : 1 }, style]}
+    >
       <Text style={{ fontFamily: FONT.sansMedium, fontSize: size, color, textDecorationLine: underline ? 'underline' : 'none' }}>{title}</Text>
       {arrow ? <Icon name="arrow" size={18} color={color} /> : null}
     </Press>
