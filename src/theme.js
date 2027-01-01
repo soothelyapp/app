@@ -101,6 +101,7 @@ const NIGHT = {
     text: '#161E33', secondary: '#5B6676', tertiary: '#7F8A99', separator: '#D3DAE1',
     accent: '#161E33', accentSoft: '#D3DAE1', onAccent: '#F7F1E5',
     warm: '#B4602E', warmSoft: '#F3E1D5', danger: '#C8423A', dangerSoft: '#F2DEDB',
+    group: '#FFFFFF', // settings cards
     hill: '#D3DAE1', hill2: '#BFC8D2', leaf: '#AEB8C4',
   }),
   // dark mode = the night scene
@@ -110,6 +111,7 @@ const NIGHT = {
     text: '#F7F1E5', secondary: '#9AA6B8', tertiary: '#76839A', separator: '#263150',
     accent: '#FEA77A', accentSoft: '#3A3442', onAccent: '#161E33',
     warm: '#FEA77A', warmSoft: '#3A3442', danger: '#E8776F', dangerSoft: '#3A2430',
+    group: '#26324F', // solid, so the stars behind don't show through
     hill: '#1B2742', hill2: '#141B30', leaf: '#0E1424',
   }),
 };

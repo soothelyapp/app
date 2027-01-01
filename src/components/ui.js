@@ -8,7 +8,7 @@ import Svg, { Path, G, Ellipse } from 'react-native-svg';
 import Press from './Press';
 import { FONT, SCENES, radius, type, useTheme } from '../theme';
 import Sea from './Sea';
-import { HelpPill, RoundButton } from './v11';
+import { HelpPill, IC, Icon, RoundButton } from './v11';
 
 // Page background: a faint tint at the top fading into the paper colour, so the
 // header area reads as a calm "sky" without a loud gradient.
@@ -151,7 +151,7 @@ export function Button({ title, onPress, icon, variant = 'primary', disabled, st
 // Cards sit flat on the page with a hairline edge; elevation is reserved for the tab bar.
 export function Card({ children, style, onPress, tint }) {
   const { c } = useTheme();
-  const bg = tint ? c.tints[tint].bg : c.card;
+  const bg = tint ? c.tints[tint].bg : c.group;
   const s = [styles.card, { backgroundColor: bg }, style];
   return onPress ? <Press onPress={onPress} scaleTo={0.985} accessibilityRole="button" style={s}>{children}</Press> : <View style={s}>{children}</View>;
 }
@@ -166,26 +166,59 @@ export function Badge({ icon, tint = 'lilac', size = 40 }) {
   );
 }
 
-export function ListRow({ icon, tint = 'lilac', title, sub, onPress, right, last }) {
+export function ListRow({ icon, tint: _tint, title, sub, value, right, onPress, last, danger, ...rest }) {
   const { c } = useTheme();
-  return (
-    <Press onPress={onPress} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={sub ? `${title}. ${sub}` : title} style={[styles.row, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.separator }]}>
-      {icon ? <Badge icon={icon} tint={tint} size={34} /> : null}
+  const iconColor = danger ? c.danger : c.text;
+  const sep = c.dark ? 'rgba(255,255,255,0.1)' : c.separator;
+  const rowStyle = [styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: sep }];
+  const body = (
+    <>
+      {icon ? (
+        IC[icon] ? (
+          <Icon name={icon} size={22} color={iconColor} />
+        ) : (
+          <Ionicons name={icon} size={22} color={iconColor} />
+        )
+      ) : null}
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: FONT.display, fontSize: 18, letterSpacing: -0.3, color: c.text }}>{title}</Text>
+        <Text style={{ fontFamily: FONT.sansMedium, fontSize: 16, color: c.text }}>{title}</Text>
         {sub ? <Text style={[type.footnote, { color: c.secondary }]}>{sub}</Text> : null}
       </View>
-      {right ?? <Ionicons name="chevron-forward" size={16} color={c.tertiary} />}
-    </Press>
+      {value ? (
+        <Text numberOfLines={1} style={{ fontFamily: FONT.sans, fontSize: 15, color: c.secondary, flexShrink: 1 }}>
+          {value}
+        </Text>
+      ) : null}
+      {right ?? (onPress ? <Icon name="chev" size={16} color={c.tertiary} /> : null)}
+    </>
+  );
+  if (onPress) {
+    const label = value ? `${title}, ${value}` : sub ? `${title}. ${sub}` : title;
+    return (
+      <Press onPress={onPress} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={label} {...rest} style={rowStyle}>
+        {body}
+      </Press>
+    );
+  }
+  return (
+    <View {...rest} style={rowStyle}>
+      {body}
+    </View>
   );
 }
 
 export function Group({ title, children }) {
   const { c } = useTheme();
   return (
-    <View style={{ marginBottom: 20 }}>
-      {title ? <Text style={{ fontFamily: FONT.sansMedium, fontSize: 13, color: c.secondary, marginBottom: 6 }}>{title.toLowerCase()}</Text> : null}
-      <View style={[styles.group, { borderTopColor: c.separator }]}>{children}</View>
+    <View style={{ marginBottom: 24 }}>
+      {title ? (
+        <Text style={{ fontFamily: FONT.sansMedium, fontSize: 15, color: c.secondary, marginBottom: 10, marginLeft: 4 }}>
+          {title}
+        </Text>
+      ) : null}
+      <View style={[styles.group, { backgroundColor: c.group }]}>
+        {children}
+      </View>
     </View>
   );
 }
@@ -265,8 +298,8 @@ const styles = StyleSheet.create({
   btn: { height: 52, borderRadius: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   btnText: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: radius.lg, padding: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 56 },
-  group: { borderTopWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12, minHeight: 58 },
+  group: { borderRadius: 18, overflow: 'hidden' },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 52 },
   meta: { flexDirection: 'row', borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 11 },
   metaItem: { flex: 1, alignItems: 'center' },

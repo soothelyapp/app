@@ -56,7 +56,7 @@ export function Body({ color, style, children }) {
 }
 
 // --- icons (stroke, from the design's IC set)
-const IC = {
+export const IC = {
   arrow: 'M5 12h14M13 6l6 6-6 6',
   back: 'M15 5l-7 7 7 7',
   check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -342,15 +342,16 @@ export function Segmented({ options, value, onChange, label, dark }) {
 }
 
 // Toggle in the design's style (night when on).
-export function Toggle({ value, onChange, label, dark }) {
+export function Toggle({ value, onChange, label, dark, disabled }) {
   return (
     <Press
       onPress={() => onChange(!value)}
+      disabled={disabled}
       accessibilityRole="switch"
       accessibilityLabel={label}
-      accessibilityState={{ checked: !!value }}
+      accessibilityState={{ checked: !!value, disabled: !!disabled }}
       hitSlop={10}
-      style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: value ? (dark ? COLORS.apricot : COLORS.night) : dark ? '#3A4560' : '#C5CDD6', justifyContent: 'center' }}
+      style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: value ? (dark ? COLORS.apricot : COLORS.night) : dark ? '#3A4560' : '#C5CDD6', justifyContent: 'center', opacity: disabled ? 0.45 : 1 }}
     >
       <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF', marginLeft: value ? 21 : 3 }} />
     </Press>

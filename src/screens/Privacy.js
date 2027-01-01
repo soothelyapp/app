@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { AppState, Linking, Platform, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +16,7 @@ import { ensureNotifications, notificationsBlocked } from '../notify';
 import { COLORS, FONT, radius, type, useTheme, useScenes } from '../theme';
 import Sea from '../components/Sea';
 import { setAnalyticsConsent } from '../analytics';
-import { B, Icon, PAD, PickList, Poster, Small, TextButton } from '../components/v11';
+import { B, Icon, PAD, PickList, Poster, Small, TextButton, Toggle } from '../components/v11';
 import { loadEvenings } from '../evening';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -49,14 +49,14 @@ export function Account({ navigation, route }) {
         <View style={[styles.avatar, { backgroundColor: c.accentSoft }]}>
           <Text style={[type.largeTitle, { color: c.accent }]}>{a.email[0].toUpperCase()}</Text>
         </View>
-        <Text style={[type.title3, { color: c.text, marginTop: 10 }]}>{a.email}</Text>
+        <Text numberOfLines={1} style={[type.title3, { color: c.text, marginTop: 10, maxWidth: '100%' }]}>{a.email}</Text>
         <View style={[styles.pill, { backgroundColor: a.emailVerified ? c.accentSoft : c.warmSoft }]}>
           <Ionicons name={a.emailVerified ? 'shield-checkmark' : 'alert-circle-outline'} size={13} color={a.emailVerified ? c.accent : c.warm} />
           <Text style={[type.caption, { color: a.emailVerified ? c.accent : c.warm, fontWeight: '600' }]}>{a.emailVerified ? 'Email verified' : 'Email not verified'}</Text>
         </View>
       </View>
       {!a.emailVerified ? (
-        <Card tint="sun" onPress={() => navigation.navigate('VerifyEmail', { email: a.email })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+        <Card tint="sun" onPress={() => navigation.navigate('VerifyEmail', { email: a.email, later: true })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 }}>
           <Ionicons name="mail-unread-outline" size={22} color={c.warm} />
           <View style={{ flex: 1 }}>
             <Text style={[type.headline, { color: c.text }]}>Verify your email</Text>
@@ -111,8 +111,9 @@ export function PrivacyChoices({ navigation }) {
       if (history) setHistory((await api.consentHistory()).history);
     });
 
-  const sw = (v, onChange, disabled) => (
-    <Switch value={!!v} disabled={disabled || busy} onValueChange={onChange} trackColor={{ true: c.accent, false: c.line }} thumbColor={c.card} activeThumbColor={c.card} />
+  // Only a choice the person can't make looks faded; while one is saving the others just wait.
+  const sw = (label, v, onChange, disabled) => (
+    <Toggle label={label} dark={c.dark} value={!!v} disabled={disabled} onChange={(x) => !busy && onChange(x)} />
   );
   const cons = view?.consents;
 
@@ -138,7 +139,7 @@ export function PrivacyChoices({ navigation }) {
               tint="sky"
               title="Help improve Soothely"
               sub="Share anonymous usage stats (which screens are used). Never what you write or how you feel."
-              right={sw(cons.analytics.granted, (v) => set('analytics', v))}
+              right={sw('Help improve Soothely', cons.analytics.granted, (v) => set('analytics', v))}
             />
             {/* Separate from usage stats (DPDP: one purpose per consent). Off until the person says yes. */}
             <ListRow
@@ -146,14 +147,14 @@ export function PrivacyChoices({ navigation }) {
               tint="mint"
               title="Help mental-health research"
               sub="Let your check-ins and practice history be studied together with everyone else's, with your name, email and account removed. Never shared or sold. Turn it off any time."
-              right={sw(cons.research?.granted, (v) => set('research', v), !cons.research)}
+              right={sw('Help mental-health research', cons.research?.granted, (v) => set('research', v), !cons.research)}
             />
             <ListRow
               icon="mail-outline"
               tint="sun"
               title="Tips and offers by email"
               sub={s.isMember ? 'Occasional news and new practices. Unsubscribe from any email.' : 'Sign in to choose emails.'}
-              right={sw(cons.marketing_email.granted, (v) => set('marketing_email', v), !s.isMember)}
+              right={sw('Tips and offers by email', cons.marketing_email.granted, (v) => set('marketing_email', v), !s.isMember)}
               last
             />
           </Group>
@@ -337,7 +338,7 @@ export function Reminders() {
           tint="sun"
           title="Reminders & tips"
           sub={s.reminders ? `${picked.length} a day` : 'Off'}
-          right={<Switch value={s.reminders} onValueChange={async (v) => {
+          right={<Toggle label="Reminders and tips" dark={c.dark} value={s.reminders} onChange={async (v) => {
             Haptics.selectionAsync();
             if (!v) return s.setReminders(false);
             // Turning on asks for permission now; if the phone blocks it, open the app's settings page.
@@ -345,7 +346,7 @@ export function Reminders() {
             s.setReminders(ok);
             if (!ok && notificationsBlocked()) Linking.openSettings();
             return undefined;
-          }} trackColor={{ true: c.accent, false: c.line }} thumbColor={c.card} activeThumbColor={c.card} />}
+          }} />}
           last
         />
       </Group>
@@ -370,7 +371,7 @@ export function Reminders() {
             })}
           </View>
           {!picked.length ? <Notice icon="alert-circle-outline">Pick at least one time, or switch reminders off.</Notice> : null}
-          <Card tint="lilac" style={{ marginTop: 6, flexDirection: 'row', gap: 12 }}>
+          <Card tint="lilac" style={{ marginTop: 6, marginBottom: 24, flexDirection: 'row', gap: 12 }}>
             <Ionicons name="sparkles-outline" size={20} color={c.accent} />
             <Text style={[type.subhead, { color: c.text, flex: 1 }]}>Morning reminders suggest a check-in or affirmation; evening ones suggest winding down.</Text>
           </Card>

@@ -287,8 +287,13 @@ export function VerifyEmail({ navigation, route }) {
               <Ionicons name="mail-open-outline" size={46} color={c.accent} />
             </View>
           </View>
-          <H style={{ marginTop: 16 }}>Check your inbox</H>
-          <P style={{ marginTop: 6, marginBottom: 22 }}>We sent a 6-digit code to {email || 'your email'}. It expires in 10 minutes.</P>
+          <H style={{ marginTop: 16 }}>{route.params?.later && !sent ? 'Verify your email' : 'Check your inbox'}</H>
+          {/* Opened later from Settings, the sign-up code has usually expired: say so, don't claim a new one was sent. */}
+          <P style={{ marginTop: 6, marginBottom: 22 }}>
+            {route.params?.later && !sent
+              ? `Tap “Send a new code” and we’ll email 6 digits to ${email || 'you'}.`
+              : `We sent a 6-digit code to ${email || 'your email'}. It expires in 10 minutes.`}
+          </P>
           <DemoCodeHint />
           <CodeInput
             value={code}

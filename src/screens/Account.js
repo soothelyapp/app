@@ -5,8 +5,9 @@ import * as Haptics from 'expo-haptics';
 import Svg, { Path, Rect } from 'react-native-svg';
 import Press from '../components/Press';
 import Sea, { Squig } from '../components/Sea';
+import { Group, ListRow } from '../components/ui';
 import {
-  B, Body, Choices, GoButton, Header, Icon, Lines, NAV_H, PAD, Pill, PickList, Poster, RoundButton, Row, Scene, Segmented, Small, TextButton, Toggle,
+  B, Body, Choices, GoButton, Header, Icon, Lines, NAV_H, PAD, Pill, PickList, Poster, RoundButton, Row, Scene, Small, TextButton, Toggle,
 } from '../components/v11';
 import { useStore } from '../store';
 import { COLORS, FONT, useTheme, useScenes } from '../theme';
@@ -363,97 +364,153 @@ export function MyJourney({ nav, navigation, tab }) {
 }
 
 /* ---------- me · settings (F3, F8 to F14, F36 to F39) ---------- */
-// Made simple to scan: who you are and one clear "save" action on top, then a few
-// grouped panels. Every row has an icon, a plain label and its value or control.
-function Panel({ title, children, S }) {
-  return (
-    <View style={{ marginTop: 22 }}>
-      <Text style={[styles.panelTitle, { color: S.fg2 }]}>{title}</Text>
-      <View style={[styles.panel, S.dark && { backgroundColor: 'rgba(255,255,255,0.06)' }]}>{children}</View>
-    </View>
-  );
-}
-
-function Item({ icon, title, sub, value, right, onPress, last, tint, S }) {
-  const body = (
-    <>
-      <View style={[styles.itemIcon, S.dark && { backgroundColor: 'rgba(255,255,255,0.08)' }]}><Icon name={icon} size={19} color={tint || S.fg} /></View>
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.itemTitle, { color: S.fg }]}>{title}</Text>
-        {sub ? <Text style={[styles.itemSub, { color: S.fg2 }]}>{sub}</Text> : null}
-      </View>
-      {value ? <Text style={[styles.itemValue, { color: S.fg2 }]}>{value}</Text> : null}
-      {right ?? (onPress ? <Icon name="chev" size={16} color={S.fg2} /> : null)}
-    </>
-  );
-  const st = [styles.item, !last && styles.itemLine, !last && S.dark && { borderBottomColor: 'rgba(244,239,230,0.12)' }];
-  return onPress ? (
-    <Press onPress={onPress} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={value ? `${title}, ${value}` : title} style={st}>{body}</Press>
-  ) : (
-    <View style={st} accessibilityLabel={title}>{body}</View>
-  );
-}
-
 export function Profile({ nav, navigation, stack }) {
   const SCENES = useScenes();
   const go = nav || navigation;
   const s = useStore();
-  const { mode, setMode } = useTheme();
+  const { c, mode: themeMode } = useTheme();
   const insets = useSafeAreaInsets();
   const [demo, setDemo] = useState(false);
   const S = SCENES.mist;
   const name = (s.displayName || '').trim();
+  const voiceLabel = s.voice === 'female' ? 'Her' : s.voice === 'male' ? 'His' : 'No preference';
+  const styleLabel = s.mode === 'audio' ? 'Listen' : 'Steps';
+  const themeLabel = themeMode === 'light' ? 'Light' : themeMode === 'dark' ? 'Dark' : 'System';
   return (
     <Scene scene={S} sea={false} scroll bottomInset={stack ? 0 : NAV_H + insets.bottom}>
       <Header scene={S} left={stack ? <RoundButton scene={S} icon="back" label="Back" /> : <Text style={[styles.mini, { color: S.fg }]}>me</Text>} />
 
-      {/* Who you are, and the one thing to do */}
-      <View style={styles.hero}>
-        <Sooth size={64} />
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.heroName, { color: S.fg }]} numberOfLines={1}>{`hi, ${(name || 'friend').toLowerCase()}`}</Text>
-          <Text style={[styles.itemSub, { color: S.fg2 }]}>{s.isMember ? s.account.email : 'Guest · not signed in'}</Text>
+      <Press
+        onPress={() => go.navigate('MyDetails')}
+        scaleTo={0.99}
+        accessibilityRole="button"
+        accessibilityLabel={`${name || 'Friend'}, ${s.isMember ? s.account.email : 'guest, not signed in'}. Edit profile`}
+        style={[styles.profileCard, { backgroundColor: c.group }]}
+      >
+        <View style={[styles.profileAvatar, { backgroundColor: S.dark ? 'rgba(255,255,255,0.08)' : '#E6EDF5' }]}>
+          <Sooth size={56} />
         </View>
-      </View>
-      {s.isMember ? (
-        <Pill scene={S} outline title={s.account.emailVerified ? 'Account and sign out' : 'Verify your email'} onPress={() => go.navigate('Account')} style={{ marginTop: 14, height: 48 }} />
-      ) : (
-        <>
-          <Pill scene={S} title="Save my progress" onPress={() => go.navigate('SignIn')} style={{ marginTop: 14, height: 50 }} />
-          <TextButton title="I already have an account" color={S.fg2} size={13} underline onPress={() => go.navigate('LogIn')} style={{ alignSelf: 'center' }} />
-        </>
-      )}
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.profileName, { color: S.fg }]} numberOfLines={1}>{name || 'Friend'}</Text>
+          <Text style={[styles.profileSub, { color: S.fg2 }]} numberOfLines={1}>
+            {s.isMember ? s.account.email : 'Guest, not signed in'}
+          </Text>
+          <Text style={[styles.profileEdit, { color: S.dark ? COLORS.apricot : '#B4602E' }]}>Edit profile</Text>
+        </View>
+      </Press>
 
-      <Panel S={S} title="Your resets">
-        <Item S={S} icon="mic" title="Voice" right={<Segmented dark={S.dark} label="Voice" options={[['female', 'Her'], ['male', 'His']]} value={s.voice === 'male' ? 'male' : 'female'} onChange={s.setVoice} />} />
-        <Item S={S} icon="playc" title="Reset style" right={<Segmented dark={S.dark} label="Reset style" options={[['audio', 'Listen'], ['steps', 'Steps']]} value={s.mode} onChange={s.setMode} />} />
-        <Item S={S} icon="music" title="Sea sounds" sub="Soft music in the background" right={<Toggle dark={S.dark} value={s.music} onChange={s.setMusic} label="Sea sounds" />} />
-        <Item S={S} icon="bell" title="Reminders" value={s.reminders ? `On · ${s.reminderTimes.length} a day` : 'Off'} onPress={() => go.navigate('Reminders')} last />
-      </Panel>
+      <Group title="Account">
+        {s.isMember ? (
+          <>
+            {!s.account.emailVerified ? <ListRow icon="shield" title="Verify your email" onPress={() => go.navigate('VerifyEmail', { email: s.account.email, later: true })} /> : null}
+            <ListRow icon="person" title="Account and sign out" onPress={() => go.navigate('Account')} last={!FEATURES.plus} />
+          </>
+        ) : (
+          <>
+            <ListRow icon="person" title="Save my progress" onPress={() => go.navigate('SignIn')} />
+            <ListRow icon="arrow" title="Log in" onPress={() => go.navigate('LogIn')} last={!FEATURES.plus} />
+          </>
+        )}
+        {FEATURES.plus ? <ListRow icon="waves" title="Soothely Plus" value="Try" onPress={() => go.navigate('Plus')} last /> : null}
+      </Group>
 
-      <Panel S={S} title="Look">
-        <Item S={S} icon="contrast" title="Theme" right={<Segmented dark={S.dark} label="Theme" options={[['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']]} value={mode} onChange={setMode} />} last />
-      </Panel>
+      <Group title="Your resets">
+        <ListRow icon="mic" title="Voice" value={voiceLabel} onPress={() => go.navigate('SettingChoice', { kind: 'voice' })} />
+        <ListRow icon="playc" title="Reset style" value={styleLabel} onPress={() => go.navigate('SettingChoice', { kind: 'style' })} />
+        <ListRow icon="music" title="Sea sounds" right={<Toggle dark={S.dark} value={s.music} onChange={s.setMusic} label="Sea sounds" />} last />
+      </Group>
 
-      <Panel S={S} title="You">
-        <Item S={S} icon="person" title="My details" sub="Name, goal, voice and how we guide you" onPress={() => go.navigate('MyDetails')} last={!FEATURES.plus} />
-        {FEATURES.plus ? <Item S={S} icon="waves" title="Soothely Plus" sub="All resets, reads and walks" tint={COLORS.ember} value="Try" onPress={() => go.navigate('Plus')} last /> : null}
-      </Panel>
+      <Group title="General">
+        <ListRow icon="bell" title="Reminders" value={s.reminders ? `${s.reminderTimes.length} a day` : 'Off'} onPress={() => go.navigate('Reminders')} />
+        <ListRow icon="contrast" title="Theme" value={themeLabel} onPress={() => go.navigate('SettingChoice', { kind: 'theme' })} last />
+      </Group>
 
-      <Panel S={S} title="Privacy and help">
-        <Item S={S} icon="shield" title="Privacy choices" sub="Analytics and emails" onPress={() => go.navigate('PrivacyChoices')} />
-        <Item S={S} icon="download" title="Your data" sub="Download or delete" onPress={() => go.navigate('YourData')} />
-        <Item S={S} icon="help" title="Help and about" onPress={() => go.navigate('About')} />
-        <Item S={S} icon="phone" title="Get help now" sub="Free helplines, any time" tint={COLORS.beacon} onPress={() => go.navigate('Support')} last />
-      </Panel>
+      <Group title="Privacy">
+        <ListRow icon="shield" title="Privacy choices" onPress={() => go.navigate('PrivacyChoices')} />
+        <ListRow icon="download" title="Your data" onPress={() => go.navigate('YourData')} last />
+      </Group>
+
+      <Group title="Support">
+        <ListRow icon="phone" title="Get help now" danger onPress={() => go.navigate('Support')} />
+        <ListRow icon="help" title="Help and about" onPress={() => go.navigate('About')} last />
+      </Group>
 
       {isStaticDemo() ? (
-        <View style={{ marginTop: 22 }}>
+        <View style={{ marginTop: 4 }}>
           <TextButton title={demo ? 'Hide demo tools' : 'Show demo tools'} color={S.fg2} size={13} underline onPress={() => setDemo(!demo)} />
           {demo ? <DemoTools navigation={go} /> : null}
         </View>
       ) : null}
       <Small color={S.fg2} style={{ marginTop: 18, textAlign: 'center' }}>For adults 18 and over. Not a medical device. Version 1.0</Small>
+    </Scene>
+  );
+}
+
+const SETTING_CHOICES = {
+  voice: {
+    title: 'Voice',
+    hint: 'Choose the voice used for guided resets.',
+    options: [
+      ['female', 'Her voice'],
+      ['male', 'His voice'],
+      ['any', 'No preference'],
+    ],
+  },
+  style: {
+    title: 'Reset style',
+    hint: 'Choose how guided resets open by default.',
+    options: [
+      ['audio', 'Listen'],
+      ['steps', 'Steps'],
+    ],
+  },
+  theme: {
+    title: 'Theme',
+    hint: 'Changes how Soothely looks.',
+    options: [
+      ['light', 'Light'],
+      ['dark', 'Dark'],
+      ['system', 'System', 'Follows your phone'],
+    ],
+  },
+};
+
+export function SettingChoice({ route }) {
+  const SCENES = useScenes();
+  const s = useStore();
+  const { mode: themeMode, setMode: setThemeMode } = useTheme();
+  const S = SCENES.mist;
+  const kind = route?.params?.kind || 'voice';
+  const cfg = SETTING_CHOICES[kind] || SETTING_CHOICES.voice;
+  const current = kind === 'theme' ? themeMode : kind === 'style' ? s.mode : s.voice;
+  const setValue = kind === 'theme' ? setThemeMode : kind === 'style' ? s.setMode : s.setVoice;
+
+  return (
+    <Scene scene={S} sea={false} scroll>
+      <Header scene={S} left={<RoundButton scene={S} icon="back" label="Back" />} middle={cfg.title.toLowerCase()} />
+      <View style={{ marginTop: 20 }}>
+        <Group>
+          {cfg.options.map(([key, label, sub], idx) => {
+            const on = current === key;
+            return (
+              <ListRow
+                key={key}
+                title={label}
+                sub={sub}
+                last={idx === cfg.options.length - 1}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                right={on ? <Icon name="check" size={20} color={S.dark ? COLORS.apricot : S.fg} /> : <View style={{ width: 20 }} />}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setValue(key);
+                }}
+              />
+            );
+          })}
+        </Group>
+        <Small color={S.fg2} style={{ marginTop: -14, marginLeft: 4 }}>{cfg.hint}</Small>
+      </View>
     </Scene>
   );
 }
@@ -525,7 +582,6 @@ const appVersion = () => {
 export function About({ navigation }) {
   const SCENES = useScenes();
   const S = SCENES.mist;
-  const chev = <Icon name="chev" size={16} color={S.fg2} />;
   const [note, setNote] = useState(null);
   const contact = () => {
     if (!SUPPORT_EMAIL) return setNote('Our support email is being set up. For urgent help, the lighthouse is always one tap away.');
@@ -539,11 +595,13 @@ export function About({ navigation }) {
       <Poster size="d2" color={S.fg} style={{ marginTop: 16 }}>need a hand? <B>you’re not alone.</B></Poster>
       <Pill scene={S} title="Go to the lighthouse" onPress={() => navigation.navigate('Support')} style={{ marginTop: 18 }} />
       <View style={{ marginTop: 20 }}>
-        <Row scene={S} title="help and FAQs" right={chev} onPress={() => navigation.navigate('Help')} />
-        <Row scene={S} title="contact us" sub={SUPPORT_EMAIL || 'Email address coming soon'} right={chev} onPress={contact} />
-        <Row scene={S} title="rate soothely" sub={Platform.OS === 'ios' ? 'Opens the App Store' : 'Opens Google Play'} right={chev} onPress={rate} />
-        <Row scene={S} title="open-source licences" right={chev} onPress={() => navigation.navigate('Licenses')} />
-        <Row scene={S} title="about soothely" sub={appVersion()} divider={false} />
+        <Group>
+          <ListRow title="Help and FAQs" onPress={() => navigation.navigate('Help')} />
+          <ListRow title="Contact us" sub={SUPPORT_EMAIL || 'Email address coming soon'} onPress={contact} />
+          <ListRow title="Rate Soothely" sub={Platform.OS === 'ios' ? 'Opens the App Store' : 'Opens Google Play'} onPress={rate} />
+          <ListRow title="Open-source licences" onPress={() => navigation.navigate('Licenses')} />
+          <ListRow title="About Soothely" sub={appVersion()} last />
+        </Group>
       </View>
       {note ? <Small color={S.fg} style={{ marginTop: 12, fontSize: 13 }} accessibilityLiveRegion="polite">{note}</Small> : null}
     </Scene>
@@ -674,16 +732,11 @@ export function Plus() {
 }
 
 const styles = StyleSheet.create({
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 18 },
-  heroName: { fontFamily: FONT.displaySemi, fontSize: 26, letterSpacing: -0.8, paddingRight: 4, color: COLORS.night },
-  panelTitle: { fontFamily: FONT.sansSemi, fontSize: 13, color: COLORS.slate, marginBottom: 8, marginLeft: 4 },
-  panel: { backgroundColor: 'rgba(255,255,255,0.6)', borderRadius: 20, paddingHorizontal: 14 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 10 },
-  itemLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(18,24,38,0.1)' },
-  itemIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(18,24,38,0.05)', alignItems: 'center', justifyContent: 'center' },
-  itemTitle: { fontFamily: FONT.sansSemi, fontSize: 16, color: COLORS.night },
-  itemSub: { fontFamily: FONT.sans, fontSize: 12.5, lineHeight: 17, color: COLORS.slate, marginTop: 1 },
-  itemValue: { fontFamily: FONT.sansMedium, fontSize: 13.5, color: COLORS.slate },
+  profileCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, marginTop: 18, marginBottom: 24 },
+  profileAvatar: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+  profileName: { fontFamily: FONT.displaySemi, fontSize: 22, letterSpacing: -0.5 },
+  profileSub: { fontFamily: FONT.sans, fontSize: 14, marginTop: 2 },
+  profileEdit: { fontFamily: FONT.sansSemi, fontSize: 14, marginTop: 6 },
   lhWrap: { height: 240 },
   beam: { position: 'absolute', right: 56, top: -5, width: 420, height: 120 },
   num: { fontFamily: FONT.bold, fontSize: 54, lineHeight: 58, letterSpacing: -2.6, paddingRight: 8, color: COLORS.moon },
