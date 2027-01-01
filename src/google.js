@@ -1,16 +1,17 @@
 import { Platform } from 'react-native';
 
 const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || '';
+const IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() || '';
 const GENERIC_ERROR = 'Google sign-in did not work. Try again, or use your email.';
 
 let cachedModule = null;
 let configured = false;
 
 // Load lazily so Expo Go and web (where the native module is absent) never crash.
-// Android only for now: iOS needs its own client ID and the library's config plugin with
-// iosUrlScheme in app.json, and the native SDK crashes without them.
+// iPhone needs its own client ID, set when the app is built (app.config.js adds the matching
+// return link). The native SDK crashes without it, so the button stays hidden until it is set.
 function load() {
-  if (Platform.OS !== 'android') return null;
+  if (Platform.OS !== 'android' && !(Platform.OS === 'ios' && IOS_CLIENT_ID)) return null;
   if (cachedModule) return cachedModule;
   try {
     const mod = require('@react-native-google-signin/google-signin');
@@ -26,6 +27,7 @@ function ensureConfigured(mod) {
   if (configured) return;
   mod.GoogleSignin.configure({
     webClientId: WEB_CLIENT_ID,
+    ...(Platform.OS === 'ios' ? { iosClientId: IOS_CLIENT_ID } : {}),
     offlineAccess: false,
     scopes: ['email', 'profile'],
   });

@@ -44,7 +44,8 @@ demo voice and shows "demo narration".
 
 ## Not on iPhone yet
 
-- Google sign-in (the button is hidden; email and guest mode work)
+- Google sign-in: the code is ready, but the button stays hidden until
+  `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is set for the build (see `.env.example`)
 - Sign in with Apple, push notifications and in-app purchase (need the Apple Developer account)
 - The home-screen widget (Android only)
 - The App Store link is a placeholder until the app has a store ID

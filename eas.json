@@ -34,7 +34,9 @@
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
         "EXPO_PUBLIC_API_URL": "https://api.soothely.app",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1077723527519-f75h3aace8blfn1evhf4gqv02qktge7a.apps.googleusercontent.com",
-        "EXPO_PUBLIC_SUPPORT_EMAIL": "support@soothely.app"
+        "EXPO_PUBLIC_SUPPORT_EMAIL": "support@soothely.app",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://5a53bca30f3e1f4ad9756b3c77a83847@o4512561225269248.ingest.us.sentry.io/4512701486137344",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_yocc3eFnHSHUFGzUcaTogPbwsc8sVutXNN6ocFmPGYff"
       }
     },
     "ios-simulator": {
@@ -50,7 +52,9 @@
         "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "production",
         "EXPO_PUBLIC_API_URL": "https://api.soothely.app",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1077723527519-f75h3aace8blfn1evhf4gqv02qktge7a.apps.googleusercontent.com",
-        "EXPO_PUBLIC_SUPPORT_EMAIL": "support@soothely.app"
+        "EXPO_PUBLIC_SUPPORT_EMAIL": "support@soothely.app",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://5a53bca30f3e1f4ad9756b3c77a83847@o4512561225269248.ingest.us.sentry.io/4512701486137344",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_yocc3eFnHSHUFGzUcaTogPbwsc8sVutXNN6ocFmPGYff"
       }
     }
   },
